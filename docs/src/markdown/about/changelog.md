@@ -22,6 +22,8 @@ icon: lucide/scroll-text
 -   **FIX**: FancyLists: Numbered lists should only accept ASCII digits.
 -   **FIX**: PathConverter, B64: Fix Windows `file://` URLs that use backslashes raising a `ValueError` on
     Python 3.16.
+-   **FIX**: PathConverter: Escape converted URLs so that quotes in a query or fragment cannot break out of the
+    attribute and literal character references (e.g. `&amp;copy;`) are preserved.
 -   **FIX**: MagicLink: The `mention` label is now used in the title of shortened user links.
 -   **FIX**: BetterEm, Caret, Tilde, Mark: Pair delimiters in the same order as the CommonMark reference
     implementation. This fixes a number of cases that did not follow CommonMark, including the "rule of 3" when
