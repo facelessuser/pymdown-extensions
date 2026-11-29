@@ -29,6 +29,7 @@ else:
 
 PY39 = (3, 9) <= sys.version_info
 PY314 = (3, 14) <= sys.version_info
+PY316 = (3, 16) <= sys.version_info
 
 # Stop this many levels short of the recursion limit (the same margin Python Markdown uses)
 RECURSION_MARGIN = 100
@@ -98,6 +99,7 @@ RE_WIN_DRIVE_LETTER = re.compile(r"^[A-Za-z]$")
 RE_WIN_DRIVE_PATH = re.compile(r"^[A-Za-z]:(?:\\.*)?$")
 RE_URL = re.compile('(http|ftp)s?|data|mailto|tel|news')
 RE_WIN_DEFAULT_PROTOCOL = re.compile(r"^///[A-Za-z]:(?:/.*)?$")
+RE_URL_SCHEME = re.compile(r'([a-zA-Z][a-zA-Z0-9+.-]*):(.*)', re.DOTALL)
 
 
 def url2path(path: str) -> str:
@@ -168,7 +170,7 @@ def _split_url(url: str) -> tuple[str, str, str, str, str, str]:
     url, _, query = url.partition('?')
     # Scheme
     scheme = ''
-    match = re.match(r'([a-zA-Z][a-zA-Z0-9+.-]*):(.*)', url, re.DOTALL)
+    match = RE_URL_SCHEME.match(url)
     rest = url
     if match is not None:
         scheme = match.group(1).lower()
@@ -206,12 +208,15 @@ def parse_url(url: str) -> tuple[str, str, str, str, str, str, bool, bool]:
     is_url = False
     is_absolute = False
     unescaped = html.unescape(url)
-    try:
+    if PY316:
+        try:
+            scheme, netloc, path, params, query, fragment = urlparse(unescaped)
+        except ValueError:
+            # Python 3.16 rejects URLs with an invalid port (e.g. `file://\c:\path`);
+            # split the URL manually so it is still classified instead of raising.
+            scheme, netloc, path, params, query, fragment = _split_url(unescaped)
+    else:
         scheme, netloc, path, params, query, fragment = urlparse(unescaped)
-    except ValueError:
-        # Python 3.16 rejects URLs with an invalid port (e.g. `file://\c:\path`);
-        # split the URL manually so it is still classified instead of raising.
-        scheme, netloc, path, params, query, fragment = _split_url(unescaped)
 
     if RE_URL.match(scheme):
         # Clearly a URL
