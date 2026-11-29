@@ -29,7 +29,6 @@ else:
 
 PY39 = (3, 9) <= sys.version_info
 PY314 = (3, 14) <= sys.version_info
-PY316 = (3, 16) <= sys.version_info
 
 # Stop this many levels short of the recursion limit (the same margin Python Markdown uses)
 RECURSION_MARGIN = 100
@@ -99,7 +98,8 @@ RE_WIN_DRIVE_LETTER = re.compile(r"^[A-Za-z]$")
 RE_WIN_DRIVE_PATH = re.compile(r"^[A-Za-z]:(?:\\.*)?$")
 RE_URL = re.compile('(http|ftp)s?|data|mailto|tel|news')
 RE_WIN_DEFAULT_PROTOCOL = re.compile(r"^///[A-Za-z]:(?:/.*)?$")
-RE_URL_SCHEME = re.compile(r'([a-zA-Z][a-zA-Z0-9+.-]*):(.*)', re.DOTALL)
+# Windows file URL that uses backslashes: `file://c:\path` or `file://\c:\path`
+RE_WIN_FILE_BACKSLASH = re.compile(r'\s*file://(?=(?:[a-z]:)?\\)[^?#]*', re.IGNORECASE | re.ASCII)
 
 
 def url2path(path: str) -> str:
@@ -154,43 +154,6 @@ def escape_chars(md: Markdown, echrs: Sequence[str]) -> None:
     md.ESCAPED_CHARS = escaped
 
 
-def _split_url(url: str) -> tuple[str, str, str, str, str, str]:
-    r"""
-    Split a URL into its parts without validating the port.
-
-    Python 3.16 raises `ValueError` in `urlparse` for URLs whose netloc holds an invalid port
-    (python/cpython#88037), e.g. `file://\c:\path`. Such inputs are not valid URLs under RFC 3986,
-    but `parse_url` must still classify them instead of crashing, so this mirrors what `urlparse`
-    returned before 3.16.
-    """
-
-    # Fragment
-    url, _, fragment = url.partition('#')
-    # Query
-    url, _, query = url.partition('?')
-    # Scheme
-    scheme = ''
-    match = RE_URL_SCHEME.match(url)
-    rest = url
-    if match is not None:
-        scheme = match.group(1).lower()
-        rest = match.group(2)
-    # Netloc and path
-    netloc = ''
-    path = rest
-    if rest.startswith('//'):
-        netloc, sep, path = rest[2:].partition('/')
-        if sep:
-            path = '/' + path
-    # Parameters (last path segment only, as `urlparse` does)
-    params = ''
-    if ';' in path:
-        head, _, tail = path.rpartition(';')
-        if '/' not in tail:
-            path, params = head, tail
-    return scheme, netloc, path, params, query, fragment
-
-
 def parse_url(url: str) -> tuple[str, str, str, str, str, str, bool, bool]:
     """
     Parse the URL.
@@ -208,15 +171,14 @@ def parse_url(url: str) -> tuple[str, str, str, str, str, str, bool, bool]:
     is_url = False
     is_absolute = False
     unescaped = html.unescape(url)
-    if PY316:
-        try:
-            scheme, netloc, path, params, query, fragment = urlparse(unescaped)
-        except ValueError:
-            # Python 3.16 rejects URLs with an invalid port (e.g. `file://\c:\path`);
-            # split the URL manually so it is still classified instead of raising.
-            scheme, netloc, path, params, query, fragment = _split_url(unescaped)
-    else:
-        scheme, netloc, path, params, query, fragment = urlparse(unescaped)
+
+    # Python 3.16+ rejects backslashes after a colon in the network location as an invalid port,
+    # so normalize them in Windows file URLs before parsing.
+    win_file = RE_WIN_FILE_BACKSLASH.match(unescaped)
+    if win_file:
+        unescaped = win_file[0].replace('\\', '/') + unescaped[win_file.end():]
+
+    scheme, netloc, path, params, query, fragment = urlparse(unescaped)
 
     if RE_URL.match(scheme):
         # Clearly a URL
@@ -227,11 +189,6 @@ def parse_url(url: str) -> tuple[str, str, str, str, str, str, bool, bool]:
     elif scheme == 'file' and (RE_WIN_DRIVE_PATH.match(netloc)):
         # file://c:/path or file://c:\path
         path = '/' + (netloc + path).replace('\\', '/')
-        netloc = ''
-        is_absolute = True
-    elif scheme == 'file' and netloc.startswith('\\'):
-        # file://\c:\path or file://\\path
-        path = (netloc + path).replace('\\', '/')
         netloc = ''
         is_absolute = True
     elif scheme == 'file':

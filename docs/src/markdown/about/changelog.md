@@ -6,8 +6,8 @@ icon: lucide/scroll-text
 ## 13.1.3
 
 -   **FIX**: FancyLists: Numbered lists should only accept ASCII digits.
--   **FIX**: Fix `parse_url` raising a `ValueError` on Python 3.16 for inputs whose netloc contains an invalid
-    port, such as `file://\c:\path`, instead of classifying them as file paths.
+-   **FIX**: PathConverter, B64: Fix Windows `file://` URLs that use backslashes raising a `ValueError` on
+    Python 3.16.
 
 ## 13.1.2
 

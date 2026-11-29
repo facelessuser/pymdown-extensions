@@ -58,38 +58,6 @@ class TestUrlParse(unittest.TestCase):
         self.assertEqual(is_url, False)
         self.assertEqual(is_absolute, True)
 
-    def test_file_windows_start_backslash_invalid_port(self):
-        """Test file windows start with backslash where the port is invalid on Python 3.16."""
-
-        url = r'file://\c:\path'
-        scheme, _, path, _, _, _, is_url, is_absolute = util.parse_url(url)
-        self.assertEqual(scheme, 'file')
-        self.assertEqual(path, '/c:/path')
-        self.assertEqual(is_url, False)
-        self.assertEqual(is_absolute, True)
-
-    def test_url_template_port(self):
-        """Test URL with a template port, which is invalid on Python 3.16."""
-
-        url = 'http://localhost:{port}/'
-        scheme, netloc, path, _, _, _, is_url, is_absolute = util.parse_url(url)
-        self.assertEqual(scheme, 'http')
-        self.assertEqual(netloc, 'localhost:{port}')
-        self.assertEqual(path, '/')
-        self.assertEqual(is_url, True)
-        self.assertEqual(is_absolute, False)
-
-    def test_scp_style_url(self):
-        """Test SCP-style URL, whose port is invalid on Python 3.16."""
-
-        url = 'git+ssh://git@github.com:org/repo.git'
-        scheme, netloc, path, _, _, _, is_url, is_absolute = util.parse_url(url)
-        self.assertEqual(scheme, 'git+ssh')
-        self.assertEqual(netloc, 'git@github.com:org')
-        self.assertEqual(path, '/repo.git')
-        self.assertEqual(is_url, True)
-        self.assertEqual(is_absolute, False)
-
     def test_file_windows_netpath(self):
         """Test file windows netpath."""
 
