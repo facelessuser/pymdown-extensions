@@ -5,6 +5,9 @@ icon: lucide/scroll-text
 
 ## 13.1.3
 
+-   **FIX**: SuperFences, Highlight, Arithmatex: Preserve double quotes in HTML attribute values, including custom
+    fences, without double-encoding existing character references.
+
 -   **FIX**: FancyLists: Numbered lists should only accept ASCII digits.
 -   **FIX**: PathConverter, B64: Fix Windows `file://` URLs that use backslashes raising a `ValueError` on
     Python 3.16.
