@@ -90,7 +90,7 @@ def add_attributes(options: dict[str, Any], attributes: dict[str, str]) -> None:
 add_attriubtes = add_attributes
 
 
-def emojione(options: dict[str, Any], md: Markdown) -> EmojiIndex:
+def emojione(options: dict[str, Any], md: Markdown | None) -> EmojiIndex:
     """The EmojiOne index."""
 
     from . import emoji1_db as emoji_map
@@ -101,7 +101,7 @@ def emojione(options: dict[str, Any], md: Markdown) -> EmojiIndex:
     }
 
 
-def gemoji(options: dict[str, Any], md: Markdown) -> EmojiIndex:
+def gemoji(options: dict[str, Any], md: Markdown | None) -> EmojiIndex:
     """The Gemoji index."""
 
     from . import gemoji_db as emoji_map
@@ -112,7 +112,7 @@ def gemoji(options: dict[str, Any], md: Markdown) -> EmojiIndex:
     }
 
 
-def twemoji(options: dict[str, Any], md: Markdown) -> EmojiIndex:
+def twemoji(options: dict[str, Any], md: Markdown | None) -> EmojiIndex:
     """The Twemoji index."""
 
     from . import twemoji_db as emoji_map
