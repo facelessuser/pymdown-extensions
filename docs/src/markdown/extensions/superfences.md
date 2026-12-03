@@ -886,10 +886,15 @@ Assuming validation passed, the formatter would be given the option and any attr
 doesn't use the attributes).
 
 ```py3
+from html import escape
+
+
 def custom_format(source, language, class_name, options, md, **kwargs):
     """Custom format."""
 
-    return '<div class_name="%s %s", data-option="%s">%s</div>' % (language, class_name, options['opt'], html_escape(source))
+    classes = escape(f"{language} {class_name}")
+    option = escape(options['opt'])
+    return f'<div class="{classes}" data-option="{option}">{escape(source, quote=False)}</div>'
 ```
 
 This would allow us to use the following custom fence:
