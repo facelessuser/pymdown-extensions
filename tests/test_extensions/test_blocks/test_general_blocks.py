@@ -455,6 +455,93 @@ class TestNestedBlocksAndLists(util.MdCase):
             True
         )
 
+    def test_adjacent_blocks_in_list_in_block(self):
+        """Test adjacent blocks, with no blank line between them, in a list nested in a block."""
+
+        self.check_markdown(
+            R"""
+            //// html | div.my-div
+
+            1. Item
+
+                /// html | div.a
+                A
+                ///
+                /// html | div.b
+                B
+                ///
+
+            2. Item
+            ////
+            """,
+            """
+            <div class="my-div">
+            <ol>
+            <li>
+            <p>Item</p>
+            <div class="a">
+            <p>A</p>
+            </div>
+            <div class="b">
+            <p>B</p>
+            </div>
+            </li>
+            <li>
+            <p>Item</p>
+            </li>
+            </ol>
+            </div>
+            """,
+            True
+        )
+
+    def test_adjacent_blocks_in_nested_list_in_block(self):
+        """Test adjacent blocks, with no blank line between them, in a nested list in a block."""
+
+        self.check_markdown(
+            R"""
+            //// html | div.my-div
+
+            - List
+
+                - List
+
+                    /// html | div.a
+                    A
+                    ///
+                    /// html | div.b
+                    B
+                    ///
+
+                - List
+            ////
+            """,
+            """
+            <div class="my-div">
+            <ul>
+            <li>
+            <p>List</p>
+            <ul>
+            <li>
+            <p>List</p>
+            <div class="a">
+            <p>A</p>
+            </div>
+            <div class="b">
+            <p>B</p>
+            </div>
+            </li>
+            <li>
+            <p>List</p>
+            </li>
+            </ul>
+            </li>
+            </ul>
+            </div>
+            """,
+            True
+        )
+
 
 class TestBlocksMdInHTML(util.MdCase):
     """Test blocks with `md_in_html`."""
