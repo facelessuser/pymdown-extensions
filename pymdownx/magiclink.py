@@ -525,7 +525,7 @@ class MagicShortenerTreeprocessor(Treeprocessor):
         link.set(
             'title',
             "{} {}: {}".format(
-                label, self.repo_labels.get('metion', 'User'), user_repo
+                label, self.repo_labels.get('mention', 'User'), user_repo
             )
         )
 

@@ -78,7 +78,8 @@ include = [
 
 [tool.mypy]
 files = [
-    "pymdownx/blocks/block.py"
+    "pymdownx/blocks/block.py",
+    "pymdownx/emoji.py"
 ]
 strict = true
 show_error_codes = true
@@ -168,10 +169,10 @@ dependencies = [
 ]
 
 [[tool.hatch.envs.dev.matrix]]
-python = ["3.11", "3.12", "3.13", "3.14", "3.15"]
+python = ["3.11", "3.12", "3.13", "3.14", "3.15", "3.16"]
 
 [[tool.hatch.envs.dev-stdlib.matrix]]
-python = ["3.11", "3.12", "3.13", "3.14", "3.15"]
+python = ["3.11", "3.12", "3.13", "3.14", "3.15", "3.16"]
 
 [tool.hatch.envs.dev.scripts]
 types = "mypy"

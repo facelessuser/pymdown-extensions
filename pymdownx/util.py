@@ -104,6 +104,8 @@ RE_WIN_DRIVE_LETTER = re.compile(r"^[A-Za-z]$")
 RE_WIN_DRIVE_PATH = re.compile(r"^[A-Za-z]:(?:\\.*)?$")
 RE_URL = re.compile('(http|ftp)s?|data|mailto|tel|news')
 RE_WIN_DEFAULT_PROTOCOL = re.compile(r"^///[A-Za-z]:(?:/.*)?$")
+# Windows file URL that uses backslashes: `file://c:\path` or `file://\c:\path`
+RE_WIN_FILE_BACKSLASH = re.compile(r'\s*file://(?=(?:[a-z]:)?\\)[^?#]*', re.IGNORECASE | re.ASCII)
 
 
 def url2path(path: str) -> str:
@@ -174,7 +176,15 @@ def parse_url(url: str) -> tuple[str, str, str, str, str, str, bool, bool]:
 
     is_url = False
     is_absolute = False
-    scheme, netloc, path, params, query, fragment = urlparse(html.unescape(url))
+    unescaped = html.unescape(url)
+
+    # Python 3.16+ rejects backslashes after a colon in the network location as an invalid port,
+    # so normalize them in Windows file URLs before parsing.
+    win_file = RE_WIN_FILE_BACKSLASH.match(unescaped)
+    if win_file:
+        unescaped = win_file[0].replace('\\', '/') + unescaped[win_file.end():]
+
+    scheme, netloc, path, params, query, fragment = urlparse(unescaped)
 
     if RE_URL.match(scheme):
         # Clearly a URL
@@ -185,11 +195,6 @@ def parse_url(url: str) -> tuple[str, str, str, str, str, str, bool, bool]:
     elif scheme == 'file' and (RE_WIN_DRIVE_PATH.match(netloc)):
         # file://c:/path or file://c:\path
         path = '/' + (netloc + path).replace('\\', '/')
-        netloc = ''
-        is_absolute = True
-    elif scheme == 'file' and netloc.startswith('\\'):
-        # file://\c:\path or file://\\path
-        path = (netloc + path).replace('\\', '/')
         netloc = ''
         is_absolute = True
     elif scheme == 'file':
