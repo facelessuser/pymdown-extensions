@@ -51,9 +51,15 @@ import xml.etree.ElementTree as etree
 from . import util
 import re
 
-RE_SMART_DOLLAR_INLINE = r'(?:(?<!\\)((?:\\{2})+)(?=\$)|(?<!\\)(\$)(?!\s)((?:\\.|[^\\$\x02\x03])+?)(?<!\s)(?:\$))'
-RE_DOLLAR_INLINE = r'(?:(?<!\\)((?:\\{2})+)(?=\$)|(?<!\\)(\$)((?:\\.|[^\\$\x02\x03])+?)(?:\$))'
-RE_BRACKET_INLINE = r'(?:(?<!\\)((?:\\{2})+?)(?=\\\()|(?<!\\)(\\\()((?:\\[^)]|[^\\\x02\x03])+?)(?:\\\)))'
+# Inline escapes and openers. The content and closer of an opener are found by `InlineArithmatexPattern.find_close`.
+RE_SMART_DOLLAR_INLINE = r'(?:(?<!\\)(?P<dollar_escapes>(?:\\{2})+)(?=\$)|(?<!\\)(?P<dollar>\$)(?!\s))'
+RE_DOLLAR_INLINE = r'(?:(?<!\\)(?P<dollar_escapes>(?:\\{2})+)(?=\$)|(?<!\\)(?P<dollar>\$))'
+RE_BRACKET_INLINE = r'(?:(?<!\\)(?P<round_escapes>(?:\\{2})+?)(?=\\\()|(?<!\\)(?P<round>\\\())'
+
+# Inline content: as much as an opener can contain. A closer is only valid directly after it.
+RE_DOLLAR_CONTENT = re.compile(r'(?:\\.|[^\\$\x02\x03])*+', re.DOTALL)
+RE_BRACKET_CONTENT = re.compile(r'(?:\\[^)]|[^\\\x02\x03])*+', re.DOTALL)
+RE_SPACE = re.compile(r'\s')
 
 RE_DOLLAR_BLOCK = r'(?P<dollar>[$]{2})(?P<math>((?:\\.|[^\\])+?))(?P=dollar)'
 RE_TEX_BLOCK = r'(?P<math2>\\begin\{(?P<env>[a-z]+\*?)\}(?:\\.|[^\\])+?\\end\{(?P=env)\})'
@@ -175,28 +181,72 @@ class InlineArithmatexPattern(InlineProcessor):
 
         # Default setup
         self.preview = config.get('preview', True)
+        self.smart_dollar = config.get('smart_dollar', True)
+
+        # For each opener type, the last failed search for a closer: `(data, start, stop)`.
+        self.unclosed = {}
         InlineProcessor.__init__(self, pattern)
+
+    def find_close(self, data, start, opener):
+        r"""
+        Find the closer for inline math content starting at `start`, returning the closer's index or -1.
+
+        The content is matched up to the first place a closer could appear, and the closer must be there.
+
+        This is intentionally not a single regular expression. Searching for a closer that does not exist fails only
+        after scanning all the content that could precede it, and a regular expression repeats that scan for every
+        opener. As `\(` is valid content for round math, a run of unclosed `\(` resulted in quadratic (or worse)
+        time.
+
+        Here, the content is matched once without backtracking. If no closer follows it, we record where the content
+        stopped. A later opener that starts within that content is at a boundary of the same content, so its content
+        stops in the same place and it can not be closed either. Every character is therefore scanned a bounded number
+        of times per opener type.
+        """
+
+        last = self.unclosed.get(opener)
+        if last is not None and last[0] is data and last[1] <= start <= last[2]:
+            return -1
+
+        if opener == '$':
+            stop = RE_DOLLAR_CONTENT.match(data, start).end(0)
+            closed = (
+                stop > start and data.startswith('$', stop) and
+                not (self.smart_dollar and RE_SPACE.match(data, stop - 1))
+            )
+        else:
+            stop = RE_BRACKET_CONTENT.match(data, start).end(0)
+            closed = stop > start and data.startswith('\\)', stop)
+
+        if not closed:
+            self.unclosed[opener] = (data, start, stop)
+            return -1
+        return stop
 
     def handleMatch(self, m, data):
         """Handle notations and switch them to something that will be more detectable in HTML."""
 
         # Handle escapes
-        groups = m.groups()
-        escapes = groups[0]
-        if not escapes and len(groups) > 3:
-            escapes = groups[3]
+        groups = m.groupdict()
+        escapes = groups.get('dollar_escapes') or groups.get('round_escapes')
         if escapes:
             return escapes.replace('\\\\', self.ESCAPED_BSLASH), m.start(0), m.end(0)
 
-        # Handle Tex
-        math = groups[2]
-        if not math and len(groups) > 3:
-            math = groups[5]
+        # Find the content and closer
+        opener = m.group(0)
+        start = m.end(0)
+        end = self.find_close(data, start, opener)
+        if end == -1:
+            return None, None, None
+
+        # Handle Tex, the closer is as long as the opener: `$` or `\)`
+        math = data[start:end]
+        end += len(opener)
 
         if self.generic:
-            return _inline_generic_format(math, wrap=self.wrap, tag=self.inline_tag), m.start(0), m.end(0)
+            return _inline_generic_format(math, wrap=self.wrap, tag=self.inline_tag), m.start(0), end
         else:
-            return _inline_mathjax_format(math, tag=self.inline_tag, preview=self.preview), m.start(0), m.end(0)
+            return _inline_mathjax_format(math, tag=self.inline_tag, preview=self.preview), m.start(0), end
 
 
 class BlockArithmatexProcessor(BlockProcessor):

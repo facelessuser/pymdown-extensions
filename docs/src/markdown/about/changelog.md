@@ -11,6 +11,8 @@ icon: lucide/scroll-text
 -   **FIX**: PathConverter, B64: Fix Windows `file://` URLs that use backslashes raising a `ValueError` on
     Python 3.16.
 -   **FIX**: MagicLink: The `mention` label is now used in the title of shortened user links.
+-   **FIX**: Arithmatex: Fix quadratic (or worse) processing time for a large number of unclosed inline math openers
+    by finding the closer with a linear time scan instead of the regular expression. Output is unchanged.
 
 ## 13.1.2
 
