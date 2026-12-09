@@ -5,6 +5,8 @@ icon: lucide/scroll-text
 
 ## 13.1.3
 
+-   **FIX**: Blocks: Fix a block that follows another block with no blank line between them, in a list nested in a
+    block, being moved out of the list.
 -   **FIX**: FancyLists: Numbered lists should only accept ASCII digits.
 -   **FIX**: PathConverter, B64: Fix Windows `file://` URLs that use backslashes raising a `ValueError` on
     Python 3.16.
