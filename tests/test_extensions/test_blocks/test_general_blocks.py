@@ -387,7 +387,12 @@ class TestAttributes(util.MdCase):
 class TestNestedBlocksAndLists(util.MdCase):
     """Test Nested blocks and lists."""
 
-    extension = ['pymdownx.blocks.tab', 'pymdownx.blocks.html']
+    extension = [
+        'pymdownx.blocks.tab',
+        'pymdownx.blocks.html',
+        'markdown.extensions.def_list',
+        'markdown.extensions.admonition'
+    ]
     extension_configs = {
         'pymdownx.blocks.tab': {'alternate_style': True}
     }
@@ -537,6 +542,192 @@ class TestNestedBlocksAndLists(util.MdCase):
             </ul>
             </li>
             </ul>
+            </div>
+            """,
+            True
+        )
+
+    def test_adjacent_blocks_in_def_list_in_block(self):
+        """Test adjacent blocks, with no blank line between them, in a definition list nested in a block."""
+
+        self.check_markdown(
+            R"""
+            //// html | div.my-div
+
+            Term
+
+            :   Definition
+
+                /// html | div.a
+                A
+                ///
+                /// html | div.b
+                B
+                ///
+
+            Term 2
+
+            :   Definition 2
+            ////
+            """,
+            """
+            <div class="my-div">
+            <dl>
+            <dt>Term</dt>
+            <dd>
+            <p>Definition</p>
+            <div class="a">
+            <p>A</p>
+            </div>
+            <div class="b">
+            <p>B</p>
+            </div>
+            </dd>
+            <dt>Term 2</dt>
+            <dd>
+            <p>Definition 2</p>
+            </dd>
+            </dl>
+            </div>
+            """,
+            True
+        )
+
+    def test_adjacent_blocks_in_list_in_def_list_in_block(self):
+        """Test adjacent blocks, with no blank line between them, in a list in a definition list nested in a block."""
+
+        self.check_markdown(
+            R"""
+            //// html | div.my-div
+
+            Term
+
+            :   Definition
+
+                - Item
+
+                    /// html | div.a
+                    A
+                    ///
+                    /// html | div.b
+                    B
+                    ///
+
+                - Item 2
+            ////
+            """,
+            """
+            <div class="my-div">
+            <dl>
+            <dt>Term</dt>
+            <dd>
+            <p>Definition</p>
+            <ul>
+            <li>
+            <p>Item</p>
+            <div class="a">
+            <p>A</p>
+            </div>
+            <div class="b">
+            <p>B</p>
+            </div>
+            </li>
+            <li>
+            <p>Item 2</p>
+            </li>
+            </ul>
+            </dd>
+            </dl>
+            </div>
+            """,
+            True
+        )
+
+    def test_adjacent_blocks_in_list_in_block_in_admonition(self):
+        """Test adjacent blocks, with no blank line between them, in a list in a block in an admonition."""
+
+        self.check_markdown(
+            R"""
+            !!! note
+
+                //// html | div.my-div
+
+                1. Item
+
+                    /// html | div.a
+                    A
+                    ///
+                    /// html | div.b
+                    B
+                    ///
+
+                2. Item
+                ////
+            """,
+            """
+            <div class="admonition note">
+            <p class="admonition-title">Note</p>
+            <div class="my-div">
+            <ol>
+            <li>
+            <p>Item</p>
+            <div class="a">
+            <p>A</p>
+            </div>
+            <div class="b">
+            <p>B</p>
+            </div>
+            </li>
+            <li>
+            <p>Item</p>
+            </li>
+            </ol>
+            </div>
+            </div>
+            """,
+            True
+        )
+
+    def test_adjacent_blocks_in_admonition_in_list_in_block(self):
+        """Test adjacent blocks, with no blank line between them, in an admonition in a list in a block."""
+
+        self.check_markdown(
+            R"""
+            //// html | div.my-div
+
+            1. Item
+
+                !!! note
+
+                    /// html | div.a
+                    A
+                    ///
+                    /// html | div.b
+                    B
+                    ///
+
+            2. Item
+            ////
+            """,
+            """
+            <div class="my-div">
+            <ol>
+            <li>
+            <p>Item</p>
+            <div class="admonition note">
+            <p class="admonition-title">Note</p>
+            <div class="a">
+            <p>A</p>
+            </div>
+            <div class="b">
+            <p>B</p>
+            </div>
+            </div>
+            </li>
+            <li>
+            <p>Item</p>
+            </li>
+            </ol>
             </div>
             """,
             True
