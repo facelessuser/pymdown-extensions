@@ -450,6 +450,11 @@ class BlocksProcessor(BlockProcessor):
                 self.inline_stack.append(entry)
                 del self.stack[-1]
 
+                # The Block was opened inside a container of the parent Block, such as a list item:
+                # the rest of the chunk belongs to that container, not to the parent Block.
+                if self.stack and entry.parent is not self.stack[-1].block.on_add(self.stack[-1].el):
+                    break
+
             # The Block does not or no longer accepts more content
             if target is None:  # pragma: no cover
                 break
