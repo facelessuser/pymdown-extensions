@@ -573,6 +573,29 @@ class TestMagicLinkCustom(util.MdCase):
         with self.assertRaises(ValueError):
             markdown.markdown('', extensions=extension, extension_configs=extension_configs)
 
+class TestMagicLinkUserLabel(util.MdCase):
+    """Test the custom `mention` label on shortened user links."""
+
+    extension = [
+        'pymdownx.magiclink',
+    ]
+
+    extension_configs = {
+        'pymdownx.magiclink': {
+            'repo_url_shortener': True,
+            'labels': {'mention': 'Utilisateur'}
+        }
+    }
+
+    def test_user_label(self):
+        """Test that the `mention` label is used in the title of a shortened user link."""
+
+        self.check_markdown(
+            r'https://github.com/facelessuser',
+            r'<p><a class="magiclink magiclink-github magiclink-mention" href="https://github.com/facelessuser" title="GitHub Utilisateur: facelessuser">@facelessuser</a></p>'  # noqa: E501
+        )
+
+
 class TestMagicLinkWarning(util.MdCase):
     """Test cases for social link shortener."""
 
