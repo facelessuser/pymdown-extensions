@@ -632,7 +632,7 @@ class TestBetterEmMixedSmart(util.MdCase):
             <p>One char: <em>a</em></p>
             <p><em>a__b__c__d__e__f</em></p>
             <p><em>a<strong>b</strong></em>c<strong>d</strong><em>e</em><em>f</em>*</p>
-            <p><em>a<strong>b</strong></em>c<strong>d</strong><em>e</em><em>f</em></p>
+            <p><em>a<strong>b</strong></em>c<strong>d</strong><em>e</em>*f*</p>
             <p><em><strong>bold and italic<em><strong>bold and italic</strong>bold and italic</em></strong> italic</em></p>
             """,  # noqa: E501
             True
@@ -1270,9 +1270,10 @@ class TestRuleOfThree(util.MdCase):
     def test_ambiguous_closer_rejected_by_original_run_length(self):
         """Test that the rule of 3 still rejects a pairing based on the original run lengths."""
 
+        # The `*` could open or close, so it cannot close `**` (1 + 2 is a multiple of 3), and `**` pairs instead.
         self.check_markdown(
             '**a*b**: x',
-            '<p>*<em>a<em>b</em></em>: x</p>'
+            '<p><strong>a*b</strong>: x</p>'
         )
 
     def test_rule_of_3_many_unclosed_openers(self):
@@ -1366,6 +1367,60 @@ class TestNoPunctuationRules(util.MdCase):
             '*a **b*a **b' * count,
             '<p>' + '<em>a **b</em>a **b' * count + '</p>'
         )
+
+
+class TestCommonMarkOrder(util.MdCase):
+    """Test that delimiters pair the same way as the CommonMark reference implementation (`commonmark.js`)."""
+
+    extension = ['pymdownx.betterem']
+
+    def test_closer_rule_of_3(self):
+        """Test that the rule of 3 applies when the closer can both open and close."""
+
+        self.check_markdown('.*.**', '<p>.*.**</p>')
+        self.check_markdown('**.*.**', '<p><strong>.*.</strong></p>')
+
+    def test_rule_of_3_leftover_closer(self):
+        """Test that what is left of a closer still follows the rule of 3."""
+
+        self.check_markdown('**a*.*.', '<p>*<em>a</em>.*.</p>')
+        self.check_markdown('**a*_*_', '<p>*<em>a</em><em>*</em></p>')
+
+    def test_leftover_closer_keeps_flanking(self):
+        """Test that what is left of an ambiguous closer can still open."""
+
+        self.check_markdown('*_*a__*', '<p>*_<em>a__</em></p>')
+
+    def test_resume_after_unpaired_run(self):
+        """Test that pairing resumes after a run that could not be used, not inside it."""
+
+        self.check_markdown('*____._', '<p>*___<em>.</em></p>')
+        self.check_markdown('.****_*', '<p>.***<em>_</em></p>')
+
+    def test_nested_tails(self):
+        """Test text after several spans that close together ends up in the right span."""
+
+        self.check_markdown('_***)*.*$*_b__', '<p><em><em><em><em>)</em>.</em>$</em><em>b</em></em></p>')
+        self.check_markdown(
+            '___***(*_)_***\u00ab*_',
+            '<p><em><em><em>**<em>(</em></em>)</em>**<em>\u00ab</em></em></p>'
+        )
+
+    def test_inline_elements_are_punctuation(self):
+        """Test that inline elements next to delimiters count as punctuation, as their source would."""
+
+        self.check_markdown('a*`b`*c', '<p>a*<code>b</code>*c</p>')
+
+    def test_escape_before_unpaired_run(self):
+        """Test a run that cannot pair after an escape, followed by one that can."""
+
+        self.check_markdown(r'\-** a *b\-*', '<p>-** a <em>b-</em></p>')
+
+    def test_line_break_is_white_space(self):
+        """Test that a hard line break counts as white space."""
+
+        self.check_markdown('a**  \nb**', '<p>a**<br />\nb**</p>')
+        self.check_markdown('*a*  \n*b*', '<p><em>a</em><br />\n<em>b</em></p>')
 
 
 class TestBetterCached(util.MdCase):

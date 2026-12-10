@@ -2,7 +2,7 @@
 from __future__ import annotations
 import re
 from bisect import bisect_left
-from markdown import Markdown
+from markdown import Markdown, util
 from markdown.inlinepatterns import InlineProcessor
 import xml.etree.ElementTree as etree
 from collections import deque
@@ -88,16 +88,6 @@ PUNCT = (
 ).decode('utf-8')
 
 
-class EvaluatedText(str):
-    """
-    Text that sits between delimiter regions that were parsed together.
-
-    Python Markdown processes the tail of an element we return starting with the same pattern that created it
-    and pass it back to us while we still have regions cached. All delimiters in it have already been evaluated,
-    so this represents text we can ignore.
-    """
-
-
 class Delimiter:
     """
     Delimiter.
@@ -148,8 +138,6 @@ class Delimiter:
         self.double = len(temp) != 2 and double
         self.single = len(temp) != 2 and not double
         self.no_space = no_space and not self.double
-        self.space_track = 0
-        self.singles = 0
         self.smart = smart
         self.punct = punct
         self._build_patterns(token)
@@ -168,11 +156,13 @@ class Delimiter:
         if self.tag_count != 2 and not self.double:
             self.max_size = 1
 
-        # Python Markdown uses `STX` (`\0x2`) and `ETX` (`\0x3`) for placeholders.
-        # Include handling for these characters in addition to CommonMark rules.
-        stx, etx = '\x02', '\x03'
+        # Python Markdown uses `STX` and `ETX` to wrap placeholders for inline elements (emphasis, code, links,
+        # HTML, etc.), whose source starts and ends with punctuation, so CommonMark would see punctuation next to
+        # the delimiter run. Count them as punctuation. (Escapes and line breaks are swapped out before matching,
+        # see `classify_text`.)
+        ppunct = PUNCT + util.STX + util.ETX
         # Setup punctuation exclusion unless disabled
-        npunct = PUNCT if self.punct else ''
+        npunct = ppunct if self.punct else ''
 
         # Patterns for when the larger delimiter is "smart" and the smaller is "dumb".
         if self.smart and self.no_space and len(self.tags) == 2:
@@ -181,43 +171,43 @@ class Delimiter:
                 (?:
                     (?P<ambiguous3>
                         (?<!^)(?<![\s{etoken}{npunct}]){etoken}{{3,}}(?![\s{etoken}{npunct}])(?!$)|
-                        (?<!^)(?<=[{PUNCT}{etx}])(?<!{etoken}){etoken}{{3,}}(?!{etoken})(?=[{stx}{PUNCT}])(?!$)
+                        (?<!^)(?<=[{ppunct}])(?<!{etoken}){etoken}{{3,}}(?!{etoken})(?=[{ppunct}])(?!$)
                     )|
                     (?P<end3>
                         (?<!^)(?<![\s{etoken}{npunct}]){etoken}{{3,}}|
-                        (?<=[{PUNCT}])(?<!{etoken}){etoken}{{3,}}(?!{etoken})(?=[\s{stx}{PUNCT}]|$)
+                        (?<=[{ppunct}])(?<!{etoken}){etoken}{{3,}}(?!{etoken})(?=[\s{ppunct}]|$)
                     )|
                     (?P<start3>
                         {etoken}{{3,}}(?![\s{etoken}{npunct}])(?!$)|
-                        (?:(?<=[\s{etx}{PUNCT}])|^)(?<!{etoken}){etoken}{{3,}}(?!{etoken})(?=[{PUNCT}])
+                        (?:(?<=[\s{ppunct}])|^)(?<!{etoken}){etoken}{{3,}}(?!{etoken})(?=[{ppunct}])
                     )
                 )|
                 (?:
                     (?P<ambiguous2>
                         (?<!^)(?<![\s{etoken}{npunct}]){xstart}{etoken}{{2}}{xend}(?![\s{etoken}{npunct}])(?!$)|
-                        (?<!^)(?<=[{PUNCT}{etx}])(?<!{etoken}){etoken}{{2}}(?!{etoken})(?=[{stx}{PUNCT}])(?!$)
+                        (?<!^)(?<=[{ppunct}])(?<!{etoken}){etoken}{{2}}(?!{etoken})(?=[{ppunct}])(?!$)
                     )|
                     (?P<end2>
                         (?<!^)(?<![\s{etoken}{npunct}]){etoken}{{2}}{xend}|
-                        (?<=[{PUNCT}])(?<!{etoken}){etoken}{{2}}(?!{etoken})(?=[\s{stx}{PUNCT}]|$)
+                        (?<=[{ppunct}])(?<!{etoken}){etoken}{{2}}(?!{etoken})(?=[\s{ppunct}]|$)
                     )|
                     (?P<start2>
                         {xstart}{etoken}{{2}}(?![\s{etoken}{npunct}])(?!$)|
-                        (?:(?<=[\s{etx}{PUNCT}])|^)(?<!{etoken}){etoken}{{2}}(?!{etoken})(?=[{PUNCT}])
+                        (?:(?<=[\s{ppunct}])|^)(?<!{etoken}){etoken}{{2}}(?!{etoken})(?=[{ppunct}])
                     )
                 )|
                 (?:
                     (?P<ambiguous1>
                         (?<!^)(?<![\s{etoken}{npunct}]){etoken}{{1}}(?![\s{etoken}{npunct}])(?!$)|
-                        (?<!^)(?<=[{PUNCT}{etx}])(?<!{etoken}){etoken}{{1}}(?!{etoken})(?=[{stx}{PUNCT}])(?!$)
+                        (?<!^)(?<=[{ppunct}])(?<!{etoken}){etoken}{{1}}(?!{etoken})(?=[{ppunct}])(?!$)
                     )|
                     (?P<end1>
                         (?<!^)(?<![\s{etoken}{npunct}]){etoken}{{1}}|
-                        (?<=[{PUNCT}])(?<!{etoken}){etoken}{{1}}(?!{etoken})(?=[\s{stx}{PUNCT}]|$)
+                        (?<=[{ppunct}])(?<!{etoken}){etoken}{{1}}(?!{etoken})(?=[\s{ppunct}]|$)
                     )|
                     (?P<start1>
                         {etoken}{{1}}(?![\s{etoken}{npunct}])(?!$)|
-                        (?:(?<=[\s{etx}{PUNCT}])|^)(?<!{etoken}){etoken}{{1}}(?!{etoken})(?=[{PUNCT}])
+                        (?:(?<=[\s{ppunct}])|^)(?<!{etoken}){etoken}{{1}}(?!{etoken})(?=[{ppunct}])
                     )
                 )
                 ''',
@@ -229,15 +219,15 @@ class Delimiter:
                 fr'''(?x)
                 (?P<ambiguous>
                     (?<!^)(?<![\s{etoken}{npunct}]){xstart}{etoken}{{1,}}{xend}(?![\s{etoken}{npunct}])(?!$)|
-                    (?<!^)(?<=[{PUNCT}{etx}])(?<!{etoken}){etoken}{{1,}}(?!{etoken})(?=[{PUNCT}{stx}])(?!$)
+                    (?<!^)(?<=[{ppunct}])(?<!{etoken}){etoken}{{1,}}(?!{etoken})(?=[{ppunct}])(?!$)
                 )|
                 (?P<end>
                     (?<!^)(?<![\s{etoken}{npunct}]){etoken}{{1,}}{xend}|
-                    (?<=[{PUNCT}])(?<!{etoken}){etoken}{{1,}}(?!{etoken})(?=[\s{stx}{PUNCT}]|$)
+                    (?<=[{ppunct}])(?<!{etoken}){etoken}{{1,}}(?!{etoken})(?=[\s{ppunct}]|$)
                 )|
                 (?P<start>
                     {xstart}{etoken}{{1,}}(?![\s{etoken}{npunct}])(?!$)|
-                    (?:(?<=[\s{etx}{PUNCT}])|^)(?<!{etoken}){etoken}{{1,}}(?!{etoken})(?=[{PUNCT}])
+                    (?:(?<=[\s{ppunct}])|^)(?<!{etoken}){etoken}{{1,}}(?!{etoken})(?=[{ppunct}])
                 )
                 ''',
                 flags=re.UNICODE
@@ -248,15 +238,15 @@ class Delimiter:
                 fr'''(?x)
                 (?P<ambiguous>
                     (?<!^)(?<![\s{etoken}{npunct}]){etoken}{{1,}}(?![\s{etoken}{npunct}])(?!$)|
-                    (?<!^)(?<=[{PUNCT}{etx}])(?<!{etoken}){etoken}{{1,}}(?!{etoken})(?=[{PUNCT}{stx}])(?!$)
+                    (?<!^)(?<=[{ppunct}])(?<!{etoken}){etoken}{{1,}}(?!{etoken})(?=[{ppunct}])(?!$)
                 )|
                 (?P<end>
                     (?<!^)(?<![\s{etoken}{npunct}]){etoken}{{1,}}|
-                    (?<=[{PUNCT}])(?<!{etoken}){etoken}{{1,}}(?!{etoken})(?=[\s{stx}{PUNCT}]|$)
+                    (?<=[{ppunct}])(?<!{etoken}){etoken}{{1,}}(?!{etoken})(?=[\s{ppunct}]|$)
                 )|
                 (?P<start>
                     {etoken}{{1,}}(?![\s{etoken}{npunct}])(?!$)|
-                    (?:(?<=[\s{etx}{PUNCT}])|^)(?<!{etoken}){etoken}{{1,}}(?!{etoken})(?=[{PUNCT}])
+                    (?:(?<=[\s{ppunct}])|^)(?<!{etoken}){etoken}{{1,}}(?!{etoken})(?=[{ppunct}])
                 )
                 ''',
                 flags=re.UNICODE
@@ -271,14 +261,14 @@ class Delimiter:
 
         # Cache info
         self.stack.clear()
-        self.space_track = 0
-        self.singles = 0
 
 
 class DelimiterProcessor(InlineProcessor):
     """Processor for handling complex nested patterns such as strong and em matches."""
 
     SPACE = re.compile(r'\s')
+    PLACEHOLDER = re.compile(fr'{re.escape(util.INLINE_PLACEHOLDER_PREFIX)}([0-9]+){util.ETX}')
+    ESCAPED = re.compile(fr'{util.STX}[0-9]+{util.ETX}')
 
     def __init__(
         self,
@@ -299,22 +289,26 @@ class DelimiterProcessor(InlineProcessor):
         self.regions: list[tuple[int, int, int, int, tuple[str, str], int]] = []
         # HTML element cache of valid regions. Each entry holds the element, the location it replaces,
         # and the location of the token Python Markdown will call us for once the element has been replaced.
-        self.cache: list[tuple[etree.Element, int, int, int]] = []
+        self.cache: list[tuple[etree.Element | None, int, int, int]] = []
         # Unpaired delimiter runs collected from all delimiters. The entries are the same as `Delimiter.stack`.
         self.stack: list[tuple[int, int, bool, int, int]] = []
         # Position of every delimiter token (valid or not) encountered while pairing, in ascending order.
         # Python Markdown will call us for each one, so this lets us predict where the next call will land.
         self.positions: list[int] = []
         # For each token and run length, how deep the last failed rule of 3 search went and the entry at that depth.
-        self.searched: dict[tuple[str, int], tuple[int, tuple[int, int, bool, int, int]]] = {}
+        self.searched: dict[tuple[str, int, bool], tuple[int, tuple[int, int, bool, int, int]]] = {}
         self.tokens: list[str] = []
         self.delimiters: dict[str, Delimiter] = {}
         self.cache_index = 0
         self.cache_pos = 0
-        self.contains_space = [-1, -1]
-        self.contains_non_space = [-1, -1]
         # Info about the unused part of a closing delimiter run that directly follows the last returned element
         self.remainder: tuple[str, str] | None = None
+        # The last text prepared for classifying delimiters, and what it was prepared from.
+        self.classify: tuple[str, int, str] | None = None
+        # Placeholders that do not count as punctuation, and the stash they were found in. See `classify_text`.
+        self.special: dict[str, str] = {}
+        self.special_nodes: dict[str, etree.Element | str] | None = None
+        self.special_seen = 0
         self.md = md
         # API for Markdown to pass `safe_mode` into instance
         self.safe_mode = False
@@ -355,9 +349,19 @@ class DelimiterProcessor(InlineProcessor):
         self.searched.clear()
         self.cache_index = 0
         self.cache_pos = 0
-        self.contains_space = [-1, -1]
-        self.contains_non_space = [-1, -1]
         self.remainder = None
+
+    def literal(self, text: str) -> str:
+        """
+        Mark the delimiters in text that ended up inside an element as literal text.
+
+        Every delimiter inside an element was already evaluated, and anything left unpaired cannot pair with
+        anything outside the element, but Python Markdown will hand the element's text back to us to process
+        again. Escape them the same way Python Markdown escapes characters so they are not parsed again; they are
+        restored when escapes are restored.
+        """
+
+        return self.compiled_re.sub(lambda m: f'\x02{ord(m.group(0))}\x03', text)
 
     def _build_element(
         self,
@@ -394,15 +398,19 @@ class DelimiterProcessor(InlineProcessor):
             if idx > 1:
                 if last.text is None:
                     if previous[2] < r[0]:
-                        last.text = data[previous[1]:previous[2]]
+                        last.text = self.literal(data[previous[1]:previous[2]])
                     else:
-                        last.text = data[previous[1]:r[0]]
-                if last is not outer[-1] and last.tail is None:
-                    if r[0] < outer_r[-1][3]:
-                        last.tail = EvaluatedText(data[previous[3]:r[0]])
-                    else:
-                        last.tail = EvaluatedText(data[previous[3]:outer_r[-1][2]])
-                        outer[-1].tail = EvaluatedText(data[outer_r[-1][3]:r[0]])
+                        last.text = self.literal(data[previous[1]:r[0]])
+                # Close the elements that end before this one starts. Each one's tail runs up to where the
+                # element containing it closes, and the last one's runs up to where this one starts.
+                node, pos = last, previous[3]
+                while len(outer_r) > 1 and r[0] >= outer_r[-1][3]:
+                    if node is not outer[-1] and node.tail is None:
+                        node.tail = self.literal(data[pos:outer_r[-1][2]])
+                    node = outer.pop()
+                    pos = outer_r.pop()[3]
+                if node is not outer[-1] and node.tail is None:
+                    node.tail = self.literal(data[pos:r[0]])
 
             # First element
             if el is None:
@@ -413,14 +421,7 @@ class DelimiterProcessor(InlineProcessor):
 
             # Subsequent elements
             else:
-                # Is the current outer element no longer wrapping this one?
-                while len(outer_r) > 1 and r[3] > outer_r[-1][3]:
-                    outer.pop()
-                    outer_r.pop()
-
-                # Non-nested
-                else:
-                    outer[-1].append(el1)
+                outer[-1].append(el1)
 
                 # Is this element wrapping the next?
                 if i + 1 < end:
@@ -437,15 +438,15 @@ class DelimiterProcessor(InlineProcessor):
         # Populate remaining elements with their text
         while outer:
             if last.text is None:
-                last.text = data[previous[1]:previous[2]]
+                last.text = self.literal(data[previous[1]:previous[2]])
             if last.tail is None and last is not outer[-1]:
-                last.tail = EvaluatedText(data[previous[3]:outer_r[-1][2]])
+                last.tail = self.literal(data[previous[3]:outer_r[-1][2]])
             last = outer.pop()
             previous = outer_r.pop()
 
         return cast('etree.Element', el), idx
 
-    def build_cache(self, data: str) -> None:
+    def build_cache(self, data: str, complete: bool = False) -> None:
         """
         Build the elements for all the regions we found.
 
@@ -472,11 +473,19 @@ class DelimiterProcessor(InlineProcessor):
             self.cache.append((el, start, end, anchor))
             index += count
 
+        # If all tokens to the end of the text were evaluated, those after the last element are known not to pair.
+        # Python Markdown will call us for the first of them, so skip them all. Evaluating them again on their own
+        # would lose what came before them.
+        if complete and self.cache:
+            anchor = self.cache[-1][3]
+            if anchor < len(data) and data[anchor] in self.delimiters:
+                self.cache.append((None, anchor, len(data), len(data)))
+
         regions.clear()
         self.positions.clear()
         self.cache_index = 0
 
-    def get_cached_result(self, pos: int | None = None) -> tuple[etree.Element, int, int]:
+    def get_cached_result(self, pos: int | None = None) -> tuple[etree.Element | None, int, int]:
         """Get the next element from the cache."""
 
         el, start, end, anchor = self.cache[self.cache_index]
@@ -492,45 +501,9 @@ class DelimiterProcessor(InlineProcessor):
         return el, start + offset, end + offset
 
     def check_space(self, data: str, s: int, e: int) -> bool:
-        """
-        Check if region contains space.
+        """Check if the region `data[s:e]` contains white space."""
 
-        Grow a "good" region and "space" region representing general ranges that did or did not contain spaces.
-        If our region overlaps with one, assume are state is similar to theirs; otherwise, physically check
-        the region.
-        """
-
-        # Check if our region overlaps with checked ranges.
-        # End should be the character position.
-        e -= 1
-        p1, p2 = self.contains_space
-        if max(s, p1) <= min(e, p2):  # pragma: no cover
-            if p1 == -1 or s < p1:
-                self.contains_space[0] = s
-            if p2 == -1 or e > p2:
-                self.contains_space[1] = e
-            return True
-        p3, p4 = self.contains_non_space
-        if max(s, p3) <= min(e, p4):
-            if p3 == -1 or s < p4:
-                self.contains_non_space[0] = s
-            if p4 == -1 or e > p4:
-                self.contains_non_space[1] = e
-            return False
-        # Cannot determine if region contains space. Physically check.
-        has_space = self.SPACE.search(data, s, e + 1) is not None
-        # Update are checked ranges.
-        if has_space:
-            if p1 == -1 or s < p1:
-                self.contains_space[0] = s
-            if p2 == -1 or e > p2:
-                self.contains_space[1] = e
-        else:
-            if p3 == -1 or s < p3:
-                self.contains_non_space[0] = s
-            if p4 == -1 or e > p4:
-                self.contains_non_space[1] = e
-        return has_space
+        return self.SPACE.search(data, s, e) is not None
 
     @staticmethod
     def rule_of_3(opener: int, closer: int) -> bool:
@@ -541,6 +514,75 @@ class DelimiterProcessor(InlineProcessor):
         """
 
         return (opener + closer) % 3 == 0 and (opener % 3 != 0 or closer % 3 != 0)
+
+    def is_blocked(self, opener: tuple[int, int, bool, int, int], closer: int, ambiguous: bool) -> bool:
+        """
+        Check if the "rule of 3" prevents an opener from pairing with a closer.
+
+        The rule applies if either the opener or the closer could both open and close.
+        `closer` is the original length of the closing run.
+        """
+
+        return (opener[2] or ambiguous) and self.rule_of_3(opener[3], closer)
+
+    def find_special(self) -> dict[str, str]:
+        """
+        Find the placeholders that do not count as punctuation and what to replace them with.
+
+        The stash only grows while a tree is processed, and a new one is used for each tree,
+        so only the entries added since the last time need to be looked at.
+        """
+
+        inline = self.md.treeprocessors['inline'] if 'inline' in self.md.treeprocessors else None
+        nodes: dict[str, etree.Element | str] = getattr(inline, 'stashed_nodes', {})
+        if nodes is not self.special_nodes:
+            self.special_nodes = nodes
+            self.special = {}
+            self.special_seen = 0
+        if len(nodes) > self.special_seen:
+            # Python Markdown numbers the entries in the order they are added.
+            for i in range(self.special_seen, len(nodes)):
+                key = '%04d' % i
+                node = nodes.get(key)
+                if isinstance(node, str) and self.ESCAPED.fullmatch(node):
+                    self.special[key] = '\x01' * len(util.INLINE_PLACEHOLDER % key)
+                elif isinstance(node, etree.Element) and node.tag == 'br':
+                    self.special[key] = ' ' * len(util.INLINE_PLACEHOLDER % key)
+            self.special_seen = len(nodes)
+        return self.special
+
+    def classify_text(self, data: str, start: int) -> str:
+        """
+        Get the text to classify delimiter runs and check for white space with, from `start` on.
+
+        Placeholders count as punctuation, as the source of the elements they replace starts and ends with it,
+        except line breaks, which are white space. Escaped characters count as neither punctuation, white space,
+        nor word characters, so that escaping punctuation lets it sit next to a delimiter without the punctuation
+        rules applying, and escaping a space lets it be part of content that cannot contain white space.
+        Placeholders are replaced with text of the same length so that positions do not change.
+
+        Only the text from `start` (and a placeholder directly before it) is prepared, as nothing before it is
+        looked at. Python Markdown calls us again for every element we return, each time with more placeholders,
+        so preparing all of it every time would get slower and slower.
+        """
+
+        lo = start
+        if start and data[start - 1] == util.ETX:
+            lo = max(data.rfind(util.STX, 0, start - 1), 0)
+        if data.find(util.INLINE_PLACEHOLDER_PREFIX, lo) == -1:
+            return data
+        special = self.find_special()
+        if not special:
+            return data
+        if self.classify is not None and self.classify[0] is data and self.classify[1] <= lo:
+            return self.classify[2]
+
+        def replace(m: re.Match[str]) -> str:
+            return special.get(m.group(1), m.group(0))
+
+        text = data[:lo] + self.PLACEHOLDER.sub(replace, data[lo:])
+        self.classify = (data, lo, text)
+        return text
 
     def get_match(self, data: str, start: int) -> re.Match[str] | None:
         """Get match."""
@@ -569,32 +611,80 @@ class DelimiterProcessor(InlineProcessor):
         """Add region."""
 
         self.regions.append((a, b, c, d, delim.tags, size))
-        # Unpaired delimiters inside the new region can no longer be used, drop them and their space tracking.
+        # Unpaired delimiters inside the new region can no longer be used, drop them.
         for other in self.delimiters.values():
             while other.stack:
                 p = other.stack[-1][0]
                 if max(p, a) <= min(p, d - 1):
-                    self.decrement_space_trackers(other, other.stack.pop()[-1])
+                    other.stack.pop()
                     continue
                 break
 
-    def increment_space_trackers(self, delim: Delimiter, length: int) -> None:
-        """Increment space trackers."""
+    def can_pair(
+        self,
+        delim: Delimiter,
+        text: str,
+        opener: tuple[int, int, bool, int, int],
+        start: int,
+        current: int,
+        original: int,
+        ambiguous: bool
+    ) -> bool:
+        """
+        Check if an opener can pair with what is left of a closer that starts at `start`.
 
-        if delim.no_space and not delim.single:
-            if length == 1:
-                delim.singles += 1
-            if length != 2:
-                delim.space_track += 1
+        The "rule of 3" is checked with the original lengths of the delimiter runs. With the "no space" rule,
+        a single token span (e.g. superscript) cannot contain white space, which includes any nested spans.
+        """
 
-    def decrement_space_trackers(self, delim: Delimiter, length: int) -> None:
-        """Decrement space trackers."""
+        if self.is_blocked(opener, original, ambiguous):
+            return False
+        return not (
+            delim.no_space and min(opener[-1], current, delim.max_size) == 1 and
+            self.check_space(text, opener[1], start)
+        )
 
-        if delim.no_space and not delim.single:
-            if length == 1:
-                delim.singles -= 1
-            if length != 2:
-                delim.space_track -= 1
+    def find_opener(
+        self,
+        delim: Delimiter,
+        text: str,
+        start: int,
+        current: int,
+        original: int,
+        ambiguous: bool
+    ) -> bool:
+        """
+        Make the nearest opener that can pair with the closer the last entry on the stack.
+
+        Openers in between are dropped, as a pair cannot contain unpaired delimiters.
+        If there is no such opener, the stack is left alone.
+
+        Returns whether an opener was found.
+        """
+
+        stack = delim.stack
+        if not stack or (delim.double and current < 2):
+            return False
+        if self.can_pair(delim, text, stack[-1], start, current, original, ambiguous):
+            return True
+
+        # Without the "no space" rule, only the "rule of 3" rules out openers, which depends on nothing but the
+        # original lengths. Skip the entries an earlier search for this length already ruled out. They are
+        # unchanged as long as the last of them is still in place, as entries are only ever appended or popped.
+        lowest = 0
+        key = (delim.token, original, ambiguous)
+        if not delim.no_space and key in self.searched:
+            depth, entry = self.searched[key]
+            if depth < len(stack) and stack[depth - 1] is entry:
+                lowest = depth
+        for i in range(len(stack) - 2, lowest - 1, -1):
+            if self.can_pair(delim, text, stack[i], start, current, original, ambiguous):
+                while len(stack) > i + 1:
+                    stack.pop()
+                return True
+        if not delim.no_space and len(stack) > 1:
+            self.searched[key] = (len(stack) - 1, stack[-2])
+        return False
 
     def handleMatch(  # type: ignore[override]
         self,
@@ -627,12 +717,6 @@ class DelimiterProcessor(InlineProcessor):
     ) -> tuple[etree.Element | None, int | None, int | None]:
         """Parse delimiter pattern."""
 
-        # If the cache is not empty, it is possible to receive text that we already evaluated
-        # between found regions, ignore such text.
-        if self.cache and isinstance(data, EvaluatedText):
-            skip = self.delimiters[m.group(0)].bad.match(data, m.start(0))
-            return None, m.start(0), skip.end(0) if skip else m.end(0)
-
         # Do we have entries we haven't returned yet?
         if self.cache:
             return self.get_cached_result(m.start(0))
@@ -640,16 +724,17 @@ class DelimiterProcessor(InlineProcessor):
         # If token is not an opening, quit
         # If this is the rest of a closing run that was partially consumed, the placeholder directly before it is
         # treated as punctuation by the patterns, but the run should be classified by what actually preceded it.
-        text = data
+        text = self.classify_text(data, m.start(0))
         pos = m.start(0)
         if remainder is not None and pos and data[pos - 1] == '\x03' and data[pos] == remainder[0]:
-            text = f'{data[:pos - 1]}{remainder[1]}{data[pos:]}'
+            text = f'{text[:pos - 1]}{remainder[1]}{text[pos:]}'
 
         m2 = self.get_match(text, pos)
         if m2 is None or m2.lastgroup[0] == 'e':  # type: ignore[index]
             if m2 is None:
-                delim = self.delimiters[m.group(0)]
-                m2 = delim.bad.match(data, m.start(0))
+                # The pattern found a token here, so the run of it always matches.
+                m2 = self.delimiters[m.group(0)].bad.match(data, m.start(0))
+                assert m2 is not None
             # Advance past the full length of the delimiter found
             return None, m2.start(0), m2.end(0)
 
@@ -668,12 +753,15 @@ class DelimiterProcessor(InlineProcessor):
 
         is_ambiguous = m2.lastgroup[0] != 's'  # type: ignore[index]
         stack.append((start, start + l, is_ambiguous, l, l))
-        self.increment_space_trackers(delim, l)
+
+        # Whether every token to the end of the text has been evaluated.
+        complete = False
 
         # Pair tokens until the stack is empty or we can no longer find tokens.
         while any(d.stack for d in self.delimiters.values()):
-            m2 = self.search(data, end)
+            m2 = self.search(text, end)
             if m2 is None:
+                complete = True
                 break
 
             token = data[m2.start(0)]
@@ -691,177 +779,34 @@ class DelimiterProcessor(InlineProcessor):
             is_end = not is_start or m2.lastgroup[0] != 's'  # type: ignore[index]
             is_ambiguous = is_start and is_end
 
-            last = stack[-1][-1] if stack else 0
-
-            # Rule of 3: an ambiguous closer cannot pair with an opener if the sum of the original
-            # lengths of their delimiter runs is a multiple of 3 (unless both are multiples of 3).
-            if (
-                stack and is_ambiguous and current != last and
-                self.rule_of_3(stack[-1][3], current)
-            ):
-                # Skip the entries an earlier search for this length already ruled out. They are unchanged
-                # as long as the last of them is still in place, as entries are only ever appended or popped.
-                lowest = 0
-                key = (token, current)
-                if key in self.searched:
-                    depth, entry = self.searched[key]
-                    if depth < len(stack) and stack[depth - 1] is entry:
-                        lowest = depth
-                for i in range(len(stack) - 2, lowest - 1, -1):
-                    if stack[i][-1] == current and not self.rule_of_3(stack[i][3], current):
-                        while len(stack) > i + 1:
-                            self.decrement_space_trackers(delim, stack.pop()[-1])
-                        last = current
-                        break
-                else:
-                    if len(stack) > 1:
-                        self.searched[key] = (len(stack) - 1, stack[-2])
-
-            # Find closing tokens
-            # Looking for:
+            # Pair the closer with openers, in the same order as CommonMark: the nearest opener that can pair
+            # with it is used, and the innermost span is created first. If the closer is not used up, the
+            # next opener that can pair with what is left is used.
             # - `*em*`
             # - `**strong**`
             # - `***strong,em***`
             # - `*em**`
-            # - `*em***`
-            # - `**strong***`
-            #
-            # Avoid ambiguous tokens that could be a start or an end, unless the "rule of 3" allows the pairing.
-            # Consume starts until the end token is fully consumed.
-            # If we don't consume the entire end, see if next rule consumes it.
-            if stack and is_end and (
-                (current > last and (not is_ambiguous or not self.rule_of_3(stack[-1][3], current))) or
-                current == last or
-                current >= 3
-            ):
-                is_start = False
-
-                # Consume previous points until the delimiter is consumed
-                original = current
-                furthest = stack[-1]
-                while stack and current and last <= current:
-                    okay = True
-                    delimiter = stack.pop()
-                    # Reject start/end pair if whitespace requirement is not satisfied.
-                    # Try to find a pair that can work if the first fails.
-                    if delim.no_space:
-                        while True:
-                            okay = not (
-                                (delim.space_track or delim.single or current == 1) and
-                                self.check_space(data, delimiter[1], start)
-                            )
-
-                            self.decrement_space_trackers(delim, delimiter[-1])
-                            if not okay and stack:
-                                delimiter = stack.pop()
-                                last = delimiter[-1]
-                                continue
-                            break
-
-                    # We've exhausted our options, unable to make a reasonable pair.
-                    # Append the furthest we searched so we can avoid it on next pass.
-                    if not okay:
-                        if any(d.stack for d in self.delimiters.values() if d is not delim):
-                            delim.reset()
-                            continue
-                        stack.append(furthest)
-                        break
-
-                    # Build up region for pair and adjust accounting.
-                    size = min(delimiter[-1], delim.max_size)
-                    self.add_region(delim, delimiter[1] - size, delimiter[1], start, start + size, size)
+            # - `**strong*`
+            original = current
+            if is_end:
+                while current and self.find_opener(delim, text, start, current, original, is_ambiguous):
+                    is_start = False
+                    opener = stack.pop()
+                    size = min(opener[-1], current, delim.max_size)
+                    self.add_region(delim, opener[1] - size, opener[1], start, start + size, size)
                     start += size
                     current -= size
-                    if size < delimiter[-1] and (not delim.double or (delimiter[-1] - size) != 1):
-                        new = delimiter[-1] - size
-                        stack.append((delimiter[0], delimiter[1] - size, delimiter[2], delimiter[3], new))
-                        self.increment_space_trackers(delim, new)
+                    left = opener[-1] - size
+                    if left and (not delim.double or left != 1):
+                        stack.append((opener[0], opener[1] - size, opener[2], opener[3], left))
 
-                    if not stack:
-                        if any(d.stack for d in self.delimiters.values() if d is not delim):
-                            delim.reset()
-                            continue
-                        is_end = False
-                        break
+                # What is left of a closer that was partially used becomes an opener if it can be one.
+                if not is_start and current and is_ambiguous:
+                    is_start = True
 
-                    last = stack[-1][-1]
-
-                # Should remainder be treated as a new start?
-                if original >= 3 and current and is_ambiguous:
-                    delim.stack.append((m2.start(0) + (original - current), end, False, original, current))
-                    self.increment_space_trackers(delim, current)
-                    is_end = False
-
-                # Do we still have more to consume?
-                else:
-                    is_end = current and stack and last > current
-
-            # Find closing tokens
-            # Looking for:
-            # - `***em*`
-            # - `***strong**`
-            # - `**em*`
-            if stack and is_end and (last >= 3 or not is_ambiguous) and last > current:
-                delimiter = stack.pop()
-
-                # Don't pair with an ambiguous opening
-                while stack and delimiter[-1] != 3 and delimiter[2]:
-                    self.decrement_space_trackers(delim, delimiter[-1])
-                    delimiter = stack.pop()
-                    last = delimiter[-1]
-                if delimiter[2] and delimiter[-1] != 3:
-                    if any(d.stack for d in self.delimiters.values() if d is not delim):
-                        delim.reset()
-                        continue
-                    break
-
-                ignore = False
-                # Reject end if the content's white space invalidates it.
-                if delim.no_space:
-                    if (current == 1 or delim.single) and self.check_space(data, delimiter[1], start):
-                        stack.append(delimiter)
-                        ignore = True
-
-                # Create new region if end is valid.
-                # If not valid, ignore the end but continue parsing.
-                if not ignore:
-                    self.decrement_space_trackers(delim, delimiter[-1])
-                    is_start = False
-                    ds, de = delimiter[:2]
-                    while current and (not delim.double or current != 1):
-                        size = min(current, delim.max_size)
-                        new = last - size
-                        self.add_region(delim, ds + new, de, start, start + size, size)
-                        start += size
-                        current -= size
-                        last -= size
-                        de -= size
-
-                    if last and (not delim.double or last > 1):
-                        stack.append((ds, de, False, delimiter[3], last))
-                        self.increment_space_trackers(delim, last)
-
-            # Find opening tokens
-            # Looking for:
-            # - `*em ...*`
-            # - `**strong ...*`
-            # - `***em ...*`
-            if is_start and (not delim.double or current != 1):
-                # Start a new nested span, but avoid adding new spans if it no space requirement
-                # cannot be fulfilled. Abort if it is impossible to meet the requirement.
-                # There is nothing to check if this delimiter has no opener yet (another delimiter may be active).
-                if (
-                    delim.no_space and (delim.space_track or delim.single) and stack and
-                    self.check_space(data, stack[-1][1], start)
-                ):
-                    if delim.space_track > 1 or delim.singles or delim.single:
-                        if not any(d.stack for d in self.delimiters.values() if d is not delim):
-                            break
-                        delim.reset()
-                    continue
-
-                stack.append((start, end, is_ambiguous, current, current))
-                self.increment_space_trackers(delim, current)
+            # Add opener
+            if is_start and current and (not delim.double or current != 1):
+                stack.append((start, end, is_ambiguous, original, current))
 
         # Build the HTML elements
         for delim in self.delimiters.values():
@@ -870,11 +815,12 @@ class DelimiterProcessor(InlineProcessor):
         if self.regions:
             # Regions may be out of order.
             self.regions.sort(key=lambda x: x[0])
-            self.build_cache(data)
+            self.build_cache(data, complete)
             return self.get_cached_result()
 
-        # We failed to pair any valid start/end delimiters, avoid the parsed range next pass.
+        # We failed to pair any valid start/end delimiters. The opener we started with is never dropped unless
+        # something pairs, so everything to the end was evaluated and none of it can pair. Skip it all.
         start = m.start(0)
-        end = self.stack[-1][1] if self.stack and len(self.stack) > 1 else m.end(0)
+        end = len(data)
         self.reset()
         return None, start, end

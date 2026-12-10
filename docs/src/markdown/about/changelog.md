@@ -11,6 +11,17 @@ icon: lucide/scroll-text
 -   **FIX**: PathConverter, B64: Fix Windows `file://` URLs that use backslashes raising a `ValueError` on
     Python 3.16.
 -   **FIX**: MagicLink: The `mention` label is now used in the title of shortened user links.
+-   **FIX**: BetterEm, Caret, Tilde, Mark: Pair delimiters in the same order as the CommonMark reference
+    implementation. This fixes a number of cases that did not follow CommonMark, including the "rule of 3" when
+    the closer can also open, text after several spans that close at once ending up in the wrong span, and
+    pairing resuming in the middle of a delimiter run that could not be used.
+-   **FIX**: BetterEm, Caret, Tilde, Mark: Inline elements (code, HTML, links, etc.) next to a delimiter count as
+    punctuation, as their source would in CommonMark, and hard line breaks count as white space. Escaped
+    characters still count as neither, so escaping is still a way around the punctuation rules.
+-   **FIX**: Caret, Tilde: The "no space" rule for superscript and subscript is now applied while pairing in
+    CommonMark order: only the superscript/subscript part of a pair is dropped when its content would contain
+    white space (e.g. `^^^a b^^^` is now `^<ins>a b</ins>^`). This also fixes cases where superscript and
+    subscript could contain unescaped white space.
 
 ## 13.1.2
 
