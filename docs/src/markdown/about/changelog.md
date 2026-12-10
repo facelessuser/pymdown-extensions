@@ -32,6 +32,17 @@ icon: lucide/scroll-text
 -   **FIX**: PathConverter, B64: Fix an unescaped `&` in a raw HTML URL being read as a character reference when it is
     followed by a name that only starts like one (e.g. `?a=1&region=us` became `?a=1®ion=us`).
 -   **FIX**: MagicLink: The `mention` label is now used in the title of shortened user links.
+-   **FIX**: StripHTML: Read attributes the way browsers do, so attributes are no longer missed when they are separated
+    by `/` (`<img/onerror=...>`) or by nothing after a quoted value, or when the tag contains a name or unquoted value
+    with characters such as `@`, `.`, or `"`. Text inside the value of another attribute is no longer stripped, and
+    `on*` attributes and attributes listed in `strip_attributes` are now also stripped when they have no value
+    (`<details open>`).
+-   **FIX**: StripHTML: End tags are read with their attributes, as browsers do, so a quoted value in an end tag no
+    longer hides the tags that follow it, and an end tag with attributes or a slash (`</script x>`) now ends the content
+    of `script` and `style`.
+-   **FIX**: StripHTML: Improve scanning time caused by long runs of white space in a tag.
+-   **FIX**: StripHTML: Fix a `KeyError` when a tag name only matches `script` or `style` through Unicode case folding
+    (e.g. `<ſcript>`).
 -   **FIX**: BetterEm, Caret, Tilde, Mark: Pair delimiters in the same order as the CommonMark reference
     implementation. This fixes a number of cases that did not follow CommonMark, including the "rule of 3" when
     the closer can also open, text after several spans that close at once ending up in the wrong span, and
