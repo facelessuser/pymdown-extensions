@@ -184,3 +184,77 @@ class TestStripHTMLRaw(util.MdCase):
             '<script onload="y">var s = "<a onclick=\'x\'>"; <!-- c --></script><p onclick="z">q</p>',
             '<script>var s = "<a onclick=\'x\'>"; <!-- c --></script><p>q</p>'
         )
+
+    def test_attribute_separators(self):
+        """Test that attributes are found when separated by `/` or by nothing after a quoted value, as browsers do."""
+
+        self.check_raw('<img/onerror="x()" src="a.png">', '<img src="a.png">')
+        self.check_raw('<img src="a.png"/onerror="x()">', '<img src="a.png">')
+        self.check_raw('<img src="a.png"onerror="x()"class="c">', '<img src="a.png" >')
+        self.check_raw('<svg/onload=x()>', '<svg>')
+        self.check_raw('<img src=a.png onerror=x()/>', '<img src=a.png>')
+
+    def test_attribute_names_and_values(self):
+        """Test that names and unquoted values with characters other than word characters do not hide attributes."""
+
+        self.check_raw('<img src=x"y onerror=x()>', '<img src=x"y>')
+        self.check_raw('<button @click="go" onclick="x()">t</button>', '<button @click="go">t</button>')
+        self.check_raw('<a href=/a?b=c&d=e onclick=x()>t</a>', '<a href=/a?b=c&d=e>t</a>')
+
+    def test_attribute_in_value(self):
+        """Test that text inside the value of another attribute is not treated as an attribute."""
+
+        self.check_raw('<a title="a onclick=x() b" href="#">t</a>', '<a title="a onclick=x() b" href="#">t</a>')
+        self.check_raw('<a title=\'a class="c" b\'>t</a>', '<a title=\'a class="c" b\'>t</a>')
+
+    def test_stripped_attribute_keeps_others_apart(self):
+        """Test that removing an attribute does not join what was before and after it."""
+
+        self.check_raw('<a title="t"onclick="x()"href="#">t</a>', '<a title="t" href="#">t</a>')
+        self.check_raw('<a x onclick="y"\n=z>t</a>', '<a x /\n=z>t</a>')
+
+    def test_html_whitespace_only(self):
+        """Test that only HTML white space separates attributes and values, and that a tag starts with a letter."""
+
+        self.check_raw('<img src=x a=\x0b"z onerror=x() ">', '<img src=x a=\x0b"z ">')
+        self.check_raw('<1 a="<img src=x onerror=x()>">', '<1 a="<img src=x>">')
+
+    def test_script_end_tag_with_attributes(self):
+        """Test that an end tag with attributes or a slash still ends the content of a `script`."""
+
+        self.check_raw('<script></script x><img src=x onerror=x()>', '<script></script x><img src=x>')
+        self.check_raw('<style></style/><img src=x onerror=x()>', '<style></style/><img src=x>')
+
+    def test_end_tag_attributes(self):
+        """Test that a quoted value in an end tag does not hide the tags that follow it."""
+
+        self.check_raw(
+            '</b a="><a x="><img src=x onerror=x()>">',
+            '</b a="><a x="><img src=x>">'
+        )
+        self.check_raw(
+            '<script></script a="><a x="><img src=x onerror=x()>">',
+            '<script></script a="><a x="><img src=x>">'
+        )
+
+    def test_linear_time(self):
+        """Test inputs that used to take, or could take, quadratic time."""
+
+        self.check_raw('<div' + ' ' * 50000 + 'id="x">a</div>', '<div' + ' ' * 50000 + 'id="x">a</div>')
+        self.check_raw('<script>' + '</script ' * 20000, '<script>' + '</script ' * 20000)
+        self.check_raw('<a' + ' ' * 50000 + 'onclick="x">', '<a>')
+
+
+class TestStripHTMLValueless(util.MdCase):
+    """Test stripping attributes that have no value."""
+
+    extension = ['pymdownx.striphtml']
+    extension_configs = {'pymdownx.striphtml': {'strip_attributes': ['open']}}
+
+    def test_valueless_attribute(self):
+        """Test that an attribute in `strip_attributes` is stripped when it has no value."""
+
+        self.assertEqual(
+            self.md.postprocessors['strip-html'].run('<details open><summary>s</summary></details>'),
+            '<details><summary>s</summary></details>'
+        )

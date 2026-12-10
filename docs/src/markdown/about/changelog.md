@@ -11,6 +11,14 @@ icon: lucide/scroll-text
 -   **FIX**: PathConverter, B64: Fix Windows `file://` URLs that use backslashes raising a `ValueError` on
     Python 3.16.
 -   **FIX**: MagicLink: The `mention` label is now used in the title of shortened user links.
+-   **FIX**: StripHTML: Read attributes the way browsers do, so attributes are no longer missed when they are separated
+    by `/` (`<img/onerror=...>`) or by nothing after a quoted value, or when the tag contains a name or unquoted value
+    with characters such as `@`, `.`, or `"`. Text inside the value of another attribute is no longer stripped, and
+    attributes listed in `strip_attributes` are now also stripped when they have no value (`<details open>`).
+-   **FIX**: StripHTML: End tags are read with their attributes, as browsers do, so a quoted value in an end tag no
+    longer hides the tags that follow it, and an end tag with attributes or a slash (`</script x>`) now ends the content
+    of `script` and `style`.
+-   **FIX**: StripHTML: Improve scanning time caused by long runs of white space in a tag.
 
 ## 13.1.2
 

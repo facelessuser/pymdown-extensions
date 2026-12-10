@@ -32,41 +32,49 @@ import re
 # start is. `StripHtmlPostprocessor.run` then looks for the end, which avoids the regular expression repeatedly scanning
 # to the end of the document for every unclosed start, and avoids it scanning whitespace in front of a comment more than
 # once, both of which can lead to quadratic behavior.
+# Attributes are matched the way browsers read them: they can be separated by `/` as well as white space, need no
+# separator at all after a quoted value, and names and unquoted values can contain any character that does not end them.
+# The lookaheads keep names and unquoted values from being split, so there is only one way to match a run of attributes.
+WS = r' \t\n\r\f'
+ATTR = r'''
+(?:[{ws}/]+|(?<=["\']))
+{{name}}[^{ws}/>][^{ws}/>=]*(?![^{ws}/>=]))
+(?:[{ws}]*=[{ws}]*(?:"[^"]*"|\'[^\']*\'|[^{ws}>]+(?![^{ws}>])|(?=>)))?
+'''.format(ws=WS)
+
 RE_TAG_HTML = re.compile(
     r'''(?x)
     (?:
         (?P<comments><!--)|
         (?P<scripts>
             (?P<script_open><(?P<script_name>style|script))
-            (?P<script_attr>(?:\s+[\w\-:]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'`=<>]+))?)*)
-            (?P<script_rest>\s*>)
+            (?P<script_attr>(?:{attr})*)
+            (?P<script_rest>[ \t\n\r\f/]*>)
         )|
-        (?P<open><(?P<name>[\w\:\.\-]+))
-        (?P<attr>(?:\s+[\w\-:]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'`=<>]+))?)*)
-        (?P<close>\s*(?P<self_close>/)?>)|
-        (?P<close_tag></(?P<close_name>[\w\:\.\-]+)\s*>)
+        (?P<open><(?P<name>[a-zA-Z][^ \t\n\r\f/>]*))
+        (?P<attr>(?:{attr})*)
+        (?P<close>[ \t\n\r\f/]*>)|
+        (?P<close_tag></[a-zA-Z][^ \t\n\r\f/>]*(?:{attr})*[ \t\n\r\f/]*>)
     )
-    ''',
+    '''.format(attr=ATTR.format(name='(?:')),
     re.DOTALL | re.UNICODE | re.IGNORECASE
 )
+
+# Walk the attributes in order so only real attributes are stripped, and never text inside another attribute's value
+RE_ATTR = re.compile(r'(?x)' + ATTR.format(name='(?P<name>'), re.DOTALL | re.UNICODE)
+
+RE_EQ = re.compile(r'[ \t\n\r\f]*=')
 
 # What can follow a comment for the whitespace around it to be stripped with it
 RE_COMMENT_TRAIL = re.compile(r'\s*(?=\r?\n)')
 
 RE_SCRIPT_CLOSE = {
-    'script': re.compile(r'</script\s*>', re.IGNORECASE),
-    'style': re.compile(r'</style\s*>', re.IGNORECASE)
+    name: re.compile(
+        r'(?x)</{}(?:{})*[ \t\n\r\f/]*>'.format(name, ATTR.format(name='(?:')),
+        re.DOTALL | re.UNICODE | re.IGNORECASE
+    )
+    for name in ('script', 'style')
 }
-
-TAG_BAD_ATTR = r'''(?x)
-(?P<attr>
-    (?:
-        \s+(?:%s)
-        (?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'`=<>]+))
-    )*
-)
-'''
-
 
 class StripHtmlPostprocessor(Postprocessor):
     """Post processor to strip out unwanted content."""
@@ -81,16 +89,33 @@ class StripHtmlPostprocessor(Postprocessor):
             attributes.append(r'on[\w]+')
         if attributes:
             self.re_attributes = re.compile(
-                TAG_BAD_ATTR % '|'.join(attributes),
+                '|'.join(attributes),
                 re.DOTALL | re.UNICODE | re.IGNORECASE
             )
 
         super().__init__(md)
 
     def strip_attributes(self, attributes):
-        """Strip unwanted attributes."""
+        """Strip unwanted attributes, `attributes` must include what closes the tag."""
 
-        return attributes if self.re_attributes is None else self.re_attributes.sub('', attributes)
+        if self.re_attributes is None:
+            return attributes
+
+        out = []
+        pos = 0
+        while True:
+            m = RE_ATTR.match(attributes, pos)
+            if m is None:
+                break
+            if not self.re_attributes.fullmatch(m.group('name')):
+                out.append(m.group(0))
+            elif RE_EQ.match(attributes, m.end()):
+                out.append(' /')
+            elif attributes[m.end():m.end() + 1] not in ('>', ' ', '\t', '\n', '\r', '\f'):
+                out.append(' ')
+            pos = m.end()
+        out.append(attributes[pos:])
+        return ''.join(out)
 
     def run(self, text):
         """Strip out comments and unwanted attributes."""
@@ -103,9 +128,13 @@ class StripHtmlPostprocessor(Postprocessor):
         last = pos = 0
         # Once we fail to find an end, there can't be one for anything that follows
         can_close = {'comments': True, 'script': True, 'style': True}
+        # Tags can run over anything up to a `>`, so there is no point in looking for them after the last one.
+        # A start of a tag after it would only scan to the end of the content, for every such start.
+        # The end of a comment is also a `>`, so the comment checks are not affected.
+        limit = text.rfind('>') + 1
 
         while True:
-            m = RE_TAG_HTML.search(text, pos)
+            m = RE_TAG_HTML.search(text, pos, limit)
             if m is None:
                 break
 
@@ -136,12 +165,11 @@ class StripHtmlPostprocessor(Postprocessor):
 
             if m.group('scripts'):
                 out.append(m.group('script_open'))
-                out.append(self.strip_attributes(m.group('script_attr')))
-                out.append(m.group('script_rest'))
+                out.append(self.strip_attributes(m.group('script_attr') + m.group('script_rest')))
                 # The content is left alone, but an unclosed tag has no content to skip
                 name = m.group('script_name').lower()
                 if can_close[name]:
-                    close = RE_SCRIPT_CLOSE[name].search(text, last)
+                    close = RE_SCRIPT_CLOSE[name].search(text, last, limit)
                     if close is None:
                         can_close[name] = False
                     else:
@@ -151,8 +179,7 @@ class StripHtmlPostprocessor(Postprocessor):
                 out.append(m.group(0))
             else:
                 out.append(m.group('open'))
-                out.append(self.strip_attributes(m.group('attr')))
-                out.append(m.group('close'))
+                out.append(self.strip_attributes(m.group('attr') + m.group('close')))
 
         out.append(text[last:])
         return ''.join(out)
