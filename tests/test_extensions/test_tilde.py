@@ -128,7 +128,7 @@ class TestTildeSmart(util.MdCase):
 
         self.check_markdown(
             R"~~~a~a~b~c ~ d~~",
-            "<p><del><sub>a</sub>a<sub>b</sub>c ~ d</del></p>"
+            "<p><sub><sub><sub>a</sub>a</sub>b</sub>c ~ d~~</p>"
         )
 
     def test_case14(self):
@@ -168,7 +168,7 @@ class TestTildeSmart(util.MdCase):
 
         self.check_markdown(
             R"~~~aaa~~~~b~~ ~c c~",
-            "<p><sub><del>aaa</del></sub><sub>b</sub>~ ~c c~</p>"
+            "<p><sub><del>aaa</del></sub>~b~~ ~c c~</p>"
         )
 
     def test_case19(self):
@@ -192,7 +192,7 @@ class TestTildeSmart(util.MdCase):
 
         self.check_markdown(
             "~~~a ~b~~",
-            '<p>~<del>a ~b</del></p>'
+            '<p>~~~a <sub>b</sub>~</p>'
         )
 
     def test_complex_cases(self):
@@ -375,7 +375,7 @@ class TestTildeNoSmart(util.MdCase):
 
         self.check_markdown(
             R"~~~a~a~b~c ~ d~~",
-            "<p><del><sub>a</sub>a<sub>b</sub>c ~ d</del></p>"
+            "<p><sub><sub><sub>a</sub>a</sub>b</sub>c ~ d~~</p>"
         )
 
     def test_case14(self):
@@ -415,7 +415,7 @@ class TestTildeNoSmart(util.MdCase):
 
         self.check_markdown(
             R"~~~aaa~~~~b~~ ~c c~",
-            "<p><sub><del>aaa</del></sub><sub>b</sub>~ ~c c~</p>"
+            "<p><sub><del>aaa</del></sub>~b~~ ~c c~</p>"
         )
 
     def test_case19(self):
@@ -439,7 +439,7 @@ class TestTildeNoSmart(util.MdCase):
 
         self.check_markdown(
             "~~~a ~b~~",
-            '<p>~<del>a ~b</del></p>'
+            '<p>~~~a <sub>b</sub>~</p>'
         )
 
     def test_complex_cases(self):
@@ -805,6 +805,45 @@ class TestNoPunctuationRules(util.MdCase):
             'a~-3~',
             '<p>a<sub>-3</sub></p>'
         )
+
+
+class TestNoSpaceCommonMarkOrder(util.MdCase):
+    """Test that the "no space" rule is applied while pairing in the same order as CommonMark."""
+
+    extension = ['pymdownx.tilde']
+    extension_configs = {'pymdownx.tilde': {'smart_delete': False}}
+
+    def test_only_single_rejected(self):
+        """Test that only the single token span is dropped when its content has white space."""
+
+        self.check_markdown('~~~a b~~~', '<p>~<del>a b</del>~</p>')
+        self.check_markdown('~~~~a b~~~', '<p>~~<del>a b</del>~</p>')
+
+    def test_skip_single_opener(self):
+        """Test that a closer skips a single token opener that cannot contain the white space."""
+
+        self.check_markdown('~~a ~b c~~', '<p><del>a ~b c</del></p>')
+
+    def test_nearest_opener(self):
+        """Test that the nearest opener is used first, as in CommonMark."""
+
+        self.check_markdown('~~~a ~b~~', '<p>~~~a <sub>b</sub>~</p>')
+
+    def test_nested_white_space(self):
+        """Test that white space in nested content is not allowed in a single token span."""
+
+        self.check_markdown('~a ~~b~~~', '<p>~a <del>b</del>~</p>')
+        self.check_markdown('~a~~b c~~~', '<p>~a<del>b c</del>~</p>')
+
+    def test_line_break(self):
+        """Test that a hard line break is white space."""
+
+        self.check_markdown('~a  \nb~', '<p>~a<br />\nb~</p>')
+
+    def test_escaped_space(self):
+        """Test that escaped spaces are allowed."""
+
+        self.check_markdown('~a\\ ~~b~~~', '<p><sub>a <del>b</del></sub></p>')
 
 
 class TestPunctuationRules(util.MdCase):
