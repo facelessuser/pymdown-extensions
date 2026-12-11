@@ -748,6 +748,40 @@ class TestNoPunctuationRules(util.MdCase):
         )
 
 
+class TestDefaultPunctuationRulesNoSuperscript(util.MdCase):
+    """Test that punctuation rules are used by default without superscript."""
+
+    extension = [
+        'pymdownx.caret'
+    ]
+    extension_configs = {'pymdownx.caret': {'superscript': False}}
+
+    def test_punct(self):
+        """Test that punctuation rules are used by default without superscript."""
+
+        self.check_markdown(
+            'a^^-3^^',
+            '<p>a^^-3^^</p>'
+        )
+
+
+class TestNoPunctuationRulesNoSuperscript(util.MdCase):
+    """Test that punctuation rules can be disabled without superscript."""
+
+    extension = [
+        'pymdownx.caret'
+    ]
+    extension_configs = {'pymdownx.caret': {'superscript': False, 'punctuation': False}}
+
+    def test_punct(self):
+        """Test that punctuation rules can be disabled without superscript."""
+
+        self.check_markdown(
+            'a^^-3^^',
+            '<p>a<ins>-3</ins></p>'
+        )
+
+
 class TestNoSpaceCommonMarkOrder(util.MdCase):
     """Test that the "no space" rule is applied while pairing in the same order as CommonMark."""
 
