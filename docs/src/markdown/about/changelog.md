@@ -22,6 +22,8 @@ icon: lucide/scroll-text
     CommonMark order: only the superscript/subscript part of a pair is dropped when its content would contain
     white space (e.g. `^^^a b^^^` is now `^<ins>a b</ins>^`). This also fixes cases where superscript and
     subscript could contain unescaped white space.
+-   **FIX**: BetterEm, Caret, Tilde, Mark: The rest of a closing delimiter run that directly follows an escaped
+    character is classified like the whole run.
 
 ## 13.1.2
 

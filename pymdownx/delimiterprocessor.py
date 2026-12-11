@@ -158,8 +158,8 @@ class Delimiter:
 
         # Python Markdown uses `STX` and `ETX` to wrap placeholders for inline elements (emphasis, code, links,
         # HTML, etc.), whose source starts and ends with punctuation, so CommonMark would see punctuation next to
-        # the delimiter run. Count them as punctuation. (Escapes and line breaks are swapped out before matching,
-        # see `classify_text`.)
+        # the delimiter run. Count them as punctuation. (Escapes and line breaks are handled when matching,
+        # see `match_at`.)
         ppunct = PUNCT + util.STX + util.ETX
         # Setup punctuation exclusion unless disabled
         npunct = ppunct if self.punct else ''
@@ -263,6 +263,35 @@ class Delimiter:
         self.stack.clear()
 
 
+class ShiftedMatch:
+    """A match made in a copy of part of the text, with positions in the text itself."""
+
+    def __init__(self, m: re.Match[str], offset: int) -> None:
+        """Initialize."""
+
+        self.m = m
+        self.offset = offset
+        self.lastgroup = m.lastgroup
+
+    def start(self, group: int = 0) -> int:
+        """Start of the group in the text."""
+
+        return self.m.start(group) + self.offset
+
+    def end(self, group: int = 0) -> int:
+        """End of the group in the text."""
+
+        return self.m.end(group) + self.offset
+
+    def group(self, group: int = 0) -> str:
+        """Text of the group."""
+
+        return self.m.group(group)
+
+
+Match = re.Match[str] | ShiftedMatch
+
+
 class DelimiterProcessor(InlineProcessor):
     """Processor for handling complex nested patterns such as strong and em matches."""
 
@@ -303,10 +332,10 @@ class DelimiterProcessor(InlineProcessor):
         self.cache_pos = 0
         # Info about the unused part of a closing delimiter run that directly follows the last returned element
         self.remainder: tuple[str, str] | None = None
-        # The last text prepared for classifying delimiters, and what it was prepared from.
-        self.classify: tuple[str, int, str] | None = None
-        # Placeholders that do not count as punctuation, and the stash they were found in. See `classify_text`.
+        # Placeholders that do not count as punctuation, what they count as instead, and the stash they were
+        # found in. See `find_special`. Line breaks are also kept on their own, as they are white space.
         self.special: dict[str, str] = {}
+        self.breaks: set[str] = set()
         self.special_nodes: dict[str, etree.Element | str] | None = None
         self.special_seen = 0
         self.md = md
@@ -501,9 +530,15 @@ class DelimiterProcessor(InlineProcessor):
         return el, start + offset, end + offset
 
     def check_space(self, data: str, s: int, e: int) -> bool:
-        """Check if the region `data[s:e]` contains white space."""
+        """Check if the region `data[s:e]` contains white space, which includes line breaks."""
 
-        return self.SPACE.search(data, s, e) is not None
+        if self.SPACE.search(data, s, e) is not None:
+            return True
+        if self.breaks:
+            for m in self.PLACEHOLDER.finditer(data, s, e):
+                if m.group(1) in self.breaks:
+                    return True
+        return False
 
     @staticmethod
     def rule_of_3(opener: int, closer: int) -> bool:
@@ -525,9 +560,14 @@ class DelimiterProcessor(InlineProcessor):
 
         return (opener[2] or ambiguous) and self.rule_of_3(opener[3], closer)
 
-    def find_special(self) -> dict[str, str]:
+    def find_special(self) -> None:
         """
-        Find the placeholders that do not count as punctuation and what to replace them with.
+        Find the placeholders that do not count as punctuation and what they count as instead.
+
+        Placeholders count as punctuation, as the source of the elements they replace starts and ends with it,
+        except line breaks, which are white space. Escaped characters count as neither punctuation, white space,
+        nor word characters, so that escaping punctuation lets it sit next to a delimiter without the punctuation
+        rules applying, and escaping a space lets it be part of content that cannot contain white space.
 
         The stash only grows while a tree is processed, and a new one is used for each tree,
         so only the entries added since the last time need to be looked at.
@@ -538,69 +578,73 @@ class DelimiterProcessor(InlineProcessor):
         if nodes is not self.special_nodes:
             self.special_nodes = nodes
             self.special = {}
+            self.breaks = set()
             self.special_seen = 0
-        if len(nodes) > self.special_seen:
-            # Python Markdown numbers the entries in the order they are added.
-            for i in range(self.special_seen, len(nodes)):
-                key = '%04d' % i
-                node = nodes.get(key)
-                if isinstance(node, str) and self.ESCAPED.fullmatch(node):
-                    self.special[key] = '\x01' * len(util.INLINE_PLACEHOLDER % key)
-                elif isinstance(node, etree.Element) and node.tag == 'br':
-                    self.special[key] = ' ' * len(util.INLINE_PLACEHOLDER % key)
-            self.special_seen = len(nodes)
-        return self.special
 
-    def classify_text(self, data: str, start: int) -> str:
+        # Python Markdown numbers the entries in the order they are added.
+        for i in range(self.special_seen, len(nodes)):
+            key = '%04d' % i
+            node = nodes.get(key)
+            if isinstance(node, str) and self.ESCAPED.fullmatch(node):
+                self.special[key] = '\x01'
+            elif isinstance(node, etree.Element) and node.tag == 'br':
+                self.special[key] = ' '
+                self.breaks.add(key)
+        self.special_seen = len(nodes)
+
+    def neighbor(self, data: str, start: int, end: int) -> str | None:
         """
-        Get the text to classify delimiter runs and check for white space with, from `start` on.
+        Get what the placeholder `data[start:end]` counts as next to a delimiter, if not punctuation.
 
-        Placeholders count as punctuation, as the source of the elements they replace starts and ends with it,
-        except line breaks, which are white space. Escaped characters count as neither punctuation, white space,
-        nor word characters, so that escaping punctuation lets it sit next to a delimiter without the punctuation
-        rules applying, and escaping a space lets it be part of content that cannot contain white space.
-        Placeholders are replaced with text of the same length so that positions do not change.
-
-        Only the text from `start` (and a placeholder directly before it) is prepared, as nothing before it is
-        looked at. Python Markdown calls us again for every element we return, each time with more placeholders,
-        so preparing all of it every time would get slower and slower.
+        `start` must be the position of `STX` and `end` the position after `ETX`.
         """
 
-        lo = start
-        if start and data[start - 1] == util.ETX:
-            lo = max(data.rfind(util.STX, 0, start - 1), 0)
-        if data.find(util.INLINE_PLACEHOLDER_PREFIX, lo) == -1:
-            return data
-        special = self.find_special()
-        if not special:
-            return data
-        if self.classify is not None and self.classify[0] is data and self.classify[1] <= lo:
-            return self.classify[2]
+        if not self.special or start < 0 or not data.startswith(util.INLINE_PLACEHOLDER_PREFIX, start):
+            return None
+        return self.special.get(data[start + len(util.INLINE_PLACEHOLDER_PREFIX):end - 1])
 
-        def replace(m: re.Match[str]) -> str:
-            return special.get(m.group(1), m.group(0))
+    def match_at(self, data: str, i: int, before: str | None = None) -> Match | None:
+        """
+        Match the delimiter run at `i`, classifying it by its neighbors.
 
-        text = data[:lo] + self.PLACEHOLDER.sub(replace, data[lo:])
-        self.classify = (data, lo, text)
-        return text
+        The patterns see placeholders as punctuation. If a neighbor is a placeholder that counts as something else,
+        match a copy of just the run and its neighbors, with the neighbor replaced by what it counts as. Only the
+        characters directly around the run decide how it is classified. `before` overrides the character before.
+        """
 
-    def get_match(self, data: str, start: int) -> re.Match[str] | None:
-        """Get match."""
+        d = self.delimiters[data[i]]
 
-        for d in self.delimiters.values():
-            m = d.boundary.match(data, start)
-            if m is not None:
-                return m
-        return None
+        # Matching may start inside a run, where the character before is part of the run.
+        if i and data[i - 1] == data[i]:
+            before = None
+        elif before is None and i and data[i - 1] == util.ETX:
+            before = self.neighbor(data, data.rfind(util.STX, 0, i - 1), i)
 
-    def search(self, data: str, start: int) -> re.Match[str] | None:
+        run = d.bad.match(data, i)
+        j = run.end(0) if run is not None else i + 1
+        after = None
+        if j < len(data) and data[j] == util.STX:
+            k = data.find(util.ETX, j)
+            if k != -1:
+                after = self.neighbor(data, j, k + 1)
+        if before is None and after is None:
+            return d.boundary.match(data, i)
+
+        a = i - 1 if i else i
+        head = data[a:i] if before is None or not i else before
+        tail = data[j:j + 1] if after is None else after
+        local = head + data[i:j] + tail
+        m = d.boundary.match(local, i - a)
+        return None if m is None else ShiftedMatch(m, a)
+
+    def search(self, data: str, start: int) -> Match | None:
         """Search."""
 
         for i in range(start, len(data)):
             if data[i] in self.delimiters:
                 self.positions.append(i)
                 d = self.delimiters[data[i]]
-                m = d.boundary.match(data, i)
+                m = self.match_at(data, i)
                 if m is not None:
                     if not d.stack and m.lastgroup[0] == 'e':  # type: ignore[index]
                         continue
@@ -623,7 +667,7 @@ class DelimiterProcessor(InlineProcessor):
     def can_pair(
         self,
         delim: Delimiter,
-        text: str,
+        data: str,
         opener: tuple[int, int, bool, int, int],
         start: int,
         current: int,
@@ -641,13 +685,13 @@ class DelimiterProcessor(InlineProcessor):
             return False
         return not (
             delim.no_space and min(opener[-1], current, delim.max_size) == 1 and
-            self.check_space(text, opener[1], start)
+            self.check_space(data, opener[1], start)
         )
 
     def find_opener(
         self,
         delim: Delimiter,
-        text: str,
+        data: str,
         start: int,
         current: int,
         original: int,
@@ -665,7 +709,7 @@ class DelimiterProcessor(InlineProcessor):
         stack = delim.stack
         if not stack or (delim.double and current < 2):
             return False
-        if self.can_pair(delim, text, stack[-1], start, current, original, ambiguous):
+        if self.can_pair(delim, data, stack[-1], start, current, original, ambiguous):
             return True
 
         # Without the "no space" rule, only the "rule of 3" rules out openers, which depends on nothing but the
@@ -678,7 +722,7 @@ class DelimiterProcessor(InlineProcessor):
             if depth < len(stack) and stack[depth - 1] is entry:
                 lowest = depth
         for i in range(len(stack) - 2, lowest - 1, -1):
-            if self.can_pair(delim, text, stack[i], start, current, original, ambiguous):
+            if self.can_pair(delim, data, stack[i], start, current, original, ambiguous):
                 while len(stack) > i + 1:
                     stack.pop()
                 return True
@@ -705,7 +749,10 @@ class DelimiterProcessor(InlineProcessor):
             while run > 0 and data[run - 1] == data[end]:
                 run -= 1
             if run > 0:
-                self.remainder = (data[end], data[run - 1])
+                before = data[run - 1]
+                if before == util.ETX:
+                    before = self.neighbor(data, data.rfind(util.STX, 0, run - 1), run) or before
+                self.remainder = (data[end], before)
 
         return el, start, end
 
@@ -721,15 +768,17 @@ class DelimiterProcessor(InlineProcessor):
         if self.cache:
             return self.get_cached_result(m.start(0))
 
+        self.find_special()
+
         # If token is not an opening, quit
         # If this is the rest of a closing run that was partially consumed, the placeholder directly before it is
         # treated as punctuation by the patterns, but the run should be classified by what actually preceded it.
-        text = self.classify_text(data, m.start(0))
         pos = m.start(0)
-        if remainder is not None and pos and data[pos - 1] == '\x03' and data[pos] == remainder[0]:
-            text = f'{text[:pos - 1]}{remainder[1]}{text[pos:]}'
+        before = None
+        if remainder is not None and pos and data[pos - 1] == util.ETX and data[pos] == remainder[0]:
+            before = remainder[1]
 
-        m2 = self.get_match(text, pos)
+        m2 = self.match_at(data, pos, before)
         if m2 is None or m2.lastgroup[0] == 'e':  # type: ignore[index]
             if m2 is None:
                 # The pattern found a token here, so the run of it always matches.
@@ -759,7 +808,7 @@ class DelimiterProcessor(InlineProcessor):
 
         # Pair tokens until the stack is empty or we can no longer find tokens.
         while any(d.stack for d in self.delimiters.values()):
-            m2 = self.search(text, end)
+            m2 = self.search(data, end)
             if m2 is None:
                 complete = True
                 break
@@ -789,7 +838,7 @@ class DelimiterProcessor(InlineProcessor):
             # - `**strong*`
             original = current
             if is_end:
-                while current and self.find_opener(delim, text, start, current, original, is_ambiguous):
+                while current and self.find_opener(delim, data, start, current, original, is_ambiguous):
                     is_start = False
                     opener = stack.pop()
                     size = min(opener[-1], current, delim.max_size)
