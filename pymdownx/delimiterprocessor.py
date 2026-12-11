@@ -149,7 +149,6 @@ class Delimiter:
         self.single = len(temp) != 2 and not double
         self.no_space = no_space and not self.double
         self.space_track = 0
-        self.singles = 0
         self.smart = smart
         self.punct = punct
         self._build_patterns(token)
@@ -272,13 +271,12 @@ class Delimiter:
         # Cache info
         self.stack.clear()
         self.space_track = 0
-        self.singles = 0
 
 
 class DelimiterProcessor(InlineProcessor):
     """Processor for handling complex nested patterns such as strong and em matches."""
 
-    SPACE = re.compile(r'\s')
+    SPACE = re.compile(r'\s+')
 
     def __init__(
         self,
@@ -311,8 +309,9 @@ class DelimiterProcessor(InlineProcessor):
         self.delimiters: dict[str, Delimiter] = {}
         self.cache_index = 0
         self.cache_pos = 0
-        self.contains_space = [-1, -1]
-        self.contains_non_space = [-1, -1]
+        self.last_space = -1
+        self.space_pos = 0
+        self.next_space: tuple[int, int] | None = None
         # Info about the unused part of a closing delimiter run that directly follows the last returned element
         self.remainder: tuple[str, str] | None = None
         self.md = md
@@ -355,8 +354,9 @@ class DelimiterProcessor(InlineProcessor):
         self.searched.clear()
         self.cache_index = 0
         self.cache_pos = 0
-        self.contains_space = [-1, -1]
-        self.contains_non_space = [-1, -1]
+        self.last_space = -1
+        self.space_pos = 0
+        self.next_space = None
         self.remainder = None
 
     def _build_element(
@@ -492,45 +492,29 @@ class DelimiterProcessor(InlineProcessor):
         return el, start + offset, end + offset
 
     def check_space(self, data: str, s: int, e: int) -> bool:
-        """
-        Check if region contains space.
+        """Check if region contains whitespace."""
 
-        Grow a "good" region and "space" region representing general ranges that did or did not contain spaces.
-        If our region overlaps with one, assume are state is similar to theirs; otherwise, physically check
-        the region.
-        """
-
-        # Check if our region overlaps with checked ranges.
-        # End should be the character position.
-        e -= 1
-        p1, p2 = self.contains_space
-        if max(s, p1) <= min(e, p2):  # pragma: no cover
-            if p1 == -1 or s < p1:
-                self.contains_space[0] = s
-            if p2 == -1 or e > p2:
-                self.contains_space[1] = e
-            return True
-        p3, p4 = self.contains_non_space
-        if max(s, p3) <= min(e, p4):
-            if p3 == -1 or s < p4:
-                self.contains_non_space[0] = s
-            if p4 == -1 or e > p4:
-                self.contains_non_space[1] = e
+        if s >= e:  # pragma: no cover
             return False
-        # Cannot determine if region contains space. Physically check.
-        has_space = self.SPACE.search(data, s, e + 1) is not None
-        # Update are checked ranges.
-        if has_space:
-            if p1 == -1 or s < p1:
-                self.contains_space[0] = s
-            if p2 == -1 or e > p2:
-                self.contains_space[1] = e
-        else:
-            if p3 == -1 or s < p3:
-                self.contains_non_space[0] = s
-            if p4 == -1 or e > p4:
-                self.contains_non_space[1] = e
-        return has_space
+        if e < self.space_pos:  # pragma: no cover
+            return self.SPACE.search(data, s, e) is not None
+        if self.last_space < s and self.space_pos < e:
+            while self.space_pos < e:
+                if self.next_space is None:
+                    m = self.SPACE.search(data, self.space_pos)
+                    self.next_space = (m.start(), m.end()) if m is not None else (len(data), len(data))
+                ns, ne = self.next_space
+                if ns >= e:
+                    self.space_pos = e
+                    break
+                if ne >= e:
+                    self.last_space = e - 1
+                    self.space_pos = e
+                    break
+                self.last_space = ne - 1
+                self.space_pos = ne
+                self.next_space = None
+        return s <= self.last_space
 
     @staticmethod
     def rule_of_3(opener: int, closer: int) -> bool:
@@ -581,20 +565,14 @@ class DelimiterProcessor(InlineProcessor):
     def increment_space_trackers(self, delim: Delimiter, length: int) -> None:
         """Increment space trackers."""
 
-        if delim.no_space and not delim.single:
-            if length == 1:
-                delim.singles += 1
-            if length != 2:
-                delim.space_track += 1
+        if delim.no_space and not delim.single and length != 2:
+            delim.space_track += 1
 
     def decrement_space_trackers(self, delim: Delimiter, length: int) -> None:
         """Decrement space trackers."""
 
-        if delim.no_space and not delim.single:
-            if length == 1:
-                delim.singles -= 1
-            if length != 2:
-                delim.space_track -= 1
+        if delim.no_space and not delim.single and length != 2:
+            delim.space_track -= 1
 
     def handleMatch(  # type: ignore[override]
         self,
@@ -667,10 +645,12 @@ class DelimiterProcessor(InlineProcessor):
             return None, m.start(0), m.end(0)
 
         is_ambiguous = m2.lastgroup[0] != 's'  # type: ignore[index]
+        self.space_pos = start
         stack.append((start, start + l, is_ambiguous, l, l))
         self.increment_space_trackers(delim, l)
 
         # Pair tokens until the stack is empty or we can no longer find tokens.
+        aborted = -1
         while any(d.stack for d in self.delimiters.values()):
             m2 = self.search(data, end)
             if m2 is None:
@@ -738,7 +718,6 @@ class DelimiterProcessor(InlineProcessor):
 
                 # Consume previous points until the delimiter is consumed
                 original = current
-                furthest = stack[-1]
                 while stack and current and last <= current:
                     okay = True
                     delimiter = stack.pop()
@@ -747,24 +726,23 @@ class DelimiterProcessor(InlineProcessor):
                     if delim.no_space:
                         while True:
                             okay = not (
-                                (delim.space_track or delim.single or current == 1) and
+                                (delim.single or delimiter[-1] == 1 or current == 1) and
                                 self.check_space(data, delimiter[1], start)
                             )
 
                             self.decrement_space_trackers(delim, delimiter[-1])
-                            if not okay and stack:
+                            if not okay and stack and stack[-1][-1] <= current:
                                 delimiter = stack.pop()
                                 last = delimiter[-1]
                                 continue
                             break
 
                     # We've exhausted our options, unable to make a reasonable pair.
-                    # Append the furthest we searched so we can avoid it on next pass.
                     if not okay:
-                        if any(d.stack for d in self.delimiters.values() if d is not delim):
-                            delim.reset()
-                            continue
-                        stack.append(furthest)
+                        if stack:
+                            last = stack[-1][-1]
+                        if current == original and is_ambiguous:
+                            is_start = True
                         break
 
                     # Build up region for pair and adjust accounting.
@@ -787,7 +765,7 @@ class DelimiterProcessor(InlineProcessor):
                     last = stack[-1][-1]
 
                 # Should remainder be treated as a new start?
-                if original >= 3 and current and is_ambiguous:
+                if not is_start and original >= 3 and current and is_ambiguous:
                     delim.stack.append((m2.start(0) + (original - current), end, False, original, current))
                     self.increment_space_trackers(delim, current)
                     is_end = False
@@ -802,44 +780,50 @@ class DelimiterProcessor(InlineProcessor):
             # - `***strong**`
             # - `**em*`
             if stack and is_end and (last >= 3 or not is_ambiguous) and last > current:
-                delimiter = stack.pop()
-
-                # Don't pair with an ambiguous opening
-                while stack and delimiter[-1] != 3 and delimiter[2]:
-                    self.decrement_space_trackers(delim, delimiter[-1])
+                if delim.no_space and delim.single and self.check_space(data, stack[-1][1], start):
+                    delim.reset()
+                else:
                     delimiter = stack.pop()
-                    last = delimiter[-1]
-                if delimiter[2] and delimiter[-1] != 3:
-                    if any(d.stack for d in self.delimiters.values() if d is not delim):
-                        delim.reset()
-                        continue
-                    break
 
-                ignore = False
-                # Reject end if the content's white space invalidates it.
-                if delim.no_space:
-                    if (current == 1 or delim.single) and self.check_space(data, delimiter[1], start):
-                        stack.append(delimiter)
-                        ignore = True
+                    # Don't pair with an ambiguous opening
+                    while stack and delimiter[-1] != 3 and delimiter[2]:
+                        self.decrement_space_trackers(delim, delimiter[-1])
+                        delimiter = stack.pop()
+                        last = delimiter[-1]
+                    if delimiter[2] and delimiter[-1] != 3:
+                        if any(d.stack for d in self.delimiters.values() if d is not delim):
+                            delim.reset()
+                            continue
+                        aborted = delimiter[0] + 1
+                        break
 
-                # Create new region if end is valid.
-                # If not valid, ignore the end but continue parsing.
-                if not ignore:
-                    self.decrement_space_trackers(delim, delimiter[-1])
-                    is_start = False
-                    ds, de = delimiter[:2]
-                    while current and (not delim.double or current != 1):
-                        size = min(current, delim.max_size)
-                        new = last - size
-                        self.add_region(delim, ds + new, de, start, start + size, size)
-                        start += size
-                        current -= size
-                        last -= size
-                        de -= size
+                    ignore = False
+                    # Reject end if the content's white space invalidates it.
+                    if delim.no_space:
+                        if current == 1 and self.check_space(data, delimiter[1], start):
+                            stack.append(delimiter)
+                            ignore = True
 
-                    if last and (not delim.double or last > 1):
-                        stack.append((ds, de, False, delimiter[3], last))
-                        self.increment_space_trackers(delim, last)
+                    # Create new region if end is valid.
+                    # If not valid, ignore the end but continue parsing.
+                    if not ignore:
+                        self.decrement_space_trackers(delim, delimiter[-1])
+                        is_start = False
+                        ds, de = delimiter[:2]
+                        while current and (not delim.double or current != 1):
+                            size = min(current, delim.max_size)
+                            if delim.no_space and size == 1 and self.check_space(data, de, start):
+                                break
+                            new = last - size
+                            self.add_region(delim, ds + new, de, start, start + size, size)
+                            start += size
+                            current -= size
+                            last -= size
+                            de -= size
+
+                        if last and (not delim.double or last > 1):
+                            stack.append((ds, de, False, delimiter[3], last))
+                            self.increment_space_trackers(delim, last)
 
             # Find opening tokens
             # Looking for:
@@ -847,18 +831,16 @@ class DelimiterProcessor(InlineProcessor):
             # - `**strong ...*`
             # - `***em ...*`
             if is_start and (not delim.double or current != 1):
-                # Start a new nested span, but avoid adding new spans if it no space requirement
-                # cannot be fulfilled. Abort if it is impossible to meet the requirement.
-                # There is nothing to check if this delimiter has no opener yet (another delimiter may be active).
-                if (
-                    delim.no_space and (delim.space_track or delim.single) and stack and
-                    self.check_space(data, stack[-1][1], start)
-                ):
-                    if delim.space_track > 1 or delim.singles or delim.single:
-                        if not any(d.stack for d in self.delimiters.values() if d is not delim):
-                            break
-                        delim.reset()
-                    continue
+                # Start a new nested span, dropping openers that can no longer satisfy no_space.
+                if delim.no_space and stack:
+                    if delim.single:
+                        if self.check_space(data, stack[-1][1], start):
+                            delim.reset()
+                    else:
+                        while stack and stack[-1][-1] == 1 and self.check_space(data, stack[-1][1], start):
+                            self.decrement_space_trackers(delim, stack.pop()[-1])
+                        if stack and current == 1 and delim.space_track and self.check_space(data, stack[-1][1], start):
+                            continue
 
                 stack.append((start, end, is_ambiguous, current, current))
                 self.increment_space_trackers(delim, current)
@@ -875,6 +857,13 @@ class DelimiterProcessor(InlineProcessor):
 
         # We failed to pair any valid start/end delimiters, avoid the parsed range next pass.
         start = m.start(0)
-        end = self.stack[-1][1] if self.stack and len(self.stack) > 1 else m.end(0)
+        if aborted != -1:
+            skip_end = aborted
+        elif not self.stack:
+            skip_end = end
+        elif len(self.stack) > 1 or self.stack[-1][0] > start:
+            skip_end = self.stack[-1][1]
+        else:
+            skip_end = m.end(0)
         self.reset()
-        return None, start, end
+        return None, start, skip_end

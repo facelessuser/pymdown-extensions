@@ -770,3 +770,128 @@ def test_reject_unescaped_whitespace(space):
 
     source = f"^a{space}b^"
     assert markdown.markdown(source, extensions=['pymdownx.tilde']) == f"<p>{source}</p>"
+
+
+class TestCaretNoSpaceRegression(util.MdCase):
+    """Test superscript whitespace rejection regressions."""
+
+    extension = [
+        'pymdownx.caret'
+    ]
+    extension_configs = {}
+
+    def test_failed_closer_does_not_allow_spaced_sup(self):
+        """Test that failed closers across whitespace do not corrupt space tracking."""
+
+        self.check_markdown(
+            """
+            x^a b^c d^^ e
+
+            x^a d^^ e
+
+            ^^a^b^ c^
+
+            ^^^a^ b c^
+
+            ^^a ^b^^
+
+            ^^^^a b^^^
+
+            ^^a ^b c^ d^^
+
+            ^^a ^b c^d^ e^^
+
+            x^2 x^3^
+            """,
+            """
+            <p>x^a b^c d^^ e</p>
+            <p>x^a d^^ e</p>
+            <p>^^a<sup>b</sup> c^</p>
+            <p>^^<sup>a</sup> b c^</p>
+            <p>^^a <sup>b</sup>^</p>
+            <p>^^<ins>a b</ins>^</p>
+            <p><ins>a ^b c^ d</ins></p>
+            <p><ins>a ^b c<sup>d</sup> e</ins></p>
+            <p>x^2 x<sup>3</sup></p>
+            """,
+            True
+        )
+
+
+class TestCaretNoInsertNoSpaceRegression(util.MdCase):
+    """Test whitespace rejection when only superscript is enabled."""
+
+    extension = [
+        'pymdownx.caret'
+    ]
+    extension_configs = {
+        'pymdownx.caret': {
+            'insert': False
+        }
+    }
+
+    def test_single_only_drops_spaced_openers(self):
+        """Test that single-only mode drops spaced openers cleanly."""
+
+        self.check_markdown(
+            """
+            ^^^a b^
+
+            ^a ^b^
+
+            ^^^a b^c^
+            """,
+            """
+            <p>^^^a b^</p>
+            <p>^a <sup>b</sup></p>
+            <p>^^^a b<sup>c</sup></p>
+            """,
+            True
+        )
+
+
+@pytest.mark.parametrize(
+    ("unit", "suffix", "config"),
+    [
+        ("x^2 ", "", {}),
+        ("^^^x ", "", {}),
+        ("x x^^^", "", {}),
+        ("x ^^^^", "", {}),
+        ("^x ^^^", "", {}),
+        ("x^2 y^ ", "", {}),
+        ("x^2 y^^ ", "", {}),
+        ("x^^^2 ", "", {}),
+        ("^x ", "y^", {}),
+        ("^^^a b^^^ ", "", {"smart_insert": True}),
+        ("x^2 ", "", {"insert": False}),
+        ("(^^^^^) (", "x^3^", {"insert": False}),
+    ],
+)
+def test_caret_linear_scaling(unit, suffix, config):
+    """Test that repeated unclosed or space-blocked carets scale linearly."""
+
+    def count_scanned_chars(source):
+        md = markdown.Markdown(
+            extensions=['pymdownx.caret'],
+            extension_configs={'pymdownx.caret': config},
+        )
+        dp = md.inlinePatterns['delimiter']
+        orig_search = dp.search
+        scanned = 0
+
+        def counting_search(data, start):
+            nonlocal scanned
+            match = orig_search(data, start)
+            end = match.end() if match is not None else len(data)
+            scanned += max(0, end - start)
+            return match
+
+        dp.search = counting_search
+        md.convert(source)
+        return scanned
+
+    small = count_scanned_chars(unit * 200 + suffix)
+    large = count_scanned_chars(unit * 800 + suffix)
+    # 4x input should scale ~4x, never ~16x (quadratic).
+    assert large <= max(small * 6, 4000)
+

@@ -838,3 +838,64 @@ def test_reject_unescaped_whitespace(space):
 
     source = f"~a{space}b~"
     assert markdown.markdown(source, extensions=['pymdownx.tilde']) == f"<p>{source}</p>"
+
+
+class TestTildeNoSpaceRegression(util.MdCase):
+    """Test subscript whitespace rejection regressions."""
+
+    extension = [
+        'pymdownx.tilde'
+    ]
+    extension_configs = {}
+
+    def test_failed_closer_does_not_allow_spaced_sub(self):
+        """Test that failed closers across whitespace do not corrupt space tracking."""
+
+        self.check_markdown(
+            """
+            x~a b~c d~~ e
+
+            x~a d~~ e
+
+            ~~a~b~ c~
+
+            ~~~~a b~~~
+
+            ~~a ~b c~ d~~
+            """,
+            """
+            <p>x~a b~c d~~ e</p>
+            <p>x~a d~~ e</p>
+            <p>~~a<sub>b</sub> c~</p>
+            <p>~~<del>a b</del>~</p>
+            <p><del>a ~b c~ d</del></p>
+            """,
+            True
+        )
+
+
+@pytest.mark.parametrize("unit", ["x~2 ", "~~~x ", "x~2 y~ ", "x~2 y~~ "])
+def test_tilde_linear_scaling(unit):
+    """Test that repeated unclosed or space-blocked tildes scale linearly."""
+
+    def count_scanned_chars(source):
+        md = markdown.Markdown(extensions=['pymdownx.tilde'])
+        dp = md.inlinePatterns['delimiter']
+        orig_search = dp.search
+        scanned = 0
+
+        def counting_search(data, start):
+            nonlocal scanned
+            match = orig_search(data, start)
+            end = match.end() if match is not None else len(data)
+            scanned += max(0, end - start)
+            return match
+
+        dp.search = counting_search
+        md.convert(source)
+        return scanned
+
+    small = count_scanned_chars(unit * 200)
+    large = count_scanned_chars(unit * 800)
+    assert large <= max(small * 6, 4000)
+
