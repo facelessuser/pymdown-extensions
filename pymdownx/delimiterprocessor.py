@@ -5,7 +5,6 @@ from bisect import bisect_left
 from markdown import Markdown, util
 from markdown.inlinepatterns import InlineProcessor
 import xml.etree.ElementTree as etree
-from collections import deque
 from typing import Any, cast
 
 # Unicode punctuation and symbols `\p{P}\p{S}`. These should be placed in regex character class `fr"[{PUNCT}]"`.
@@ -131,7 +130,11 @@ class Delimiter:
         # 2. Whether the run is ambiguous (could be a start or an end).
         # 3. Original length of the run.
         # 4. Current length of the run.
-        self.stack: deque[tuple[int, int, bool, int, int]] = deque()
+        self.stack: list[tuple[int, int, bool, int, int]] = []
+        # For each kind of closer (see `DelimiterProcessor.find_opener`), how many entries at the bottom of the stack
+        # are known not to pair with it. Entries are only ever appended or popped, so they stay that way as long as
+        # they are not popped, and `pop` keeps the counts no larger than the stack.
+        self.searched: dict[tuple[int, bool, bool], int] = {}
         temp = tags.split(',')
         self.tag_count = len(temp)
         self.tags: tuple[str, str] = (temp[0], temp[1]) if self.tag_count == 2 else (temp[0], temp[0])
@@ -261,6 +264,17 @@ class Delimiter:
 
         # Cache info
         self.stack.clear()
+        self.searched.clear()
+
+    def pop(self) -> tuple[int, int, bool, int, int]:
+        """Pop the last entry of the stack."""
+
+        entry = self.stack.pop()
+        size = len(self.stack)
+        for key, depth in self.searched.items():
+            if depth > size:
+                self.searched[key] = size
+        return entry
 
 
 class ShiftedMatch:
@@ -325,8 +339,6 @@ class DelimiterProcessor(InlineProcessor):
         # Position of every delimiter token (valid or not) encountered while pairing, in ascending order.
         # Python Markdown will call us for each one, so this lets us predict where the next call will land.
         self.positions: list[int] = []
-        # For each token and run length, how deep the last failed rule of 3 search went and the entry at that depth.
-        self.searched: dict[tuple[str, int, bool], tuple[int, tuple[int, int, bool, int, int]]] = {}
         self.tokens: list[str] = []
         self.delimiters: dict[str, Delimiter] = {}
         self.cache_index = 0
@@ -376,7 +388,6 @@ class DelimiterProcessor(InlineProcessor):
         self.cache.clear()
         self.stack.clear()
         self.positions.clear()
-        self.searched.clear()
         self.cache_index = 0
         self.cache_pos = 0
         self.remainder = None
@@ -663,7 +674,7 @@ class DelimiterProcessor(InlineProcessor):
             while other.stack:
                 p = other.stack[-1][0]
                 if max(p, a) <= min(p, d - 1):
-                    other.stack.pop()
+                    other.pop()
                     continue
                 break
 
@@ -715,22 +726,19 @@ class DelimiterProcessor(InlineProcessor):
         if self.can_pair(delim, data, stack[-1], start, current, original, ambiguous):
             return True
 
-        # Without the "no space" rule, only the "rule of 3" rules out openers, which depends on nothing but the
-        # original lengths. Skip the entries an earlier search for this length already ruled out. They are
-        # unchanged as long as the last of them is still in place, as entries are only ever appended or popped.
-        lowest = 0
-        key = (delim.token, original, ambiguous)
-        if not delim.no_space and key in self.searched:
-            depth, entry = self.searched[key]
-            if depth < len(stack) and stack[depth - 1] is entry:
-                lowest = depth
+        # Skip the entries an earlier search for the same kind of closer already ruled out.
+        #
+        # An opener ruled out by the "rule of 3" depends on nothing but the original lengths. An opener ruled out by
+        # the "no space" rule stays ruled out for any later closer, as the content would only get longer, as long as
+        # the closer would still only make a single token span with it, which it always does if one token is left.
+        key = (original, ambiguous, delim.no_space and current == 1)
+        lowest = delim.searched.get(key, 0)
         for i in range(len(stack) - 2, lowest - 1, -1):
             if self.can_pair(delim, data, stack[i], start, current, original, ambiguous):
                 while len(stack) > i + 1:
-                    stack.pop()
+                    delim.pop()
                 return True
-        if not delim.no_space and len(stack) > 1:
-            self.searched[key] = (len(stack) - 1, stack[-2])
+        delim.searched[key] = len(stack)
         return False
 
     def handleMatch(  # type: ignore[override]
@@ -843,7 +851,7 @@ class DelimiterProcessor(InlineProcessor):
             if is_end:
                 while current and self.find_opener(delim, data, start, current, original, is_ambiguous):
                     is_start = False
-                    opener = stack.pop()
+                    opener = delim.pop()
                     size = min(opener[-1], current, delim.max_size)
                     self.add_region(delim, opener[1] - size, opener[1], start, start + size, size)
                     start += size
