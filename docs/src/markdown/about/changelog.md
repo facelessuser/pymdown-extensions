@@ -3,8 +3,12 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
-## 13.1.3
+## 13.2
 
+-   **NEW**: Caret, Tilde: `punctuation` now defaults to `None`, which enables CommonMark punctuation rules only when
+    superscript or subscript is disabled, just as before. An explicit `True` or `False` is now always respected.
+    Previously, `False` was ignored when superscript or subscript was disabled.
+-   **NEW**: Mark: Add a `punctuation` option to allow disabling CommonMark punctuation rules.
 -   **FIX**: Blocks: Fix a block that follows another block with no blank line between them, in a list nested in a
     block, being moved out of the list.
 -   **FIX**: FancyLists: Numbered lists should only accept ASCII digits.

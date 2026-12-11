@@ -87,6 +87,11 @@ text~a subscript~
 > If it is desired to force CommonMark punctuation rules in subscript, [`punctuation`](#options) can be enabled in the
 > options. You will need to escape punctuation any time it conflicts with CommonMark rules.
 
+> [!new] New in 13.2
+> [`punctuation`](#options) now defaults to `#!py3 None`, which enables CommonMark punctuation rules only when
+> subscript is disabled, just as before. An explicit `#!py3 True` or `#!py3 False` is now always respected, so the
+> rules can also be disabled when subscript is disabled.
+
 ## Options
 
 Option         | Type | Default      | Description
@@ -95,4 +100,4 @@ Option         | Type | Default      | Description
 `delete`       | bool | `#!py3 True` | Enable delete feature.
 `subscript`    | bool | `#!py3 True` | Enable subscript feature.
 `no_space`     | bool | `#!py3 True` | Enable Pandoc style requirement of "no unescaped spaces".
-`punctuation`  | bool | `#!py3 False`| Enable CommonMark punctuation rules even when subscript tags are enabled".
+`punctuation`  | bool | `#!py3 None` | Enable or disable CommonMark punctuation rules. If `#!py3 None`, they are only enabled when `subscript` is disabled.

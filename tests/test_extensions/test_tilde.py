@@ -816,6 +816,40 @@ class TestNoPunctuationRules(util.MdCase):
         )
 
 
+class TestDefaultPunctuationRulesNoSubscript(util.MdCase):
+    """Test that punctuation rules are used by default without subscript."""
+
+    extension = [
+        'pymdownx.tilde'
+    ]
+    extension_configs = {'pymdownx.tilde': {'subscript': False}}
+
+    def test_punct(self):
+        """Test that punctuation rules are used by default without subscript."""
+
+        self.check_markdown(
+            'a~~-3~~',
+            '<p>a~~-3~~</p>'
+        )
+
+
+class TestNoPunctuationRulesNoSubscript(util.MdCase):
+    """Test that punctuation rules can be disabled without subscript."""
+
+    extension = [
+        'pymdownx.tilde'
+    ]
+    extension_configs = {'pymdownx.tilde': {'subscript': False, 'punctuation': False}}
+
+    def test_punct(self):
+        """Test that punctuation rules can be disabled without subscript."""
+
+        self.check_markdown(
+            'a~~-3~~',
+            '<p>a<del>-3</del></p>'
+        )
+
+
 class TestNoSpaceCommonMarkOrder(util.MdCase):
     """Test that the "no space" rule is applied while pairing in the same order as CommonMark."""
 

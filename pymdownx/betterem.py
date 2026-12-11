@@ -34,7 +34,7 @@ class BetterEmExtension(Extension):
 
         self.config = {
             'smart_enable': ["underscore", "Treat connected words intelligently - Default: underscore"],
-            'punctuation': [True, "Force CommonMark punctuation rules when superscript is enabled - Default: True"]
+            'punctuation': [True, "Enable CommonMark punctuation rules - Default: True"]
         }
 
         super().__init__(*args, **kwargs)

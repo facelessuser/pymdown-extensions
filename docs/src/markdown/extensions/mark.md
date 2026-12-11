@@ -43,8 +43,12 @@ md = markdown.Markdown(extensions=['pymdownx.mark'])
 > md = markdown.Markdown(extensions=['pymdownx.betterem', 'pymdownx.mark'])
 > ```
 
+> [!new] New in 13.2
+> Mark follows the CommonMark punctuation rules. They can now be disabled via the [`punctuation`](#options) option.
+
 ## Options
 
-Option       | Type | Default       | Description
------------- | ---- | ------------- |------------
-`smart_mark` | bool | `#!py3 False` | Use smart logic with mark characters.
+Option        | Type | Default       | Description
+------------- | ---- | ------------- |------------
+`smart_mark`  | bool | `#!py3 False` | Use smart logic with mark characters.
+`punctuation` | bool | `#!py3 True`  | Enable/Disable CommonMark punctuation rules. Enabled by default.
