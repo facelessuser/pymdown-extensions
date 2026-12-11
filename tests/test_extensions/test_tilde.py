@@ -730,6 +730,15 @@ class TestTildeMixed(util.MdCase):
             True
         )
 
+    def test_run_before_line_break(self):
+        """Test that a line break after a run counts as white space, even when matching inside the run."""
+
+        # As `a***  \nb**` in CommonMark, the run can only close, and nothing before it can open.
+        self.check_markdown(
+            '*a~~~  \nb~~',
+            '<p>*a~~~<br />\nb~~</p>'
+        )
+
 
 class TestTildeMixedNoDelete(util.MdCase):
     """Test mixed with emphasis when only subscript is enabled."""
@@ -853,6 +862,12 @@ class TestPunctuationRules(util.MdCase):
         'pymdownx.tilde'
     ]
     extension_configs = {'pymdownx.tilde': {'punctuation': True}}
+
+    def test_partial_closer_after_escape(self):
+        """Test that the rest of a closing run after an escape is classified like the whole run."""
+
+        # The run can only close (as `*ab**.*` in CommonMark), so what is left of it cannot open.
+        self.check_markdown(r'~a\-~~.~', '<p><sub>a-</sub>~.~</p>')
 
     def test_punct(self):
         """Test punctuation rules."""
