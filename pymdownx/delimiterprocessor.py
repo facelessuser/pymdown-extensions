@@ -158,7 +158,7 @@ class Delimiter:
 
         # Python Markdown uses `STX` and `ETX` to wrap placeholders for inline elements (emphasis, code, links,
         # HTML, etc.), whose source starts and ends with punctuation, so CommonMark would see punctuation next to
-        # the delimiter run. Count them as punctuation. (Escapes and line breaks are handled when matching,
+        # the delimiter run. Count them as punctuation. (Escaped spaces and line breaks are handled when matching,
         # see `match_at`.)
         ppunct = PUNCT + util.STX + util.ETX
         # Setup punctuation exclusion unless disabled
@@ -297,7 +297,8 @@ class DelimiterProcessor(InlineProcessor):
 
     SPACE = re.compile(r'\s')
     PLACEHOLDER = re.compile(fr'{re.escape(util.INLINE_PLACEHOLDER_PREFIX)}([0-9]+){util.ETX}')
-    ESCAPED = re.compile(fr'{util.STX}[0-9]+{util.ETX}')
+    ESCAPED = re.compile(fr'{util.STX}([0-9]+){util.ETX}')
+    PUNCTUATION = re.compile(fr'[{PUNCT}]')
 
     def __init__(
         self,
@@ -565,9 +566,9 @@ class DelimiterProcessor(InlineProcessor):
         Find the placeholders that do not count as punctuation and what they count as instead.
 
         Placeholders count as punctuation, as the source of the elements they replace starts and ends with it,
-        except line breaks, which are white space. Escaped characters count as neither punctuation, white space,
-        nor word characters, so that escaping punctuation lets it sit next to a delimiter without the punctuation
-        rules applying, and escaping a space lets it be part of content that cannot contain white space.
+        except line breaks, which are white space. Escaped punctuation is still punctuation, but any other escaped
+        character counts as neither punctuation, white space, nor a word character, so that escaping a space lets it
+        be part of content that cannot contain white space.
 
         The stash only grows while a tree is processed, and a new one is used for each tree,
         so only the entries added since the last time need to be looked at.
@@ -585,8 +586,10 @@ class DelimiterProcessor(InlineProcessor):
         for i in range(self.special_seen, len(nodes)):
             key = '%04d' % i
             node = nodes.get(key)
-            if isinstance(node, str) and self.ESCAPED.fullmatch(node):
-                self.special[key] = '\x01'
+            if isinstance(node, str):
+                m = self.ESCAPED.fullmatch(node)
+                if m is not None and self.PUNCTUATION.match(chr(int(m.group(1)))) is None:
+                    self.special[key] = '\x01'
             elif isinstance(node, etree.Element) and node.tag == 'br':
                 self.special[key] = ' '
                 self.breaks.add(key)

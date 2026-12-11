@@ -1411,6 +1411,14 @@ class TestCommonMarkOrder(util.MdCase):
 
         self.check_markdown('a*`b`*c', '<p>a*<code>b</code>*c</p>')
 
+    def test_escaped_punctuation_is_punctuation(self):
+        """Test that escaped punctuation next to a delimiter counts as punctuation, as in CommonMark."""
+
+        self.check_markdown(r'**a\-**b', '<p>**a-**b</p>')
+        self.check_markdown(r'a**\-b**', '<p>a**-b**</p>')
+        self.check_markdown(r'**\-a\-** b', '<p><strong>-a-</strong> b</p>')
+        self.check_markdown(r'\**_*', '<p>*<em>_</em></p>')
+
     def test_escape_before_unpaired_run(self):
         """Test a run that cannot pair after an escape, followed by one that can."""
 
