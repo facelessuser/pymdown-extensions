@@ -85,12 +85,15 @@ text~a subscript~
 > is enabled. If subscript is not enabled, delete notations will follow CommonMark punctuation rules.
 >
 > If it is desired to force CommonMark punctuation rules in subscript, [`punctuation`](#options) can be enabled in the
-> options. You will need to escape punctuation any time it conflicts with CommonMark rules.
+> options.
 
-> [!new] New in 13.2
+> [!new] New in 14.0
 > [`punctuation`](#options) now defaults to `#!py3 None`, which enables CommonMark punctuation rules only when
 > subscript is disabled, just as before. An explicit `#!py3 True` or `#!py3 False` is now always respected, so the
 > rules can also be disabled when subscript is disabled.
+>
+> When CommonMark punctuation rules are enabled, escaped punctuation is now treated as punctuation, just as it is in
+> CommonMark. Escaping punctuation is no longer a way around the rules.
 
 ## Options
 

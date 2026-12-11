@@ -746,6 +746,10 @@ class TestNoPunctuationRules(util.MdCase):
             'a^-3^',
             '<p>a<sup>-3</sup></p>'
         )
+        self.check_markdown(
+            r'a^\-3^',
+            '<p>a<sup>-3</sup></p>'
+        )
 
 
 class TestDefaultPunctuationRulesNoSuperscript(util.MdCase):
@@ -829,24 +833,30 @@ class TestPunctuationRules(util.MdCase):
     ]
     extension_configs = {'pymdownx.caret': {'punctuation': True}}
 
-    def test_partial_closer_after_escape(self):
-        """Test that the rest of a closing run after an escape is classified like the whole run."""
+    def test_partial_closer_after_escaped_space(self):
+        """Test that the rest of a closing run after an escaped space is classified like the whole run."""
 
         # The run can only close (as `*ab**.*` in CommonMark), so what is left of it cannot open.
-        self.check_markdown(r'^a\-^^.^', '<p><sup>a-</sup>^.^</p>')
+        self.check_markdown(r'^a\ ^^.^', '<p><sup>a </sup>^.^</p>')
 
     def test_punct(self):
-        """Test punctuation rules."""
+        """Test punctuation rules, which apply to escaped punctuation as well."""
 
         self.check_markdown(
             R"""
             a^-3^
 
             a^\-3^
+
+            a ^\-3^
+
+            a^3\ b^c
             """,
             """
             <p>a^-3^</p>
-            <p>a<sup>-3</sup></p>
+            <p>a^-3^</p>
+            <p>a <sup>-3</sup></p>
+            <p>a<sup>3 b</sup>c</p>
             """,
             True
         )

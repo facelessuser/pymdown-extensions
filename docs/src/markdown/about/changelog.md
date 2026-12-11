@@ -3,8 +3,11 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
-## 13.2
+## 14.0
 
+-   **BREAK**: BetterEm, Caret, Tilde, Mark: When CommonMark punctuation rules are enabled, escaped punctuation is now
+    treated as punctuation, as it is in CommonMark (e.g. `**a\-**b` is no longer bold). Escaping punctuation is no
+    longer a way around the rules; disable `punctuation` instead.
 -   **NEW**: Caret, Tilde: `punctuation` now defaults to `None`, which enables CommonMark punctuation rules only when
     superscript or subscript is disabled, just as before. An explicit `True` or `False` is now always respected.
     Previously, `False` was ignored when superscript or subscript was disabled.
@@ -20,14 +23,13 @@ icon: lucide/scroll-text
     the closer can also open, text after several spans that close at once ending up in the wrong span, and
     pairing resuming in the middle of a delimiter run that could not be used.
 -   **FIX**: BetterEm, Caret, Tilde, Mark: Inline elements (code, HTML, links, etc.) next to a delimiter count as
-    punctuation, as their source would in CommonMark, and hard line breaks count as white space. Escaped
-    characters still count as neither, so escaping is still a way around the punctuation rules.
+    punctuation, as their source would in CommonMark, and hard line breaks count as white space.
 -   **FIX**: Caret, Tilde: The "no space" rule for superscript and subscript is now applied while pairing in
     CommonMark order: only the superscript/subscript part of a pair is dropped when its content would contain
     white space (e.g. `^^^a b^^^` is now `^<ins>a b</ins>^`). This also fixes cases where superscript and
     subscript could contain unescaped white space.
 -   **FIX**: BetterEm, Caret, Tilde, Mark: The rest of a closing delimiter run that directly follows an escaped
-    character is classified like the whole run.
+    space is classified like the whole run.
 
 ## 13.1.2
 
