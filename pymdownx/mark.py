@@ -36,7 +36,8 @@ class MarkExtension(Extension):
         """Initialize."""
 
         self.config = {
-            'smart_mark': [False, "Treat ==connected==words== intelligently - Default: False"]
+            'smart_mark': [False, "Treat ==connected==words== intelligently - Default: False"],
+            'punctuation': [True, "Enable CommonMark punctuation rules - Default: True"]
         }
 
         super().__init__(*args, **kwargs)
@@ -46,6 +47,7 @@ class MarkExtension(Extension):
 
         config = self.getConfigs()
         smart = bool(config.get('smart_mark', True))
+        punct = bool(config.get('punctuation', True))
 
         md.registerExtension(self)
 
@@ -53,7 +55,7 @@ class MarkExtension(Extension):
         escape_chars.append('=')
         util.escape_chars(md, escape_chars)
 
-        delim = Delimiter('=', 'mark', smart=smart, double=True)
+        delim = Delimiter('=', 'mark', smart=smart, double=True, punct=punct)
         if (
             'delimiter' not in md.inlinePatterns or
             not isinstance(md.inlinePatterns['delimiter'], DelimiterProcessor)

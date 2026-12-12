@@ -3,9 +3,95 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
-## 12.4
+## 14.0
 
+-   **BREAK**: BetterEm, Caret, Tilde, Mark: When CommonMark punctuation rules are enabled, escaped punctuation is now
+    treated as punctuation, as it is in CommonMark (e.g. `**a\-**b` is no longer bold). Escaping punctuation is no
+    longer a way around the rules; disable `punctuation` instead.
+-   **NEW**: Caret, Tilde: `punctuation` now defaults to `None`, which enables CommonMark punctuation rules only when
+    superscript or subscript is disabled, just as before. An explicit `True` or `False` is now always respected.
+    Previously, `False` was ignored when superscript or subscript was disabled.
+-   **NEW**: Mark: Add a `punctuation` option to allow disabling CommonMark punctuation rules.
+-   **FIX**: Blocks: Fix a block that follows another block with no blank line between them, in a list nested in a
+    block, being moved out of the list.
+-   **FIX**: FancyLists: Numbered lists should only accept ASCII digits.
+-   **FIX**: PathConverter, B64: Fix Windows `file://` URLs that use backslashes raising a `ValueError` on
+    Python 3.16.
+-   **FIX**: MagicLink: The `mention` label is now used in the title of shortened user links.
+-   **FIX**: BetterEm, Caret, Tilde, Mark: Pair delimiters in the same order as the CommonMark reference
+    implementation. This fixes a number of cases that did not follow CommonMark, including the "rule of 3" when
+    the closer can also open, text after several spans that close at once ending up in the wrong span, and
+    pairing resuming in the middle of a delimiter run that could not be used.
+-   **FIX**: BetterEm, Caret, Tilde, Mark: Inline elements (code, HTML, links, etc.) next to a delimiter count as
+    punctuation, as their source would in CommonMark, and hard line breaks count as white space.
+-   **FIX**: Caret, Tilde: The "no space" rule for superscript and subscript is now applied while pairing in
+    CommonMark order: only the superscript/subscript part of a pair is dropped when its content would contain
+    white space (e.g. `^^^a b^^^` is now `^<ins>a b</ins>^`). This also fixes cases where superscript and
+    subscript could contain unescaped white space.
+-   **FIX**: BetterEm, Caret, Tilde, Mark: The rest of a closing delimiter run that directly follows an escaped
+    space is classified like the whole run.
+
+## 13.1.2
+
+-   **FIX**: MagicLink: Fix issue were new URL parser can consume Python Markdown placeholders unexpectedly (#3062).
+
+## 13.1.1
+
+-   **FIX**: PathConverter, B64: Treat links with a scheme but no network location, such as `magnet:?xt=...`,
+    `sms:+123`, or `xmpp:user@example.org`, as URLs instead of relative paths.
+-   **FIX**: StripHTML: Match HTML tag and attribute names case insensitively so that attributes such as `ONCLICK` are
+    stripped just like `onclick`.
+-   **FIX**: StripHTML: Improve scanning time caused by unclosed comments, `script`, or `style` tags and long runs of
+    whitespace. Output is unchanged.
+-   **FIX**: B64 and PathConverter: Match HTML tag and attribute names case insensitively (`<IMG SRC="...">`), and
+    do not treat a tag that merely starts with `script` or `style` (`<scripty>`) as a `script` or `style` tag.
+-   **FIX**: Keys: Fix quoted keys dropping escaped backslashes that come before another escape.
+-   **FIX**: Keys: Fix a `+` inside a quoted key being treated as a key separator instead of content.
+-   **FIX**: B64: Improve scanning time caused by unclosed `script`, `style`, or comment tags and long runs of
+    whitespace. Unclosed `script`, `style`, and comment tags are now treated as running to the end of the content, as
+    browsers do, so images after them are no longer converted.
+-   **FIX**: PathConverter: Improve scanning time caused by unclosed `script`, `style`, or comment tags and long runs of
+    whitespace. Unclosed `script`, `style`, and comment tags are now treated as running to the end of the content, as
+    browsers do, so links after them are no longer converted.
+-   **FIX**: PathConverter: Fix `src` (and `href`) on `script` and `style` tags not being converted when the tag is
+    listed in `tags`. Only the content of these tags is now skipped.
+-   **FIX**: PathConverter and B64: Do not convert text that merely looks like a `src` or `href` attribute inside the
+    value of another attribute.
+-   **FIX**: BetterEm: Fix quadratic processing time in emphasis handling for many unclosed openers which the rule of 3
+    keeps an ambiguous closer from pairing with, such as `*a **b` repeated.
+
+## 13.1
+
+-   **NEW**: Snippets: Respect the `Retry-After` header when a URL responds with a 429. The server's requested delay is
+    used instead of our backoff, and the snippet fails right away if it is longer than the longest we would wait
+    ourselves (`backoff_factor` times `max_retries`).
+-   **NEW**: Snippets: Split snippet processing into steps that an extension can override (`parse_snippet_target`,
+    `select_snippet_lines`, and `process_snippet_lines`) to add notation or change included content, and add
+    `get_syntax_mask` to find which lines are snippet notation so they can be left alone. (#3040)
+-   **FIX**: Fix an issue where only our test environment required Python Markdown 3.10.3. Installs must require this.
+-   **FIX**: Snippets: Fix quadratic time complexity when parsing very long runs of `;` or `-` in content, and very long
+    snippet paths with line ranges.
+-   **FIX**: Quotes, Details (legacy), Tabbed (legacy), FancyLists, Blocks, and Snippets: Gracefully stop short of the
+    recursion limit when content is nested too deeply, instead of raising a `RecursionError`. This includes content
+    nested inside of a document structure that is already deep, such as a quote or tab inside of many nested lists.
+    Content past the limit is no longer specially processed (Snippets skips includes past the limit, as it does for
+    cyclic includes).
+
+## 13.0
+
+-   **BREAK**: Arithmatex: Generic mode is now the default mode as the old MathJax script approach has not been
+    supported in MathJax for a long time now. We still provide script approach and have updated configuration to get it
+    properly working in recent MathJax versions.
+-   **BREAK**: Arithmatex: Non-generic mode now escapes content in script to prevent closing `</script>` from causing
+    unintended behavior. Guidance on configuration for non-generic mode has been updated in the documentation.
+-   **NEW**: Require at least Python Markdown 3.10.3 for performance improvements.
 -   **NEW**: Drop Python 3.10 and require Python >= 3.11.5 as possessive quantifiers are broken on lower versions.
+-   **NEW**: MagicLink: Bare `http://`, `https://`, and `www.` links now follow GFM's extended autolink rules for what
+    is considered the end of a link (trailing punctuation, entities, unbalanced `)` and `]`) and what a link can follow.
+    Links no longer start after arbitrary punctuation (quotes are still allowed), and `http://host` style links with a
+    short host are allowed.
+-   **FIX**: Critic: Fix quadratic (and cubic for substitutions) time complexity when parsing a large number of unclosed
+    CriticMarkup openers by replacing the regular expression with a linear time scanner.
 -   **FIX**: PathConverter, B64: Handle elements with unquoted attributes.
 -   **FIX**: Arithmatex: Fix `generic` mode output when `tex_inline_wrap` or `tex_block_wrap` contain braces.
 -   **FIX**: InlineHilite: Fix regression related to unmatched opening and closing.
@@ -16,8 +102,27 @@ icon: lucide/scroll-text
 -   **FIX**: Quotes: Fix callouts in indented blockquotes.
 -   **FIX**: Details, Admonitions, SaneHeaders: Improve performance of header patterns.
 -   **FIX**: Blocks.HTML: Improve performance of HTML patterns.
--   **FIX**: MagicLink: Fix URLs with balanced parentheses losing their closing parenthesis.
+-   **FIX**: MagicLink: Fix URLs with balanced parentheses or brackets losing their closing character.
+-   **FIX**: MagicLink: Improve performance of link and email patterns by removing excessive backtracking.
 -   **FIX**: ProgressBar: Fix crash on malformed `100` percent values like `[=100,0%]`.
+-   **FIX**: BracketSpan: Fix text being dropped or misplaced when an unpaired `[` precedes a span that is returned from
+    the cache, e.g. `[[]{#a}[b[]{#c}`.
+-   **FIX**: BetterEm, Tilde, Caret, Mark: Apply the CommonMark "rule of 3" so an ambiguous closing delimiter can skip
+    an incompatible opener and pair with an earlier one, e.g. `__[A](u){target="_blank"}__: x`.
+-   **FIX**: BetterEm, Tilde, Caret, Mark: Better handling of Python Markdown placeholders when when evaluating
+    CommonMark punctuation rules.
+-   **FIX**: Blocks.Caption: Fix crash when a numbered caption is nested inside a figure not created by the caption
+    block.
+-   **FIX**: BetterEm, Tilde, Caret, Mark: Fix text being dropped when a stray delimiter that cannot open or close
+    appears between delimiter pairs parsed together, e.g. `***l* * **e**`.
+-   **FIX**: BetterEm, Tilde, Caret, Mark: Fix text being dropped or misplaced when unused delimiters inside a
+    parsed span were reprocessed against delimiter pairs found later in the same text.
+-   **FIX**: Tilde, Caret: Fix a crash when a subscript or superscript with no space allowed starts inside emphasis,
+    e.g. `*a ~b~*` with `delete` disabled.
+-   **FIX**: BetterEm, Tilde, Caret, Mark: Unusable delimiters dropped by another delimiter's region no longer leave
+    stale space tracking that can reject valid pairs later.
+-   **FIX**: Blocks.Caption: Fix crash when a numbered caption is nested inside a figure not created by the caption
+    block.
 
 ## 12.3
 

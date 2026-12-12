@@ -23,7 +23,7 @@ dynamic = [
 ]
 
 dependencies = [
-    "Markdown>=3.6",
+    "Markdown>=3.10.3",
     "pyyaml"
 ]
 
@@ -78,7 +78,8 @@ include = [
 
 [tool.mypy]
 files = [
-    "pymdownx/blocks/block.py"
+    "pymdownx/blocks/block.py",
+    "pymdownx/emoji.py"
 ]
 strict = true
 show_error_codes = true
@@ -150,7 +151,7 @@ dependencies = [
     "mypy",
     "ruff",
     "build",
-    "markdown>=3.6",
+    "markdown>=3.10.3",
     "PyYAML>=3.10",
     "types-markdown>=3.10.2.20260712",
     "types-pyyaml>=6.0.12.20260815"
@@ -168,10 +169,10 @@ dependencies = [
 ]
 
 [[tool.hatch.envs.dev.matrix]]
-python = ["3.11", "3.12", "3.13", "3.14", "3.15"]
+python = ["3.11", "3.12", "3.13", "3.14", "3.15", "3.16"]
 
 [[tool.hatch.envs.dev-stdlib.matrix]]
-python = ["3.11", "3.12", "3.13", "3.14", "3.15"]
+python = ["3.11", "3.12", "3.13", "3.14", "3.15", "3.16"]
 
 [tool.hatch.envs.dev.scripts]
 types = "mypy"

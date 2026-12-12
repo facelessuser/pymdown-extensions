@@ -7,6 +7,9 @@ Copyright (c) 2017 Isaac Muse <isaacmuse@gmail.com>
 """
 from __future__ import annotations
 from markdown import Markdown
+from markdown.blockparser import BlockParser
+import xml.etree.ElementTree as etree
+from types import FrameType
 import sys
 import copy
 import re
@@ -26,6 +29,38 @@ else:
 
 PY39 = (3, 9) <= sys.version_info
 PY314 = (3, 14) <= sys.version_info
+
+# Stop this many levels short of the recursion limit (the same margin Python Markdown uses)
+RECURSION_MARGIN = 100
+
+
+def nearing_depth_limit(parser: BlockParser, parent: etree.Element | None = None) -> bool:
+    """
+    Check if we are nearing the recursion limit, either on the call stack or in the element tree.
+
+    Python Markdown's `nearing_recursion_limit` only considers the current call stack. Extensions that nest content
+    without recursing (e.g. by tracking nested blocks or lists via state) can build an element tree that is deeper than
+    the recursion limit even though the call stack stays shallow. The tree is later recursively walked by tree
+    processors and the serializer, which will raise a `RecursionError` if it is too deep.
+
+    Parsing is append only, so `parent` is always on the chain of last children from the root of the tree. We can
+    determine the depth of the tree at `parent` by following that chain. Both the depth of the call stack and the
+    depth of the tree are considered together, which is conservative as the tree gets walked from a shallower stack.
+    """
+
+    stack_depth = 0
+    frame: FrameType | None = sys._getframe(1)
+    while frame:
+        stack_depth += 1
+        frame = frame.f_back
+
+    tree_depth = 0
+    node = getattr(parser, 'root', None)
+    while node is not None and node is not parent:
+        tree_depth += 1
+        node = node[-1] if len(node) else None
+
+    return sys.getrecursionlimit() - (stack_depth + tree_depth) < RECURSION_MARGIN
 
 
 def clamp(value: float, mn: float, mx: float) -> float:
@@ -63,6 +98,8 @@ RE_WIN_DRIVE_LETTER = re.compile(r"^[A-Za-z]$")
 RE_WIN_DRIVE_PATH = re.compile(r"^[A-Za-z]:(?:\\.*)?$")
 RE_URL = re.compile('(http|ftp)s?|data|mailto|tel|news')
 RE_WIN_DEFAULT_PROTOCOL = re.compile(r"^///[A-Za-z]:(?:/.*)?$")
+# Windows file URL that uses backslashes: `file://c:\path` or `file://\c:\path`
+RE_WIN_FILE_BACKSLASH = re.compile(r'\s*file://(?=(?:[a-z]:)?\\)[^?#]*', re.IGNORECASE | re.ASCII)
 
 
 def url2path(path: str) -> str:
@@ -133,7 +170,15 @@ def parse_url(url: str) -> tuple[str, str, str, str, str, str, bool, bool]:
 
     is_url = False
     is_absolute = False
-    scheme, netloc, path, params, query, fragment = urlparse(html.unescape(url))
+    unescaped = html.unescape(url)
+
+    # Python 3.16+ rejects backslashes after a colon in the network location as an invalid port,
+    # so normalize them in Windows file URLs before parsing.
+    win_file = RE_WIN_FILE_BACKSLASH.match(unescaped)
+    if win_file:
+        unescaped = win_file[0].replace('\\', '/') + unescaped[win_file.end():]
+
+    scheme, netloc, path, params, query, fragment = urlparse(unescaped)
 
     if RE_URL.match(scheme):
         # Clearly a URL
@@ -144,11 +189,6 @@ def parse_url(url: str) -> tuple[str, str, str, str, str, str, bool, bool]:
     elif scheme == 'file' and (RE_WIN_DRIVE_PATH.match(netloc)):
         # file://c:/path or file://c:\path
         path = '/' + (netloc + path).replace('\\', '/')
-        netloc = ''
-        is_absolute = True
-    elif scheme == 'file' and netloc.startswith('\\'):
-        # file://\c:\path or file://\\path
-        path = (netloc + path).replace('\\', '/')
         netloc = ''
         is_absolute = True
     elif scheme == 'file':
@@ -166,8 +206,8 @@ def parse_url(url: str) -> tuple[str, str, str, str, str, str, bool, bool]:
         scheme = 'file'
         netloc = ''
         is_absolute = True
-    elif scheme != '' and netloc != '':
-        # A non-file path or strange URL
+    elif scheme != '':
+        # A non-file path or strange URL (`magnet:?xt=...`, `sms:+123`, etc.)
         is_url = True
     elif path.startswith(('/', '\\')):
         # /root path

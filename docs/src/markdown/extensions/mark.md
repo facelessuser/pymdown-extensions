@@ -20,14 +20,10 @@ To Mark some text, simply surround the text with double `=`.
 
 ```text title="Marking"
 ==mark me==
-
-==smart==mark==
 ```
 
 /// html | div.result
 ==mark me==
-
-==smart==mark==
 ///
 
 The Mark extension can be included in Python Markdown by using the following:
@@ -47,8 +43,15 @@ md = markdown.Markdown(extensions=['pymdownx.mark'])
 > md = markdown.Markdown(extensions=['pymdownx.betterem', 'pymdownx.mark'])
 > ```
 
+> [!new] New in 14.0
+> Mark follows the CommonMark punctuation rules. They can now be disabled via the [`punctuation`](#options) option.
+>
+> When CommonMark punctuation rules are enabled, escaped punctuation is now treated as punctuation, just as it is in
+> CommonMark. Escaping punctuation is no longer a way around the rules.
+
 ## Options
 
-Option       | Type | Default       | Description
------------- | ---- | ------------- |------------
-`smart_mark` | bool | `#!py3 False` | Use smart logic with mark characters.
+Option        | Type | Default       | Description
+------------- | ---- | ------------- |------------
+`smart_mark`  | bool | `#!py3 False` | Use smart logic with mark characters.
+`punctuation` | bool | `#!py3 True`  | Enable/Disable CommonMark punctuation rules. Enabled by default.
