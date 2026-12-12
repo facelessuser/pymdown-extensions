@@ -46,6 +46,8 @@ class PygmentsVersionError(RuntimeError):
 
 
 RE_PYG_CODE = re.compile(r'^<(div)(\s*class="(.*?)")?\s*>')
+# IDs longer than this are not repeated in the ID of every line
+MAX_LINE_ID = 256
 CODE_WRAP = '<pre{}><code{}{}{}>{}</code></pre>'
 CODE_WRAP_ON_PRE = '<pre{}{}{}><code>{}</code></pre>'
 CLASS_ATTR = ' class="{}"'
@@ -375,7 +377,8 @@ class Highlight:
 
             id_str = ID_ATTR.format(escape_attribute_quotes(id_value)) if id_value else ''
 
-            lineno_id = id_value if id_value else str(code_block_count)
+            # The ID is repeated on every line, so use the code block number if the ID is outrageously long.
+            lineno_id = id_value if id_value and len(id_value) <= MAX_LINE_ID else str(code_block_count)
 
             if not attrs:
                 attr_str = ''

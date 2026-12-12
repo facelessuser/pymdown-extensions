@@ -43,6 +43,9 @@ EOT = '\u0004'  # end
 
 PREFIX_CHARS = ('>', ' ', '\t')
 
+# The starting line number is repeated on every line, so limit how large it can get
+MAX_LINE_START = 999999999
+
 RE_NESTED_FENCE_START = re.compile(
     r'''(?x)
     (?P<fence>~{3,}+|`{3,}+)
@@ -580,9 +583,20 @@ class SuperFencesBlockPreprocessor(Preprocessor):
         return lines
 
     def parse_line_start(self, linestart):
-        """Parse line start."""
+        """
+        Parse line start.
 
-        return int(linestart) if linestart else -1
+        Clamp outrageous numbers as a number is written out for every line.
+        """
+
+        if not linestart:
+            return -1
+
+        try:
+            return min(int(linestart), MAX_LINE_START)
+        except ValueError:
+            # Python limits how many digits it will convert
+            return MAX_LINE_START
 
     def parse_line_step(self, linestep):
         """Parse line start."""

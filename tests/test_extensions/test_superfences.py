@@ -1900,6 +1900,52 @@ class TestSuperFencesPerformance(util.MdCase):
         self.assertEqual(processor.parse_hl_lines('7-8 2 9-4 1-3 8-9 2-2 5 20'), [1, 2, 3, 5, 7, 8, 9])
 
 
+class TestSuperFencesLineStartLimit(util.MdCase):
+    """Test that the starting line number is limited."""
+
+    extension = ['pymdownx.highlight', 'pymdownx.superfences']
+    extension_configs = {'pymdownx.highlight': {'linenums_style': 'inline'}}
+
+    def test_line_start_limit(self):
+        """Test starting line numbers at and over the limit, including more digits than Python will convert."""
+
+        for start in ('999999999', '1000000000', '9' * 4000, '9' * 5000):
+            with self.subTest(digits=len(start)):
+                self.check_markdown(
+                    f'```text linenums="{start}"\nx\n```',
+                    '<div class="highlight"><pre><span></span><code>'
+                    '<span class="linenos">999999999</span>x\n</code></pre></div>'
+                )
+
+
+class TestHighlightLongLineIds(util.MdCase):
+    """Test that long IDs are not repeated on every line."""
+
+    extension = ['pymdownx.highlight', 'pymdownx.superfences']
+    extension_configs = {'pymdownx.highlight': {'line_spans': '__span', 'line_anchors': '__line'}}
+
+    def check_line_id(self, length, line_id):
+        """Check the line ID used with a block ID of the given length."""
+
+        self.check_markdown(
+            f'``` {{.text #{"i" * length}}}\nx\n```',
+            f'<div id="{"i" * length}" class="highlight"><pre><span></span><code>'
+            f'<span id="__span-{line_id}-1">'
+            f'<a id="__line-{line_id}-1" name="__line-{line_id}-1" href="#__line-{line_id}-1"></a>'
+            'x\n</span></code></pre></div>'
+        )
+
+    def test_longest_id(self):
+        """Test that the longest allowed ID is used for lines."""
+
+        self.check_line_id(256, 'i' * 256)
+
+    def test_too_long_id(self):
+        """Test that the code block number is used for lines when the ID is too long."""
+
+        self.check_line_id(257, '0')
+
+
 class TestSuperFencesReassemble(util.MdCase):
     """Test putting several fences back in the document."""
 
