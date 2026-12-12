@@ -34,11 +34,13 @@ import re
 import os
 from . import util
 import textwrap
+import threading
 import time
 
 MI = 1024 * 1024  # mebibyte (MiB)
 DEFAULT_URL_SIZE = MI * 32
 DEFAULT_URL_TIMEOUT = 10.0  # in seconds
+DEFAULT_URL_MAX_TIME = 60.0  # in seconds
 DEFAULT_URL_REQUEST_HEADERS = {}
 DEFAULT_MAX_RETRIES = 3
 DEFAULT_BACKOFF_FACTOR = 2
@@ -109,6 +111,7 @@ class SnippetPreprocessor(Preprocessor):
         self.url_download = config['url_download']
         self.url_max_size = config['url_max_size']
         self.url_timeout = config['url_timeout']
+        self.url_max_time = config['url_max_time']
         self.url_request_headers = config['url_request_headers']
         self.dedent_subsections = config['dedent_subsections']
         self.max_retries = config['max_retries']
@@ -324,6 +327,79 @@ class SnippetPreprocessor(Preprocessor):
             date = date.replace(tzinfo=datetime.timezone.utc)
         return max(0, (date - datetime.datetime.now(datetime.timezone.utc)).total_seconds())
 
+    def request(self, url):
+        """Request the URL and return the raw content."""
+
+        http_request = urllib.request.Request(url, headers=self.url_request_headers)
+        timeout = None if self.url_timeout == 0 else self.url_timeout
+        with urllib.request.urlopen(http_request, timeout=timeout) as response:
+            # Fail if status is not OK
+            status = response.status if util.PY39 else response.code
+
+            if status != 200:
+                raise SnippetMissingError(f"Cannot download snippet '{url}' (HTTP Error {status})")
+
+            # We provide some basic protection against absurdly large files.
+            # 32MB is chosen as an arbitrary upper limit. This can be raised if desired.
+            # `url_max_size` == 0 means unlimited.
+            if self.url_max_size == 0:
+                content = response.read()
+            else:
+                # The reported length is only used to refuse early. It may be missing or wrong,
+                # so never read more than `url_max_size`, no matter what was reported.
+                try:
+                    size = int(response.headers.get("content-length", 0))
+                except ValueError:
+                    size = 0
+
+                if size < self.url_max_size:
+                    content = response.read(self.url_max_size)
+                    size = len(content)
+
+                if size >= self.url_max_size:
+                    raise ValueError(f"refusing to read payloads larger than or equal to {self.url_max_size}")
+
+                # Unlike a read with no limit, a limited read does not fail if the connection is closed early
+                remaining = getattr(response, 'length', None)
+                if isinstance(remaining, int) and remaining > 0:
+                    raise http.client.IncompleteRead(content, remaining)
+
+            return content
+
+    def timed_request(self, url, deadline):
+        """
+        Request the URL, but give up once the deadline has passed.
+
+        `url_timeout` only limits how long a server can be silent. A server that keeps sending a little at a time could
+        take forever, including in places we have no control over, such as the headers. Because of this, the request is
+        run in a thread that we can stop waiting on.
+        """
+
+        if deadline is None:
+            return self.request(url)
+
+        results = []
+
+        def worker():
+            """Store the content or the error."""
+
+            try:
+                results.append((self.request(url), None))
+            except Exception as e:
+                results.append((None, e))
+
+        thread = threading.Thread(target=worker, daemon=True)
+        thread.start()
+        thread.join(max(0, deadline - time.monotonic()))
+
+        if not results:
+            raise TimeoutError(f"Downloading snippet '{url}' took longer than {self.url_max_time} seconds")
+
+        content, error = results[0]
+        if error is not None:
+            raise error
+        return content
+
     @functools.lru_cache  # noqa: B019
     def download(self, url):
         """
@@ -333,53 +409,22 @@ class SnippetPreprocessor(Preprocessor):
         """
 
         retries = self.max_retries
+        deadline = time.monotonic() + self.url_max_time if self.url_max_time else None
 
         while True:
             try:
-                http_request = urllib.request.Request(url, headers=self.url_request_headers)
-                timeout = None if self.url_timeout == 0 else self.url_timeout
-                with urllib.request.urlopen(http_request, timeout=timeout) as response:
-                    # Fail if status is not OK
-                    status = response.status if util.PY39 else response.code
+                content = self.timed_request(url, deadline)
 
-                    if status != 200:
-                        raise SnippetMissingError(f"Cannot download snippet '{url}' (HTTP Error {status})")
+                # Nothing to return
+                if not content:
+                    return ['']
 
-                    # We provide some basic protection against absurdly large files.
-                    # 32MB is chosen as an arbitrary upper limit. This can be raised if desired.
-                    # `url_max_size` == 0 means unlimited.
-                    if self.url_max_size == 0:
-                        content = response.read()
-                    else:
-                        # The reported length is only used to refuse early. It may be missing or wrong,
-                        # so never read more than `url_max_size`, no matter what was reported.
-                        try:
-                            size = int(response.headers.get("content-length", 0))
-                        except ValueError:
-                            size = 0
-
-                        if size < self.url_max_size:
-                            content = response.read(self.url_max_size)
-                            size = len(content)
-
-                        if size >= self.url_max_size:
-                            raise ValueError(f"refusing to read payloads larger than or equal to {self.url_max_size}")
-
-                        # Unlike a read with no limit, a limited read does not fail if the connection is closed early
-                        remaining = getattr(response, 'length', None)
-                        if isinstance(remaining, int) and remaining > 0:
-                            raise http.client.IncompleteRead(content, remaining)
-
-                    # Nothing to return
-                    if not content:
-                        return ['']
-
-                    # Process lines
-                    last = content.endswith((b'\r', b'\n'))
-                    s_lines = [l.decode(self.encoding) for l in content.splitlines()]
-                    if last:
-                        s_lines.append('')
-                    return s_lines
+                # Process lines
+                last = content.endswith((b'\r', b'\n'))
+                s_lines = [l.decode(self.encoding) for l in content.splitlines()]
+                if last:
+                    s_lines.append('')
+                return s_lines
 
             except urllib.error.HTTPError as e:
                 # Handle rate limited error codes
@@ -397,6 +442,13 @@ class SnippetPreprocessor(Preprocessor):
                                 f"server asked to wait {retry_after:.0f} seconds before retrying)"
                             ) from e
                         wait = retry_after
+
+                    # There is no point in waiting if there would be no time left to try again.
+                    if deadline is not None and wait >= deadline - time.monotonic():
+                        raise SnippetMissingError(
+                            f"Cannot download snippet '{url}' (HTTP Error 429, "
+                            f"no time left to retry within {self.url_max_time} seconds)"
+                        ) from e
 
                     time.sleep(wait)
                     continue
@@ -676,6 +728,10 @@ class SnippetExtension(Extension):
             'url_download': [False, "Download external URLs as snippets - Default: \"False\""],
             'url_max_size': [DEFAULT_URL_SIZE, "External URL max size (0 means no limit)- Default: 32 MiB"],
             'url_timeout': [DEFAULT_URL_TIMEOUT, 'Defualt URL timeout (0 means no timeout) - Default: 10 sec'],
+            'url_max_time': [
+                DEFAULT_URL_MAX_TIME,
+                'Total time allowed for a URL, including retries (0 means no limit) - Default: 60 sec'
+            ],
             'url_request_headers': [DEFAULT_URL_REQUEST_HEADERS, "Extra request Headers - Default: {}"],
             'dedent_subsections': [False, "Dedent subsection extractions e.g. 'sections' and/or 'lines'."],
             'max_retries': [

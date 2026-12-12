@@ -247,7 +247,9 @@ base directory, but you'd like to directly include it.
 
 URLs, if `url_download` is enabled, can also be used as snippets. Instead of using a file, simply specify a URL in
 its place. By default, a max size for content is specified with `url_max_size` and a default timeout via `url_timeout`.
-If either of these is set to zero, the limits will be ignored.
+As `url_timeout` only limits how long a server can go without responding, `url_max_time` limits the total time spent on
+each URL, including any retries. If any of these are set to zero, that limit will be ignored. A download that goes over
+one of these limits raises an error.
 
 To pass arbitrary HTTP headers in every HTTP request use `url_request_headers`.
 
@@ -270,10 +272,10 @@ snippet fails right away instead of waiting. This means that if `backoff_factor`
 `Retry-After` always fails right away.
 
 Retrying blocks the build while it waits. The longest total time spent waiting on a single URL is
-`backoff_factor * max_retries * (max_retries + 1) / 2` (12 seconds with the default settings). A URL that fails is only
-requested once while processing a document, no matter how many times it is included, but each different URL that is rate
-limited can wait this long. If that is too slow for your use case, lower `backoff_factor` or `max_retries`. Setting
-`max_retries` to `0` disables retrying altogether.
+`backoff_factor * max_retries * (max_retries + 1) / 2` (12 seconds with the default settings). There is no retry if the
+wait would go past `url_max_time`. A URL that fails is only requested once while processing a document, no matter how
+many times it is included, but each different URL that is rate limited can wait this long. If that is too slow for your
+use case, lower `backoff_factor` or `max_retries`. Setting `max_retries` to `0` disables retrying altogether.
 
 /// warning | Nested Snippets
 One thing to note though, if a snippet is included via a URL, all nested snippets within it must also be URLs. URL
@@ -452,6 +454,7 @@ Option                 | Type            | Default          | Description
 `url_download`         | bool            | `#!py3 False`    | Allows URLs to be specified as file snippets. URLs will be downloaded and inserted accordingly.
 `url_max_size`         | int             | `#!py3 33554432` | Sets an arbitrary max content size in bytes. If the content, or its reported length, is this size or larger, an exception will be thrown. `0` means no limit. Default is 32 MiB.
 `url_timeout`          | float           | `#!py3 10.0`     | Passes an arbitrary timeout in seconds to URL requestor. By default this is set to 10 seconds.
+`url_max_time`         | float           | `#!py3 60.0`     | Sets the max total time, in seconds, that can be spent on a single URL, including retries. `0` means no limit. By default this is set to 60 seconds.
 `url_request_headers`  | {string:string} | `#!py3 {}`       | Passes arbitrary headers to URL requestor. By default this is set to empty map.
 `dedent_subsections`   | bool            | `#!py3 False`    | Remove any common leading whitespace from every line in text of a subsection that is inserted via "sections" or by "lines".
 `restrict_base_path`   | bool            | `#!py True`      | Ensure that the specified snippets are children of the specified base path(s). This prevents a path relative to the base path, but not explicitly a child of the base path.

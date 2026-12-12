@@ -4,6 +4,8 @@ import os
 import random
 import re
 import tempfile
+import threading
+import time
 import markdown
 import datetime
 from types import SimpleNamespace
@@ -1348,6 +1350,100 @@ class TestURLSnippetsMaxSize(util.MdCase):
 
         with self.assertRaises(http.client.IncompleteRead):
             self.check_response({'Content-Length': '100'}, b'content')
+
+
+class TestURLSnippetsMaxTime(util.MdCase):
+    """Test the max total time for a URL."""
+
+    extension = [
+        'pymdownx.snippets',
+    ]
+
+    extension_configs = {
+        'pymdownx.snippets': {
+            'url_download': True,
+            'url_max_time': 0.1,
+            'check_paths': True
+        }
+    }
+
+    def test_too_slow(self):
+        """Test that we stop waiting on a request that takes too long."""
+
+        release = threading.Event()
+        self.addCleanup(release.set)
+
+        def urlopen(*args, **kwargs):
+            """Do not respond until released."""
+
+            release.wait(30)
+            raise urllib.error.URLError('released')
+
+        start = time.monotonic()
+        with patch('urllib.request.urlopen', side_effect=urlopen):
+            with self.assertRaisesRegex(TimeoutError, 'took longer than 0.1 seconds'):
+                self.md.convert('--8<-- "https://test.com/myfile.md"')
+        self.assertLess(time.monotonic() - start, 15)
+
+
+class TestURLSnippetsMaxTimeErrors(util.MdCase):
+    """Test errors when there is a max total time for a URL."""
+
+    extension = [
+        'pymdownx.snippets',
+    ]
+
+    extension_configs = {
+        'pymdownx.snippets': {
+            'url_download': True,
+            'url_max_time': 60,
+            'backoff_factor': 100,
+            'check_paths': True
+        }
+    }
+
+    @patch('time.sleep')
+    def test_no_time_to_retry(self, mock_sleep):
+        """Test that we do not wait to retry if that would take too long."""
+
+        error = urllib.error.HTTPError('https://test.com/myfile.md', 429, 'Too Many Requests', {}, None)
+        with patch('pymdownx.snippets.SnippetPreprocessor.request', side_effect=error) as mock_request:
+            with self.assertRaisesRegex(SnippetMissingError, 'no time left to retry'):
+                self.md.convert('--8<-- "https://test.com/myfile.md"')
+
+        mock_request.assert_called_once()
+        mock_sleep.assert_not_called()
+
+    def test_error(self):
+        """Test that other errors are passed on."""
+
+        with patch('urllib.request.urlopen', side_effect=urllib.error.URLError('failed')):
+            with self.assertRaisesRegex(urllib.error.URLError, 'failed'):
+                self.md.convert('--8<-- "https://test.com/myfile.md"')
+
+
+class TestURLSnippetsNoMaxTime(util.MdCase):
+    """Test no max total time for a URL."""
+
+    extension = [
+        'pymdownx.snippets',
+    ]
+
+    extension_configs = {
+        'pymdownx.snippets': {
+            'url_download': True,
+            'url_max_time': 0
+        }
+    }
+
+    def test_no_thread(self):
+        """Test that the request is made directly if there is no limit."""
+
+        with patch('pymdownx.snippets.SnippetPreprocessor.request', return_value=b'content'):
+            with patch('threading.Thread') as mock_thread:
+                self.assertEqual(self.md.convert('--8<-- "https://test.com/myfile.md"'), '<p>content</p>')
+
+        mock_thread.assert_not_called()
 
 
 class TestURLDedentSnippets(util.MdCase):

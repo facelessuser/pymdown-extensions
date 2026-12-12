@@ -12,6 +12,8 @@ icon: lucide/scroll-text
     superscript or subscript is disabled, just as before. An explicit `True` or `False` is now always respected.
     Previously, `False` was ignored when superscript or subscript was disabled.
 -   **NEW**: Mark: Add a `punctuation` option to allow disabling CommonMark punctuation rules.
+-   **NEW**: Snippets: Add the `url_max_time` option to limit the total time spent on a single URL, including retries. The
+    default is 60 seconds.
 -   **NEW**: The `extra` install option now requires at least Pygments 2.20.
 -   **NEW**: Highlight: Require at least Pygments 2.20 when Pygments is enabled. If using an older version, an error
     will be raised.
