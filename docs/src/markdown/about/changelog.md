@@ -5,6 +5,7 @@ icon: lucide/scroll-text
 
 ## 13.1.3
 
+-   **NEW**: Require at least Python Markdown 3.11.0 for performance improvements.
 -   **FIX**: Blocks: Fix a block that follows another block with no blank line between them, in a list nested in a
     block, being moved out of the list.
 -   **FIX**: FancyLists: Numbered lists should only accept ASCII digits.
