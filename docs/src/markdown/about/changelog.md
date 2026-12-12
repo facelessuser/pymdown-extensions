@@ -56,6 +56,9 @@ icon: lucide/scroll-text
 -   **FIX**: BetterEm, Caret, Tilde, Mark: The rest of a closing delimiter run that directly follows an escaped
     space is classified like the whole run.
 -   **FIX**: Caret, Tilde: Fix input that took quadratic time with the "no space" rule (e.g. `x^2 x^2 ...`) (#3097).
+-   **FIX**: ProgressBar: Fix quadratic processing time with many unclosed titles or attribute lists. Titles and
+    attribute lists can no longer contain the start of another progress bar (`[=`). In titles, it can be escaped
+    (`\[=`).
 
 ## 13.1.2
 
