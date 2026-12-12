@@ -97,7 +97,6 @@ class CaptionTreeprocessor(Treeprocessor):
             if el.tag == 'figure':
                 fig_type = last_type
                 prepend = False
-                skip = False
 
                 # Find caption appended or prepended
                 if '__figure_prepend' in el.attrib:
@@ -118,8 +117,6 @@ class CaptionTreeprocessor(Treeprocessor):
                 # Handle a specified relative nesting depth
                 if '__figure_level' in el.attrib:
                     stack += int(el.attrib['__figure_level']) + 1
-                    if self.auto_level and stack >= self.auto_level:
-                        continue
                 else:
                     stack += 1
 
@@ -134,22 +131,15 @@ class CaptionTreeprocessor(Treeprocessor):
                     # Check if parent element is a figure of the current type
                     if parent.tag == 'figure' and parent.attrib.get('__figure_type') == fig_type:
                         # See if position in stack is manually specified
-                        level = '__figure_level' in parent.attrib
-                        if level:
+                        if '__figure_level' in parent.attrib:
                             stack += int(parent.attrib['__figure_level']) + 1
                         else:
                             stack += 1
-                        if level:
-                            el.attrib['__figure_level'] = str(stack + 1)
-                        # Ensure position in stack is not deeper than the specified level
-                        if self.auto_level and stack >= self.auto_level:
-                            skip = True
-                            break
 
                     current = parent
 
-                if skip:
-                    # Parent has been skipped so all children are also skipped
+                # Ensure position in stack is not deeper than the specified level
+                if self.auto_level and stack >= self.auto_level:
                     continue
 
             # Found an appropriate figure at an acceptable depth
@@ -159,7 +149,7 @@ class CaptionTreeprocessor(Treeprocessor):
                     fig_num = [int(x) for x in el.attrib['__figure_num'].split('.')]
                     del el.attrib['__figure_num']
                     new_stack = len(fig_num) - 1
-                    el.attrib['__figure_level'] = new_stack - stack
+                    el.attrib['__figure_level'] = str(new_stack - stack)
                     stack = new_stack
 
                 # Increment counter
@@ -194,6 +184,8 @@ class CaptionTreeprocessor(Treeprocessor):
             del fig.attrib['__figure_type']
             if '__figure_level' in fig.attrib:
                 del fig.attrib['__figure_level']
+            if '__figure_num' in fig.attrib:
+                del fig.attrib['__figure_num']
 
 
 class Caption(Block):
