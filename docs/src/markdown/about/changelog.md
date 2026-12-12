@@ -3,6 +3,10 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## Unreleased
+
+-   **FIX**: ProgressBar: Reject non-positive `progress_increment` values when `level_class` is enabled.
+
 ## 14.0
 
 -   **BREAK**: BetterEm, Caret, Tilde, Mark: When CommonMark punctuation rules are enabled, escaped punctuation is now
