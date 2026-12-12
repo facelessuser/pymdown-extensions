@@ -41,7 +41,11 @@ class DeleteSubExtension(Extension):
             'delete': [True, "Enable delete - Default: True"],
             'subscript': [True, "Enable subscript - Default: True"],
             'no_space': [True, "Pandoc style 'no space' requirement - Default: True"],
-            'punctuation': [False, "Force CommonMark punctuation rules when subscript is enabled - Default: False"]
+            'punctuation': [
+                None,
+                "Enable or disable CommonMark punctuation rules. If None, they are only enabled when subscript is "
+                "disabled - Default: None"
+            ]
         }
 
         super().__init__(*args, **kwargs)
@@ -54,7 +58,9 @@ class DeleteSubExtension(Extension):
         subscript = bool(config.get('subscript', True))
         smart = bool(config.get('smart_delete', True))
         no_space = bool(config.get('no_space', True))
-        punct = bool(config.get('punctuation', False))
+        punct = config.get('punctuation')
+        # Punctuation rules are surprising with subscript, so only use them by default when it is disabled.
+        punct = not subscript if punct is None else bool(punct)
 
         if not delete and not subscript:  # pragma: no cover
             return
@@ -74,7 +80,6 @@ class DeleteSubExtension(Extension):
         elif delete:
             tags = 'del'
             double = True
-            punct = True
         else:
             tags = 'sub'
 

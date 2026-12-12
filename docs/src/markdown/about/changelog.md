@@ -3,8 +3,15 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
-## 13.1.3
+## 14.0
 
+-   **BREAK**: BetterEm, Caret, Tilde, Mark: When CommonMark punctuation rules are enabled, escaped punctuation is now
+    treated as punctuation, as it is in CommonMark (e.g. `**a\-**b` is no longer bold). Escaping punctuation is no
+    longer a way around the rules; disable `punctuation` instead.
+-   **NEW**: Caret, Tilde: `punctuation` now defaults to `None`, which enables CommonMark punctuation rules only when
+    superscript or subscript is disabled, just as before. An explicit `True` or `False` is now always respected.
+    Previously, `False` was ignored when superscript or subscript was disabled.
+-   **NEW**: Mark: Add a `punctuation` option to allow disabling CommonMark punctuation rules.
 -   **FIX**: SuperFences, Highlight, Arithmatex: Preserve double quotes in HTML attribute values, including custom
     fences, without double-encoding existing character references.
 -   **FIX**: Blocks: Fix a block that follows another block with no blank line between them, in a list nested in a
@@ -13,6 +20,18 @@ icon: lucide/scroll-text
 -   **FIX**: PathConverter, B64: Fix Windows `file://` URLs that use backslashes raising a `ValueError` on
     Python 3.16.
 -   **FIX**: MagicLink: The `mention` label is now used in the title of shortened user links.
+-   **FIX**: BetterEm, Caret, Tilde, Mark: Pair delimiters in the same order as the CommonMark reference
+    implementation. This fixes a number of cases that did not follow CommonMark, including the "rule of 3" when
+    the closer can also open, text after several spans that close at once ending up in the wrong span, and
+    pairing resuming in the middle of a delimiter run that could not be used.
+-   **FIX**: BetterEm, Caret, Tilde, Mark: Inline elements (code, HTML, links, etc.) next to a delimiter count as
+    punctuation, as their source would in CommonMark, and hard line breaks count as white space.
+-   **FIX**: Caret, Tilde: The "no space" rule for superscript and subscript is now applied while pairing in
+    CommonMark order: only the superscript/subscript part of a pair is dropped when its content would contain
+    white space (e.g. `^^^a b^^^` is now `^<ins>a b</ins>^`). This also fixes cases where superscript and
+    subscript could contain unescaped white space.
+-   **FIX**: BetterEm, Caret, Tilde, Mark: The rest of a closing delimiter run that directly follows an escaped
+    space is classified like the whole run.
 
 ## 13.1.2
 

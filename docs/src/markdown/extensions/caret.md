@@ -88,7 +88,15 @@ text^a superscript^
 > superscript is enabled. If superscript is not enabled, insert notations will follow CommonMark punctuation rules.
 >
 > If it is desired to force CommonMark punctuation rules in superscript, [`punctuation`](#options) can be enabled in the
-> options. You will need to escape punctuation any time it conflicts with CommonMark rules.
+> options.
+
+> [!new] New in 14
+> [`punctuation`](#options) now defaults to `#!py3 None`, which enables CommonMark punctuation rules only when
+> superscript is disabled, just as before. An explicit `#!py3 True` or `#!py3 False` is now always respected, so the
+> rules can also be disabled when superscript is disabled.
+>
+> When CommonMark punctuation rules are enabled, escaped punctuation is now treated as punctuation, just as it is in
+> CommonMark. Escaping punctuation is no longer a way around the rules.
 
 ## Options
 
@@ -98,4 +106,4 @@ Option         | Type | Default      | Description
 `insert`       | bool | `#!py3 True` | Enable insert feature.
 `superscript`  | bool | `#!py3 True` | Enable superscript feature.
 `no_space`     | bool | `#!py3 True` | Enable Pandoc style requirement of "no unescaped spaces".
-`punctuation`  | bool | `#!py3 False`| Enable CommonMark punctuation rules even when subscript tags are enabled".
+`punctuation`  | bool | `#!py3 None` | Enable or disable CommonMark punctuation rules. If `#!py3 None`, they are only enabled when `superscript` is disabled.
