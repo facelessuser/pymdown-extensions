@@ -21,13 +21,12 @@ All changes Copyright 2008-2014 The Python Markdown Project
 
 License: [BSD](http://www.opensource.org/licenses/bsd-license.php)
 """
-import html
 import re
 from markdown import Extension
 from markdown.treeprocessors import Treeprocessor
 import xml.etree.ElementTree as etree
 import copy
-from .util import escape_attribute_quotes
+from .util import escape_attribute_quotes, unescape_attribute
 from collections import OrderedDict
 try:
     from pygments import highlight
@@ -41,7 +40,6 @@ except ImportError:  # pragma: no cover
     pygments = False
     p_ver = (0, 0)
 
-RE_CHAR_REF = re.compile(r'&(?:#[0-9]+|#x[0-9a-f]+|[0-9a-z]+);', re.I)
 RE_PYG_CODE = re.compile(r'^<(div)(\s*class="(.*?)")?\s*>')
 CODE_WRAP = '<pre{}><code{}{}{}>{}</code></pre>'
 CODE_WRAP_ON_PRE = '<pre{}{}{}><code>{}</code></pre>'
@@ -326,18 +324,6 @@ class Highlight:
         txt = txt.replace('>', '&gt;')
         return txt
 
-    def pygments_attr(self, value):
-        """
-        Prepare an attribute value for Pygments.
-
-        Pygments 2.20+ escapes attribute values, including the `&` of existing character references,
-        so resolve the references first to avoid escaping them twice. Older versions do not escape.
-        """
-
-        if p_ver < (2, 20):  # pragma: no cover
-            return value
-        return RE_CHAR_REF.sub(lambda m: html.unescape(m.group(0)), value)
-
     def highlight(
         self, src, language, css_class='highlight', hl_lines=None,
         linestart=-1, linestep=-1, linespecial=-1, inline=False, classes=None, id_value='', attrs=None,
@@ -361,8 +347,8 @@ class Highlight:
         if pygments and self.use_pygments:
 
             title_mode = self.title_mode
-            if p_ver < (2, 12):  # pragma: no cover
-                raise RuntimeError('Pymdownx Highlight requires at least Pygments 2.12+ if enabling Pygments')
+            if p_ver < (2, 20):  # pragma: no cover
+                raise RuntimeError('Pymdownx Highlight requires at least Pygments 2.20+ if enabling Pygments')
 
             if inline:
                 stripnl = True
@@ -427,9 +413,11 @@ class Highlight:
                 title = self.md.htmlStash.store(title)
 
             # Setup formatter
+            # Pygments escapes attribute values, including the `&` of existing character references,
+            # so resolve the references first to avoid escaping them twice.
             html_formatter = InlineHtmlFormatter if inline else BlockHtmlFormatter
             formatter = html_formatter(
-                cssclass=self.pygments_attr(css_class),
+                cssclass=unescape_attribute(css_class),
                 linenos=linenums,
                 linenostart=linestart,
                 linenostep=linestep,
@@ -440,10 +428,10 @@ class Highlight:
                 wrapcode=True,
                 filename=title if not inline else "",
                 linespans=(
-                    self.pygments_attr(f"{self.line_spans}-{lineno_id}") if self.line_spans and not inline else ""
+                    unescape_attribute(f"{self.line_spans}-{lineno_id}") if self.line_spans and not inline else ""
                 ),
                 lineanchors=(
-                    self.pygments_attr(f"{self.line_anchors}-{lineno_id}") if self.line_anchors and not inline else ""
+                    unescape_attribute(f"{self.line_anchors}-{lineno_id}") if self.line_anchors and not inline else ""
                 ),
                 anchorlinenos=self.anchor_linenums if not inline else False
             )

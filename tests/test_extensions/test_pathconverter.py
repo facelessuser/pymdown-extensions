@@ -17,6 +17,24 @@ class TestRelative(util.MdCase):
         }
     }
 
+    def test_ambiguous_ampersand(self):
+        """Parameters that start with the name of a character reference are not changed."""
+
+        self.check_markdown(
+            '<a href="page.html?a=1&region=us&copy=2">link</a>',
+            '<p><a href="test_extensions/page.html?a=1&amp;region=us&amp;copy=2">link</a></p>'
+        )
+
+    def test_empty_query_fragment(self):
+        """Empty queries and fragments are kept."""
+
+        for end in ('?', '#', '?#', '?#part', '?x#'):
+            with self.subTest(end=end):
+                self.check_markdown(
+                    f'[link](page.html{end})',
+                    f'<p><a href="test_extensions/page.html{end}">link</a></p>'
+                )
+
     def test_html_entities(self):
         """Preserve literal entity references in the query and fragment."""
 
@@ -257,6 +275,24 @@ class TestAbsolute(util.MdCase):
         }
     }
 
+    def test_ambiguous_ampersand(self):
+        """Parameters that start with the name of a character reference are not changed."""
+
+        self.check_markdown(
+            '<a href="page.html?a=1&region=us&copy=2">link</a>',
+            '<p><a href="/Some/fake/path/page.html?a=1&amp;region=us&amp;copy=2">link</a></p>'
+        )
+
+    def test_empty_query_fragment(self):
+        """Empty queries and fragments are kept."""
+
+        for end in ('?', '#', '?#', '?#part', '?x#'):
+            with self.subTest(end=end):
+                self.check_markdown(
+                    f'[link](page.html{end})',
+                    f'<p><a href="/Some/fake/path/page.html{end}">link</a></p>'
+                )
+
     def test_html_entities(self):
         """Preserve literal entity references in the query and fragment."""
 
@@ -416,6 +452,24 @@ class TestAbsoluteFileScheme(TestAbsolute):
             "file_scheme": True,
         }
     }
+
+    def test_ambiguous_ampersand(self):
+        """Parameters that start with the name of a character reference are not changed."""
+
+        self.check_markdown(
+            '<a href="page.html?a=1&region=us&copy=2">link</a>',
+            '<p><a href="file:///Some/fake/path/page.html?a=1&amp;region=us&amp;copy=2">link</a></p>'
+        )
+
+    def test_empty_query_fragment(self):
+        """Empty queries and fragments are kept."""
+
+        for end in ('?', '#', '?#', '?#part', '?x#'):
+            with self.subTest(end=end):
+                self.check_markdown(
+                    f'[link](page.html{end})',
+                    f'<p><a href="file:///Some/fake/path/page.html{end}">link</a></p>'
+                )
 
     def test_html_entities(self):
         """Preserve literal entity references in the query and fragment."""

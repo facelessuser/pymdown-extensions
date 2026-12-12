@@ -28,6 +28,22 @@ class TestUrlParse(unittest.TestCase):
         self.assertEqual(is_url, True)
         self.assertEqual(is_absolute, False)
 
+    def test_character_references(self):
+        """Test that character references are resolved as they are in an attribute."""
+
+        for url, path, query in (
+            ('a&region.png', 'a&region.png', ''),
+            ('a&copy.png', 'a\u00a9.png', ''),
+            ('a?b&copy=2', 'a', 'b&copy=2'),
+            ('a?b&notit;', 'a', 'b&notit;'),
+            ('a?b&amp;copy;', 'a', 'b&copy;'),
+            ('a?b&copy;&#38;&#x26;c', 'a', 'b\u00a9&&c'),
+        ):
+            with self.subTest(url=url):
+                parts = util.parse_url(url)
+                self.assertEqual(parts[2], path)
+                self.assertEqual(parts[4], query)
+
     def test_file_windows(self):
         """Test file windows."""
 

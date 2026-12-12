@@ -14,6 +14,7 @@ import sys
 import copy
 import re
 import html
+from html.entities import html5
 from urllib.request import pathname2url, url2pathname
 from urllib.parse import urlparse
 from functools import wraps
@@ -29,6 +30,8 @@ else:
 
 PY39 = (3, 9) <= sys.version_info
 PY314 = (3, 14) <= sys.version_info
+
+RE_ATTR_CHAR_REF = re.compile(r'&(?:#[0-9]+;?|#[xX][0-9a-fA-F]+;?|[a-zA-Z][a-zA-Z0-9]*[;=]?)')
 
 # Stop this many levels short of the recursion limit (the same margin Python Markdown uses)
 RECURSION_MARGIN = 100
@@ -67,6 +70,24 @@ def escape_attribute_quotes(value: Any) -> str:
     """Escape double quotes without re-encoding existing character references."""
 
     return str(value).replace('"', '&quot;')
+
+
+def unescape_attribute(value: str) -> str:
+    """
+    Resolve character references the way a browser does in an attribute value.
+
+    `html.unescape` follows the rules for text, where a legacy name is resolved even when it is only the start of a
+    longer word: `&region=us` becomes `\u00aeion=us`. In an attribute, a name with no semicolon is left alone if it
+    is followed by `=` or an alphanumeric character.
+    """
+
+    def replace(m: re.Match[str]) -> str:
+        """Resolve numeric references and exact names."""
+
+        ref = m.group(0)
+        return html.unescape(ref) if ref.startswith('&#') or ref[1:] in html5 else ref
+
+    return RE_ATTR_CHAR_REF.sub(replace, value)
 
 
 def clamp(value: float, mn: float, mx: float) -> float:
@@ -176,7 +197,7 @@ def parse_url(url: str) -> tuple[str, str, str, str, str, str, bool, bool]:
 
     is_url = False
     is_absolute = False
-    unescaped = html.unescape(url)
+    unescaped = unescape_attribute(url)
 
     # Python 3.16+ rejects backslashes after a colon in the network location as an invalid port,
     # so normalize them in Windows file URLs before parsing.

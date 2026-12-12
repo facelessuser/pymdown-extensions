@@ -77,12 +77,26 @@ RE_TAG_LINK_ATTR = re.compile(
 )
 
 
+def build_url(original, scheme, netloc, path, params, query, fragment):
+    """Build the converted URL, escaped for use in an attribute, from its parts and the original attribute value."""
+
+    # An empty query or fragment is dropped when parsing, so check the original to see if there was one.
+    start, has_fragment, _ = util.unescape_attribute(original).partition('#')
+    url = urlunparse((scheme, netloc, path, params, query, ''))
+    if not query and start.endswith('?'):
+        url += '?'
+    if has_fragment:
+        url += '#' + fragment
+    return escape(url, quote=True)
+
+
 def repl_relative(m, base_path, relative_path):
     """Replace path with relative path."""
 
     link = m.group(0)
     try:
-        scheme, netloc, path, params, query, fragment, is_url, is_absolute = util.parse_url(m.group('path')[1:-1])
+        original = m.group('path')[1:-1]
+        scheme, netloc, path, params, query, fragment, is_url, is_absolute = util.parse_url(original)
 
         if not is_url:
             # Get the absolute path of the file or return
@@ -98,7 +112,7 @@ def repl_relative(m, base_path, relative_path):
                 path = util.path2url(path)
                 link = '{}"{}"'.format(
                     m.group('name'),
-                    escape(urlunparse((scheme, netloc, path, params, query, fragment)), quote=True)
+                    build_url(original, scheme, netloc, path, params, query, fragment)
                 )
     except Exception:  # pragma: no cover
         # Parsing crashed and burned; no need to continue.
@@ -112,7 +126,8 @@ def repl_absolute(m, base_path, file_scheme):
 
     link = m.group(0)
     try:
-        scheme, netloc, path, params, query, fragment, is_url, is_absolute = util.parse_url(m.group('path')[1:-1])
+        original = m.group('path')[1:-1]
+        scheme, netloc, path, params, query, fragment, is_url, is_absolute = util.parse_url(original)
 
         if (not is_absolute and not is_url):
             path = util.url2path(path)
@@ -123,14 +138,14 @@ def repl_absolute(m, base_path, file_scheme):
                     path = '/' + path
                 link = '{}"{}"'.format(
                     m.group('name'),
-                    escape(urlunparse(("file", netloc, path, params, query, fragment)), quote=True)
+                    build_url(original, "file", netloc, path, params, query, fragment)
                 )
             else:
                 start = '/' if not path.startswith('/') else ''
                 link = '{}"{}{}"'.format(
                     m.group('name'),
                     start,
-                    escape(urlunparse((scheme, netloc, path, params, query, fragment)), quote=True)
+                    build_url(original, scheme, netloc, path, params, query, fragment)
                 )
     except Exception:  # pragma: no cover
         # Parsing crashed and burned; no need to continue.
