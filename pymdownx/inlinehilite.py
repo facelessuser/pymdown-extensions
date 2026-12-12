@@ -21,6 +21,7 @@ from markdown import util as md_util
 import xml.etree.ElementTree as etree
 import functools
 import re
+from .highlight import PygmentsVersionError
 
 BACKTICK_CODE_RE = r'(?:(?<!\\)((?:\\{2})+)(?=`+)|(?<!\\)`)'
 ESCAPED_BSLASH = '{}{}{}'.format(md_util.STX, ord('\\'), md_util.ETX)
@@ -227,7 +228,7 @@ class InlineHilitePattern(InlineProcessor):
             self.get_settings()
             try:
                 return self.handle_code(lang, src.strip()), begin, end + (start - begin)
-            except InlineHiliteException:
+            except (InlineHiliteException, PygmentsVersionError):
                 raise
             except Exception:
                 return m.group(0), begin, m.end(0)

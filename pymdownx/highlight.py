@@ -40,6 +40,11 @@ except ImportError:  # pragma: no cover
     pygments = False
     p_ver = (0, 0)
 
+
+class PygmentsVersionError(RuntimeError):
+    """Unsupported Pygments version. Extensions that recover from highlight failures should not hide this one."""
+
+
 RE_PYG_CODE = re.compile(r'^<(div)(\s*class="(.*?)")?\s*>')
 CODE_WRAP = '<pre{}><code{}{}{}>{}</code></pre>'
 CODE_WRAP_ON_PRE = '<pre{}{}{}><code>{}</code></pre>'
@@ -348,7 +353,7 @@ class Highlight:
 
             title_mode = self.title_mode
             if p_ver < (2, 20):  # pragma: no cover
-                raise RuntimeError('Pymdownx Highlight requires at least Pygments 2.20+ if enabling Pygments')
+                raise PygmentsVersionError('Pymdownx Highlight requires at least Pygments 2.20+ if enabling Pygments')
 
             if inline:
                 stripnl = True

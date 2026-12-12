@@ -1,5 +1,9 @@
 """Test cases for Highlight."""
 from .. import util
+from pymdownx.highlight import PygmentsVersionError
+from unittest import mock
+import markdown
+import unittest
 
 
 class TestHighlightGuess(util.MdCase):
@@ -933,3 +937,38 @@ class TestHighlightedAnchorCharacterReferences(util.MdCase):
             ''',  # noqa: E501
             True
         )
+
+
+class TestPygmentsVersion(unittest.TestCase):
+    """Test that an unsupported version of Pygments is never silently ignored."""
+
+    CASES = (
+        ('indented', '    code'),
+        ('fence', '```python\ncode\n```'),
+        ('nested fence', '> ```python\n> code\n> ```'),
+        ('inline', '`#!python code`')
+    )
+
+    def convert(self, source, use_pygments):
+        """Convert the source while pretending an old Pygments is installed."""
+
+        with mock.patch('pymdownx.highlight.p_ver', (2, 19)):
+            return markdown.markdown(
+                source,
+                extensions=['pymdownx.highlight', 'pymdownx.superfences', 'pymdownx.inlinehilite'],
+                extension_configs={'pymdownx.highlight': {'use_pygments': use_pygments}}
+            )
+
+    def test_unsupported(self):
+        """Test that an error is raised."""
+
+        for name, source in self.CASES:
+            with self.subTest(name=name), self.assertRaises(PygmentsVersionError):
+                self.convert(source, True)
+
+    def test_pygments_disabled(self):
+        """Test that the version does not matter if Pygments is not used."""
+
+        for name, source in self.CASES:
+            with self.subTest(name=name):
+                self.assertIn('code', self.convert(source, False))
