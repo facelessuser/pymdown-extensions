@@ -3,10 +3,6 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
-## Unreleased
-
--   **FIX**: ProgressBar: Reject non-positive `progress_increment` values when `level_class` is enabled.
-
 ## 14.0
 
 -   **BREAK**: BetterEm, Caret, Tilde, Mark: When CommonMark punctuation rules are enabled, escaped punctuation is now
@@ -16,6 +12,7 @@ icon: lucide/scroll-text
     superscript or subscript is disabled, just as before. An explicit `True` or `False` is now always respected.
     Previously, `False` was ignored when superscript or subscript was disabled.
 -   **NEW**: Mark: Add a `punctuation` option to allow disabling CommonMark punctuation rules.
+-   **FIX**: ProgressBar: Reject non-positive `progress_increment` values when `level_class` is enabled.
 -   **FIX**: Blocks: Fix a block that follows another block with no blank line between them, in a list nested in a
     block, being moved out of the list.
 -   **FIX**: FancyLists: Numbered lists should only accept ASCII digits.
