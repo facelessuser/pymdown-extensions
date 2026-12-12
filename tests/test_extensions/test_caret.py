@@ -128,7 +128,7 @@ class TestCaretSmart(util.MdCase):
 
         self.check_markdown(
             R"^^^a^a^b^c ^ d^^",
-            "<p><ins><sup>a</sup>a<sup>b</sup>c ^ d</ins></p>"
+            "<p><sup><sup><sup>a</sup>a</sup>b</sup>c ^ d^^</p>"
         )
 
     def test_case14(self):
@@ -168,7 +168,7 @@ class TestCaretSmart(util.MdCase):
 
         self.check_markdown(
             R"^^^aaa^^^^b^^ ^c c^",
-            "<p><sup><ins>aaa</ins></sup><sup>b</sup>^ ^c c^</p>"
+            "<p><sup><ins>aaa</ins></sup>^b^^ ^c c^</p>"
         )
 
     def test_case19(self):
@@ -192,7 +192,7 @@ class TestCaretSmart(util.MdCase):
 
         self.check_markdown(
             "^^^a ^b^^",
-            '<p>^<ins>a ^b</ins></p>'
+            '<p>^^^a <sup>b</sup>^</p>'
         )
 
     def test_complex_cases(self):
@@ -366,7 +366,7 @@ class TestCaretNoSmart(util.MdCase):
 
         self.check_markdown(
             R"^^^a^a^b^c ^ d^^",
-            "<p><ins><sup>a</sup>a<sup>b</sup>c ^ d</ins></p>"
+            "<p><sup><sup><sup>a</sup>a</sup>b</sup>c ^ d^^</p>"
         )
 
     def test_case14(self):
@@ -406,7 +406,7 @@ class TestCaretNoSmart(util.MdCase):
 
         self.check_markdown(
             R"^^^aaa^^^^b^^ ^c c^",
-            "<p><sup><ins>aaa</ins></sup><sup>b</sup>^ ^c c^</p>"
+            "<p><sup><ins>aaa</ins></sup>^b^^ ^c c^</p>"
         )
 
     def test_case19(self):
@@ -430,7 +430,7 @@ class TestCaretNoSmart(util.MdCase):
 
         self.check_markdown(
             "^^^a ^b^^",
-            '<p>^<ins>a ^b</ins></p>'
+            '<p>^^^a <sup>b</sup>^</p>'
         )
 
     def test_complex_cases(self):
@@ -721,6 +721,15 @@ class TestCaretMixed(util.MdCase):
             True
         )
 
+    def test_run_before_line_break(self):
+        """Test that a line break after a run counts as white space, even when matching inside the run."""
+
+        # As `a***  \nb**` in CommonMark, the run can only close, and nothing before it can open.
+        self.check_markdown(
+            '*a^^^  \nb^^',
+            '<p>*a^^^<br />\nb^^</p>'
+        )
+
 
 class TestNoPunctuationRules(util.MdCase):
     """Test no punctuation rules."""
@@ -737,6 +746,83 @@ class TestNoPunctuationRules(util.MdCase):
             'a^-3^',
             '<p>a<sup>-3</sup></p>'
         )
+        self.check_markdown(
+            r'a^\-3^',
+            '<p>a<sup>-3</sup></p>'
+        )
+
+
+class TestDefaultPunctuationRulesNoSuperscript(util.MdCase):
+    """Test that punctuation rules are used by default without superscript."""
+
+    extension = [
+        'pymdownx.caret'
+    ]
+    extension_configs = {'pymdownx.caret': {'superscript': False}}
+
+    def test_punct(self):
+        """Test that punctuation rules are used by default without superscript."""
+
+        self.check_markdown(
+            'a^^-3^^',
+            '<p>a^^-3^^</p>'
+        )
+
+
+class TestNoPunctuationRulesNoSuperscript(util.MdCase):
+    """Test that punctuation rules can be disabled without superscript."""
+
+    extension = [
+        'pymdownx.caret'
+    ]
+    extension_configs = {'pymdownx.caret': {'superscript': False, 'punctuation': False}}
+
+    def test_punct(self):
+        """Test that punctuation rules can be disabled without superscript."""
+
+        self.check_markdown(
+            'a^^-3^^',
+            '<p>a<ins>-3</ins></p>'
+        )
+
+
+class TestNoSpaceCommonMarkOrder(util.MdCase):
+    """Test that the "no space" rule is applied while pairing in the same order as CommonMark."""
+
+    extension = ['pymdownx.caret']
+    extension_configs = {'pymdownx.caret': {'smart_insert': False}}
+
+    def test_only_single_rejected(self):
+        """Test that only the single token span is dropped when its content has white space."""
+
+        self.check_markdown('^^^a b^^^', '<p>^<ins>a b</ins>^</p>')
+        self.check_markdown('^^^^a b^^^', '<p>^^<ins>a b</ins>^</p>')
+
+    def test_skip_single_opener(self):
+        """Test that a closer skips a single token opener that cannot contain the white space."""
+
+        self.check_markdown('^^a ^b c^^', '<p><ins>a ^b c</ins></p>')
+
+    def test_nearest_opener(self):
+        """Test that the nearest opener is used first, as in CommonMark."""
+
+        self.check_markdown('^^^a ^b^^', '<p>^^^a <sup>b</sup>^</p>')
+
+    def test_nested_white_space(self):
+        """Test that white space in nested content is not allowed in a single token span."""
+
+        self.check_markdown('^a ^^b^^^', '<p>^a <ins>b</ins>^</p>')
+        self.check_markdown('^a^^b c^^^', '<p>^a<ins>b c</ins>^</p>')
+
+    def test_line_break(self):
+        """Test that a hard line break is white space."""
+
+        self.check_markdown('^a  \nb^', '<p>^a<br />\nb^</p>')
+
+    def test_escaped_space(self):
+        """Test that escaped spaces are allowed."""
+
+        self.check_markdown('^a\\ ^^b^^^', '<p><sup>a <ins>b</ins></sup></p>')
 
 
 class TestPunctuationRules(util.MdCase):
@@ -747,18 +833,30 @@ class TestPunctuationRules(util.MdCase):
     ]
     extension_configs = {'pymdownx.caret': {'punctuation': True}}
 
+    def test_partial_closer_after_escaped_space(self):
+        """Test that the rest of a closing run after an escaped space is classified like the whole run."""
+
+        # The run can only close (as `*ab**.*` in CommonMark), so what is left of it cannot open.
+        self.check_markdown(r'^a\ ^^.^', '<p><sup>a </sup>^.^</p>')
+
     def test_punct(self):
-        """Test punctuation rules."""
+        """Test punctuation rules, which apply to escaped punctuation as well."""
 
         self.check_markdown(
             R"""
             a^-3^
 
             a^\-3^
+
+            a ^\-3^
+
+            a^3\ b^c
             """,
             """
             <p>a^-3^</p>
-            <p>a<sup>-3</sup></p>
+            <p>a^-3^</p>
+            <p>a <sup>-3</sup></p>
+            <p>a<sup>3 b</sup>c</p>
             """,
             True
         )
@@ -769,4 +867,4 @@ def test_reject_unescaped_whitespace(space):
     """Test that all white spaces are handled."""
 
     source = f"^a{space}b^"
-    assert markdown.markdown(source, extensions=['pymdownx.tilde']) == f"<p>{source}</p>"
+    assert markdown.markdown(source, extensions=['pymdownx.caret']) == f"<p>{source}</p>"

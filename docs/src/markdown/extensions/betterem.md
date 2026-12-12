@@ -87,6 +87,10 @@ BetterEm will try to prioritize the more sane option when nesting bold (`**`) be
 > Because there may be some languages or some users that may prefer the previous punctuation rules, the ability to
 > disable CommonMark punctuation rules has been exposed via the [`punctuation`](#options) option.
 
+> [!new] New in 14.0
+> When CommonMark punctuation rules are enabled, escaped punctuation is now treated as punctuation, just as it is in
+> CommonMark. Escaping punctuation is no longer a way around the rules.
+
 ## Options
 
 Option         | Type   | Default              | Description

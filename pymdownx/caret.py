@@ -42,7 +42,11 @@ class InsertSupExtension(Extension):
             'insert': [True, "Enable insert - Default: True"],
             'superscript': [True, "Enable superscript - Default: True"],
             'no_space': [True, "Pandoc style 'no space' requirement - Default: True"],
-            'punctuation': [False, "Force CommonMark punctuation rules when superscript is enabled - Default: False"]
+            'punctuation': [
+                None,
+                "Enable or disable CommonMark punctuation rules. If None, they are only enabled when superscript is "
+                "disabled - Default: None"
+            ]
         }
 
         super().__init__(*args, **kwargs)
@@ -55,7 +59,9 @@ class InsertSupExtension(Extension):
         superscript = bool(config.get('superscript', True))
         smart = bool(config.get('smart_insert', True))
         no_space = bool(config.get('no_space', True))
-        punct = bool(config.get('punctuation', False))
+        punct = config.get('punctuation')
+        # Punctuation rules are surprising with superscript, so only use them by default when it is disabled.
+        punct = not superscript if punct is None else bool(punct)
 
         if not insert and not superscript:  # pragma: no cover
             return
@@ -75,7 +81,6 @@ class InsertSupExtension(Extension):
         elif insert:
             tags = 'ins'
             double = True
-            punct= True
         else:
             tags = 'sup'
 
