@@ -1563,6 +1563,139 @@ class TestBlocksCaptionAutoPrefix(util.MdCase):
             True
         )
 
+    def test_deep_nested_depth(self):
+        """Test deeply nested figures under relative depth offsets."""
+
+        self.check_markdown(
+            R"""
+            Paragraph
+            /// figure-caption
+            Caption 1.
+            ///
+
+            Paragraph
+            /// figure-caption
+            Level 4 caption.
+            ///
+            /// figure-caption
+            Level 3 caption.
+            ///
+            /// figure-caption | ^1
+            Level 2 caption.
+            ///
+
+            Paragraph
+            /// figure-caption
+            Child of nested offsets.
+            ///
+            /// figure-caption | ^1
+            Inner offset.
+            ///
+            /// figure-caption | ^1
+            Outer offset.
+            ///
+            """,
+            R"""
+            <figure id="__figure-caption_1">
+            <p>Paragraph</p>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.</span> Caption 1.</p>
+            </figcaption>
+            </figure>
+            <figure id="__figure-caption_1_1">
+            <figure id="__figure-caption_1_1_1">
+            <figure id="__figure-caption_1_1_1_1">
+            <p>Paragraph</p>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.1.1.1.</span> Level 4 caption.</p>
+            </figcaption>
+            </figure>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.1.1.</span> Level 3 caption.</p>
+            </figcaption>
+            </figure>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.1.</span> Level 2 caption.</p>
+            </figcaption>
+            </figure>
+            <figure id="__figure-caption_1_2">
+            <figure id="__figure-caption_1_2_1_1">
+            <figure id="__figure-caption_1_2_1_1_1">
+            <p>Paragraph</p>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.2.1.1.1.</span> Child of nested offsets.</p>
+            </figcaption>
+            </figure>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.2.1.1.</span> Inner offset.</p>
+            </figcaption>
+            </figure>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.2.</span> Outer offset.</p>
+            </figcaption>
+            </figure>
+            """,
+            True
+        )
+
+    def test_deep_nested_manual_number(self):
+        """Test deeply nested figures under a manual figure number."""
+
+        self.check_markdown(
+            R"""
+            Paragraph
+            /// figure-caption
+            Grandchild caption.
+            ///
+            /// figure-caption
+            Child caption.
+            ///
+            /// figure-caption | 4.2
+            Parent caption.
+            ///
+            """,
+            R"""
+            <figure id="__figure-caption_4_2">
+            <figure id="__figure-caption_4_2_1">
+            <figure id="__figure-caption_4_2_1_1">
+            <p>Paragraph</p>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 4.2.1.1.</span> Grandchild caption.</p>
+            </figcaption>
+            </figure>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 4.2.1.</span> Child caption.</p>
+            </figcaption>
+            </figure>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 4.2.</span> Parent caption.</p>
+            </figcaption>
+            </figure>
+            """,
+            True
+        )
+
+    def test_unprefixed_manual_number_cleanup(self):
+        """Ensure internal number attribute is cleaned up for unprefixed captions."""
+
+        self.check_markdown(
+            R"""
+            Paragraph
+            /// caption | 1
+            Not numbered.
+            ///
+            """,
+            R"""
+            <figure>
+            <p>Paragraph</p>
+            <figcaption>
+            <p>Not numbered.</p>
+            </figcaption>
+            </figure>
+            """,
+            True
+        )
+
 
 class TestBlocksCaptionAutoLevel(util.MdCase):
     """Test Blocks caption cases with `auto` level."""
@@ -1768,6 +1901,110 @@ class TestBlocksCaptionAutoLevel(util.MdCase):
             <p>Paragraph</p>
             <figcaption>
             <p><span class="caption-prefix">Figure 4.3.1.</span> Caption None</p>
+            </figcaption>
+            </figure>
+            """,
+            True
+        )
+
+    def test_skipped_manual_number_cleanup(self):
+        """Ensure internal number attribute is cleaned up when skipped by `auto_level`."""
+
+        self.check_markdown(
+            R"""
+            Paragraph
+            /// figure-caption | 1.1.1
+            Level 3 caption.
+            ///
+            /// figure-caption
+            Level 2 caption.
+            ///
+            /// figure-caption
+            Level 1 caption.
+            ///
+            """,
+            R"""
+            <figure id="__figure-caption_1">
+            <figure id="__figure-caption_1_1">
+            <figure>
+            <p>Paragraph</p>
+            <figcaption>
+            <p>Level 3 caption.</p>
+            </figcaption>
+            </figure>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.1.</span> Level 2 caption.</p>
+            </figcaption>
+            </figure>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.</span> Level 1 caption.</p>
+            </figcaption>
+            </figure>
+            """,
+            True
+        )
+
+
+class TestBlocksCaptionAutoLevelDeep(util.MdCase):
+    """Test Blocks caption cases with deeper `auto_level` and relative depth."""
+
+    extension = ['pymdownx.blocks.caption']
+    extension_configs = {
+        'pymdownx.blocks.caption': {
+            'auto_level': 4
+        }
+    }
+
+    def test_deep_nested_depth_respects_auto_level(self):
+        """Test that deeply nested figures under `^1` are not prematurely skipped by `auto_level`."""
+
+        self.check_markdown(
+            R"""
+            Paragraph
+            /// figure-caption
+            Caption 1.
+            ///
+
+            Paragraph
+            /// figure-caption
+            Level 5 caption.
+            ///
+            /// figure-caption
+            Level 4 caption.
+            ///
+            /// figure-caption
+            Level 3 caption.
+            ///
+            /// figure-caption | ^1
+            Level 2 caption.
+            ///
+            """,
+            R"""
+            <figure id="__figure-caption_1">
+            <p>Paragraph</p>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.</span> Caption 1.</p>
+            </figcaption>
+            </figure>
+            <figure id="__figure-caption_1_1">
+            <figure id="__figure-caption_1_1_1">
+            <figure id="__figure-caption_1_1_1_1">
+            <figure>
+            <p>Paragraph</p>
+            <figcaption>
+            <p>Level 5 caption.</p>
+            </figcaption>
+            </figure>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.1.1.1.</span> Level 4 caption.</p>
+            </figcaption>
+            </figure>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.1.1.</span> Level 3 caption.</p>
+            </figcaption>
+            </figure>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.1.</span> Level 2 caption.</p>
             </figcaption>
             </figure>
             """,

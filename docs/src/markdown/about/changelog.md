@@ -59,6 +59,8 @@ icon: lucide/scroll-text
 -   **FIX**: ProgressBar: Fix quadratic processing time with many unclosed titles or attribute lists. Titles and
     attribute lists can no longer contain the start of another progress bar (`[=`). In titles, it can be escaped
     (`\[=`).
+-   **FIX**: Blocks.Caption: Fix nested figure numbering inflating depth (and skipping `auto_level` prematurely) under
+    relative depths or manual numbers, and clean up internal `__figure_num` attributes on skipped or unprefixed figures.
 
 ## 13.1.2
 
