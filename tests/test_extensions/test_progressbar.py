@@ -22,6 +22,7 @@ class TestProgressBar(util.MdCase):
 
     def test_nonpositive_increment_with_level_classes(self):
         """Reject invalid increments before parsing Markdown."""
+
         for increment in (0, -5):
             with pytest.raises(ValueError, match="progress_increment must be positive"):
                 Markdown(
