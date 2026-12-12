@@ -200,13 +200,28 @@ class InlineArithmatexPattern(InlineProcessor):
 
         Here, the content is matched once without backtracking. If no closer follows it, we record where the content
         stopped. A later opener that starts within that content is at a boundary of the same content, so its content
-        stops in the same place and it can not be closed either. Every character is therefore scanned a bounded number
-        of times per opener type.
+        stops in the same place and it can not be closed either.
+
+        Python-Markdown creates a new `data` every time a match is replaced, but the text after the match does not
+        change. A failed search is therefore still good for a new `data` if, measured from the end, the opener lands in
+        the recorded content and everything from the opener on is the same. The opener must be part of the comparison:
+        it guarantees that the content after it does not start in the middle of an escape. As this compares text and
+        not just positions, a record left over from unrelated text can not give a wrong result.
+        The comparison is needed at most once per replaced match and costs less than the copy Python-Markdown makes.
         """
 
         last = self.unclosed.get(opener)
-        if last is not None and last[0] is data and last[1] <= start <= last[2]:
-            return -1
+        if last is not None:
+            previous, first, stop = last
+            offset = len(data) - len(previous)
+            if first <= start - offset <= stop:
+                if previous is data:
+                    return -1
+                index = start - len(opener)
+                if previous[index - offset:] == data[index:]:
+                    # Keep the record current so that the next openers in this `data` do not need a comparison.
+                    self.unclosed[opener] = (data, start, stop + offset)
+                    return -1
 
         if opener == '$':
             stop = RE_DOLLAR_CONTENT.match(data, start).end(0)

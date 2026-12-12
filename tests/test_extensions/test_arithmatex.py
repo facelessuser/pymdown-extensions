@@ -272,6 +272,38 @@ class TestArithmatexUnclosed(util.MdCase):
             '<p>' + '(<code>a</code>' * self.count + '</p>'
         )
 
+    def test_unclosed_round_between_dollar(self):
+        """Test many unclosed round openers each followed by valid dollar math."""
+
+        self.check_markdown(
+            '\\($a$' * self.count,
+            '<p>' + '(<span class="arithmatex">\\(a\\)</span>' * self.count + '</p>'
+        )
+
+    def test_unclosed_round_between_escapes(self):
+        """Test many unclosed round openers each preceded by an escaped backslash."""
+
+        self.check_markdown(
+            '\\\\\\(' * self.count,
+            '<p>' + '\\(' * self.count + '</p>'
+        )
+
+    def test_unclosed_round_other_paragraph(self):
+        """Test that an unclosed opener does not affect a similar looking opener in another paragraph."""
+
+        self.check_markdown(
+            r'''
+            \(a\\\\)
+
+            \(\\\)
+            ''',
+            r'''
+            <p>(a\\)</p>
+            <p><span class="arithmatex">\(\\\)</span></p>
+            ''',
+            True
+        )
+
     def test_unclosed_dollar(self):
         """Test many unclosed dollar openers."""
 
