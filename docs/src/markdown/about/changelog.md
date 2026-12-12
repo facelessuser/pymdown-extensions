@@ -55,6 +55,7 @@ icon: lucide/scroll-text
     subscript could contain unescaped white space.
 -   **FIX**: BetterEm, Caret, Tilde, Mark: The rest of a closing delimiter run that directly follows an escaped
     space is classified like the whole run.
+-   **FIX**: Caret, Tilde: Fix input that took quadratic time with the "no space" rule (e.g. `x^2 x^2 ...`) (#3097).
 
 ## 13.1.2
 
