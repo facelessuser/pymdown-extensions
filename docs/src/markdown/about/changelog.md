@@ -56,6 +56,13 @@ icon: lucide/scroll-text
 -   **FIX**: BetterEm, Caret, Tilde, Mark: The rest of a closing delimiter run that directly follows an escaped
     space is classified like the whole run.
 -   **FIX**: Caret, Tilde: Fix input that took quadratic time with the "no space" rule (e.g. `x^2 x^2 ...`) (#3097).
+-   **FIX**: SuperFences: Fix exponential processing time in fence headers with many quoted options followed by invalid
+    content.
+-   **FIX**: SuperFences: Fix excessive time and memory use with many overlapping `hl_lines` ranges.
+-   **FIX**: SuperFences: Fix quadratic processing time with many fences in one document and with long fences followed by
+    an invalid header.
+-   **FIX**: SuperFences: A quoted option now ends at its closing quote. Headers with invalid content between options
+    (e.g. `title="a", linenums="1"`) were sometimes accepted and are now always treated as invalid.
 
 ## 13.1.2
 

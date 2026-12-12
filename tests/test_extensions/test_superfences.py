@@ -1,5 +1,6 @@
 """Test cases for SuperFences."""
 from .. import util
+import markdown
 import pymdownx.arithmatex as arithmatex
 import pymdownx.superfences as superfences
 from pymdownx.superfences import SuperFencesException
@@ -1818,3 +1819,113 @@ class TestFenceDivQuotedAttributes(util.MdCase):
             ''',  # noqa: E501
             True
         )
+
+
+class TestSuperFencesQuotedOptions(util.MdCase):
+    """Test that quoted options end at their closing quote."""
+
+    extension = ['pymdownx.superfences']
+    extension_configs = {}
+
+    def test_other_quote_in_value(self):
+        """Test that a value can contain the other type of quote."""
+
+        self.check_markdown(
+            r'''
+            ```text title='a "b" c' hl_lines="1"
+            x
+            ```
+            ''',
+            r'''
+            <div class="highlight"><span class="filename">a &quot;b&quot; c</span><pre><span></span><code><span class="hll">x
+            </span></code></pre></div>
+            ''',  # noqa: E501
+            True
+        )
+
+    def test_invalid_separators(self):
+        """Test that invalid content between options makes the header invalid."""
+
+        for options in ('title="a",', 'title="a" ,', 'title="a", linenums="1"', 'title="a" , linenums="1"'):
+            with self.subTest(options=options):
+                self.check_markdown(
+                    f'```text {options}\nx\n```',
+                    f'<p><code>text {options}\nx</code></p>'
+                )
+
+
+class TestSuperFencesQuotedOptionsRelaxed(util.MdCase):
+    """Test invalid quoted options with relaxed headers."""
+
+    extension = ['pymdownx.superfences']
+    extension_configs = {'pymdownx.superfences': {'relaxed_headers': True}}
+
+    def test_invalid_separators(self):
+        """Test that options are ignored if there is invalid content between them."""
+
+        for options in ('title="a",', 'title="a" ,', 'title="a", linenums="1"', 'title="a" , linenums="1"'):
+            with self.subTest(options=options):
+                self.check_markdown(
+                    f'```text {options}\nx\n```',
+                    '<div class="highlight"><pre><span></span><code>x\n</code></pre></div>'
+                )
+
+
+class TestSuperFencesPerformance(util.MdCase):
+    """Test input that used to take excessive time or memory."""
+
+    extension = ['pymdownx.superfences']
+    extension_configs = {}
+
+    def test_many_quoted_options(self):
+        """Test many quoted options followed by invalid content, which took exponential time."""
+
+        for options in ('a="x" ' * 5000, """a="b='" b='c " """ * 5000):
+            with self.subTest(options=options[:20]):
+                m = superfences.RE_NESTED_FENCE_START.match(f'```python {options}!')
+                self.assertIsNone(m.group('options'))
+                self.assertIsNotNone(m.group('unrecognized'))
+
+    def test_long_fence(self):
+        """Test a long fence with a header that cannot match."""
+
+        self.assertIsNone(superfences.RE_NESTED_FENCE_START.match('~' * 50000 + ' x\xa0y'))
+
+    def test_overlapping_hl_lines(self):
+        """Test that overlapping ranges do not give more entries than there are lines."""
+
+        processor = superfences.SuperFencesBlockPreprocessor(markdown.Markdown())
+        processor.line_count = 10
+        self.assertEqual(processor.parse_hl_lines('1-99 ' * 5000), list(range(1, 12)))
+        self.assertEqual(processor.parse_hl_lines('7-8 2 9-4 1-3 8-9 2-2 5 20'), [1, 2, 3, 5, 7, 8, 9])
+
+
+class TestSuperFencesReassemble(util.MdCase):
+    """Test putting several fences back in the document."""
+
+    extension = ['pymdownx.superfences', 'pymdownx.highlight']
+    extension_configs = {'pymdownx.highlight': {'use_pygments': False}}
+
+    TEXT = 'a\n\n```\n1\n```\n\nb\n\n```\n2\n\n3\n```\n\n```\n4\n```\n\nc'
+    EXPECTED = (
+        '<p>a</p>\n'
+        '<pre class="highlight"><code>1</code></pre>\n'
+        '<p>b</p>\n'
+        '<pre class="highlight"><code>2\n\n3</code></pre>\n'
+        '<pre class="highlight"><code>4</code></pre>\n'
+        '<p>c</p>'
+    )
+
+    def test_order(self):
+        """Test that fences and the text around them stay in order."""
+
+        self.check_markdown(self.TEXT, self.EXPECTED)
+
+
+class TestSuperFencesReassemblePreserveTabs(TestSuperFencesReassemble):
+    """Test putting several fences back in the document when preserving tabs."""
+
+    extension_configs = {
+        'pymdownx.highlight': {'use_pygments': False},
+        'pymdownx.superfences': {'preserve_tabs': True}
+    }

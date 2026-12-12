@@ -45,14 +45,14 @@ PREFIX_CHARS = ('>', ' ', '\t')
 
 RE_NESTED_FENCE_START = re.compile(
     r'''(?x)
-    (?P<fence>~{3,}|`{3,})
+    (?P<fence>~{3,}+|`{3,}+)
     (?:[ \t]*\.?(?P<lang>[\w#.+-]+)(?=[\t ]|$))?                                           # Language
     (?:
         [ \t]*(\{(?P<attrs>[^\n]*)\}) |                                                    # Optional attributes or
         (?P<options>
             (?:
-                (?:[ \t]*[a-zA-Z][a-zA-Z0-9_]*(?:=(?P<quot>"|').*?(?P=quot))?)(?=[\t ]|$)  # Options
-            )+
+                (?:[ \t]*[a-zA-Z][a-zA-Z0-9_]*(?:=(?:"[^"]*"|'[^']*'))?)(?=[\t ]|$)        # Options
+            )++
         ) |
         (?P<unrecognized>
             (?:([ \t]*[^\s]+)(?=[\t ]|$))+
@@ -557,17 +557,26 @@ class SuperFencesBlockPreprocessor(Preprocessor):
         return number
 
     def parse_hl_lines(self, hl_lines):
-        """Parse the lines to highlight."""
+        """
+        Parse the lines to highlight.
 
-        lines = []
+        Ranges are merged so that overlapping ranges cannot produce more entries than there are lines.
+        """
+
+        ranges = []
         if hl_lines:
             for entry in hl_lines.split():
                 line_range = [self.normalize_hl_line(e) for e in entry.split('-')]
                 if len(line_range) > 1:
-                    if line_range[0] <= line_range[1]:
-                        lines.extend(list(range(line_range[0], line_range[1] + 1)))
+                    ranges.append((line_range[0], line_range[1]))
                 elif 1 <= line_range[0] <= self.line_count:
-                    lines.extend(line_range)
+                    ranges.append((line_range[0], line_range[0]))
+
+        lines = []
+        last = -1
+        for first, end in sorted(ranges):
+            lines.extend(range(max(first, last + 1), end + 1))
+            last = max(last, end)
         return lines
 
     def parse_line_start(self, linestart):
@@ -830,10 +839,15 @@ class SuperFencesBlockPreprocessor(Preprocessor):
         # Now that we are done iterating the lines,
         # let's replace the original content with the
         # fenced blocks.
-        while len(self.stack):
-            fenced, start, end = self.stack.pop()
-            lines = lines[:start] + [fenced] + lines[end:]
-        return lines
+        new_lines = []
+        last = 0
+        for fenced, start, end in self.stack:
+            new_lines.extend(lines[last:start])
+            new_lines.append(fenced)
+            last = end
+        new_lines.extend(lines[last:])
+        self.stack = []
+        return new_lines
 
     def highlight(self, src="", language="", options=None, md=None, **kwargs):
         """
@@ -1021,10 +1035,10 @@ class SuperFencesRawBlockPreprocessor(SuperFencesBlockPreprocessor):
         # Now that we are done iterating the lines,
         # let's replace the original content with the
         # fenced blocks.
-        while len(self.stack):
-            fenced, start, end = self.stack.pop()
-            lines = lines[:start] + [fenced.replace(md_util.STX, SOH, 1)[:-1] + EOT] + lines[end:]
-        return lines
+        self.stack = [
+            (fenced.replace(md_util.STX, SOH, 1)[:-1] + EOT, start, end) for fenced, start, end in self.stack
+        ]
+        return super().reassemble(lines)
 
     def run(self, lines):
         """Search for fenced blocks."""
