@@ -12,8 +12,10 @@ icon: lucide/scroll-text
     superscript or subscript is disabled, just as before. An explicit `True` or `False` is now always respected.
     Previously, `False` was ignored when superscript or subscript was disabled.
 -   **NEW**: Mark: Add a `punctuation` option to allow disabling CommonMark punctuation rules.
--   **FIX**: ProgressBar: Reject non-positive `progress_increment` values when `level_class` is enabled.
 -   **NEW**: The `extra` install option now requires at least Pygments 2.20.
+-   **NEW**: Highlight: Require at least Pygments 2.20 when Pygments is enabled. If using an older version, an error
+    will be raised.
+-   **FIX**: ProgressBar: Reject non-positive `progress_increment` values when `level_class` is enabled.
 -   **FIX**: SuperFences, Highlight, Arithmatex: Preserve double quotes in HTML attribute values, including custom
     fences, without double-encoding existing character references.
 -   **FIX**: Highlight: Fix character references (e.g. `&quot;`) in `css_class` and in the IDs of line spans and line
@@ -23,6 +25,11 @@ icon: lucide/scroll-text
 -   **FIX**: FancyLists: Numbered lists should only accept ASCII digits.
 -   **FIX**: PathConverter, B64: Fix Windows `file://` URLs that use backslashes raising a `ValueError` on
     Python 3.16.
+-   **FIX**: PathConverter: Escape converted URLs so that quotes in a query or fragment cannot break out of the
+    attribute and literal character references (e.g. `&amp;copy;`) are preserved.
+-   **FIX**: PathConverter: Keep an empty query or fragment (e.g. `page.html#`) when converting URLs.
+-   **FIX**: PathConverter, B64: Fix an unescaped `&` in a raw HTML URL being read as a character reference when it is
+    followed by a name that only starts like one (e.g. `?a=1&region=us` became `?a=1®ion=us`).
 -   **FIX**: MagicLink: The `mention` label is now used in the title of shortened user links.
 -   **FIX**: BetterEm, Caret, Tilde, Mark: Pair delimiters in the same order as the CommonMark reference
     implementation. This fixes a number of cases that did not follow CommonMark, including the "rule of 3" when

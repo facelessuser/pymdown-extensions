@@ -36,6 +36,7 @@ import functools
 import re
 from .quotes import QuotesExtension
 from .util import escape_attribute_quotes
+from .highlight import PygmentsVersionError
 
 SOH = '\u0001'  # start
 EOT = '\u0004'  # end
@@ -469,7 +470,7 @@ class SuperFencesBlockPreprocessor(Preprocessor):
             # End of fence
             try:
                 self.process_nested_block(ws, content, start, end)
-            except SuperFencesException:
+            except (SuperFencesException, PygmentsVersionError):
                 raise
             except Exception:
                 self.clear()
@@ -508,7 +509,7 @@ class SuperFencesBlockPreprocessor(Preprocessor):
             # End of fence
             try:
                 self.process_nested_block(ws, content, start, end)
-            except SuperFencesException:
+            except (SuperFencesException, PygmentsVersionError):
                 raise
             except Exception:
                 self.clear()
