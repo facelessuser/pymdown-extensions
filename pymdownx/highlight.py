@@ -21,11 +21,13 @@ All changes Copyright 2008-2014 The Python Markdown Project
 
 License: [BSD](http://www.opensource.org/licenses/bsd-license.php)
 """
+import html
 import re
 from markdown import Extension
 from markdown.treeprocessors import Treeprocessor
 import xml.etree.ElementTree as etree
 import copy
+from .util import escape_attribute_quotes
 from collections import OrderedDict
 try:
     from pygments import highlight
@@ -39,6 +41,7 @@ except ImportError:  # pragma: no cover
     pygments = False
     p_ver = (0, 0)
 
+RE_CHAR_REF = re.compile(r'&(?:#[0-9]+|#x[0-9a-f]+|[0-9a-z]+);', re.I)
 RE_PYG_CODE = re.compile(r'^<(div)(\s*class="(.*?)")?\s*>')
 CODE_WRAP = '<pre{}><code{}{}{}>{}</code></pre>'
 CODE_WRAP_ON_PRE = '<pre{}{}{}><code>{}</code></pre>'
@@ -323,6 +326,18 @@ class Highlight:
         txt = txt.replace('>', '&gt;')
         return txt
 
+    def pygments_attr(self, value):
+        """
+        Prepare an attribute value for Pygments.
+
+        Pygments 2.20+ escapes attribute values, including the `&` of existing character references,
+        so resolve the references first to avoid escaping them twice. Older versions do not escape.
+        """
+
+        if p_ver < (2, 20):  # pragma: no cover
+            return value
+        return RE_CHAR_REF.sub(lambda m: html.unescape(m.group(0)), value)
+
     def highlight(
         self, src, language, css_class='highlight', hl_lines=None,
         linestart=-1, linestep=-1, linespecial=-1, inline=False, classes=None, id_value='', attrs=None,
@@ -367,7 +382,7 @@ class Highlight:
                     stripped = css_class.strip()
                     css_class = stripped
 
-            id_str = ID_ATTR.format(id_value) if id_value else ''
+            id_str = ID_ATTR.format(escape_attribute_quotes(id_value)) if id_value else ''
 
             lineno_id = id_value if id_value else str(code_block_count)
 
@@ -377,7 +392,7 @@ class Highlight:
                 temp = []
                 for k, v in attrs.items():
                     if k.startswith('data-'):
-                        temp.append(f'{k}="{v}"')
+                        temp.append(f'{k}="{escape_attribute_quotes(v)}"')
                 attr_str = ' ' + ' '.join(temp) if temp else ''
 
             # Setup line specific settings.
@@ -414,7 +429,7 @@ class Highlight:
             # Setup formatter
             html_formatter = InlineHtmlFormatter if inline else BlockHtmlFormatter
             formatter = html_formatter(
-                cssclass=css_class,
+                cssclass=self.pygments_attr(css_class),
                 linenos=linenums,
                 linenostart=linestart,
                 linenostep=linestep,
@@ -424,9 +439,11 @@ class Highlight:
                 hl_lines=hl_lines,
                 wrapcode=True,
                 filename=title if not inline else "",
-                linespans=f"{self.line_spans}-{lineno_id}" if self.line_spans and not inline else '',
+                linespans=(
+                    self.pygments_attr(f"{self.line_spans}-{lineno_id}") if self.line_spans and not inline else ""
+                ),
                 lineanchors=(
-                    f"{self.line_anchors}-{lineno_id}" if self.line_anchors and not inline else ""
+                    self.pygments_attr(f"{self.line_anchors}-{lineno_id}") if self.line_anchors and not inline else ""
                 ),
                 anchorlinenos=self.anchor_linenums if not inline else False
             )
@@ -443,9 +460,11 @@ class Highlight:
                     start = m.start(0)
                     if class_names:
                         if m.group(2):
-                            classes = ' class="{} {}"'.format(' '.join(class_names), m.group(3).strip())
+                            classes = ' class="{} {}"'.format(
+                                escape_attribute_quotes(' '.join(class_names)), m.group(3).strip()
+                            )
                         else:
-                            classes = ' class="{}"'.format(' '.join(class_names))
+                            classes = ' class="{}"'.format(escape_attribute_quotes(' '.join(class_names)))
                     else:
                         classes = ' ' + m.group(2).lstrip() if m.group(2) else ''
 
@@ -466,11 +485,11 @@ class Highlight:
                 class_names.insert(0, css_class)
             if language:
                 class_names.insert(0, self.language_prefix + language)
-            class_str = CLASS_ATTR.format(' '.join(class_names)) if class_names else ''
-            id_str = ID_ATTR.format(id_value) if id_value else ''
-            attr_str = ' ' + ' '.join(f'{k}="{v}"' for k, v in attrs.items()) if attrs else ''
+            class_str = CLASS_ATTR.format(escape_attribute_quotes(' '.join(class_names))) if class_names else ''
+            id_str = ID_ATTR.format(escape_attribute_quotes(id_value)) if id_value else ''
+            attr_str = ' ' + ' '.join(f'{k}="{escape_attribute_quotes(v)}"' for k, v in attrs.items()) if attrs else ''
             if not self.code_attr_on_pre:
-                highlight_class = (CLASS_ATTR.format(css_class)) if css_class else ''
+                highlight_class = (CLASS_ATTR.format(escape_attribute_quotes(css_class))) if css_class else ''
                 code = CODE_WRAP.format(highlight_class, id_str, class_str, attr_str, self.escape(src))
             else:
                 code = CODE_WRAP_ON_PRE.format(id_str, class_str, attr_str, self.escape(src))

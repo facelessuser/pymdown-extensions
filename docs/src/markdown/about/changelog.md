@@ -13,6 +13,11 @@ icon: lucide/scroll-text
     Previously, `False` was ignored when superscript or subscript was disabled.
 -   **NEW**: Mark: Add a `punctuation` option to allow disabling CommonMark punctuation rules.
 -   **FIX**: ProgressBar: Reject non-positive `progress_increment` values when `level_class` is enabled.
+-   **NEW**: The `extra` install option now requires at least Pygments 2.20.
+-   **FIX**: SuperFences, Highlight, Arithmatex: Preserve double quotes in HTML attribute values, including custom
+    fences, without double-encoding existing character references.
+-   **FIX**: Highlight: Fix character references (e.g. `&quot;`) in `css_class` and in the IDs of line spans and line
+    anchors being escaped twice with Pygments 2.20+.
 -   **FIX**: Blocks: Fix a block that follows another block with no blank line between them, in a list nested in a
     block, being moved out of the list.
 -   **FIX**: FancyLists: Numbered lists should only accept ASCII digits.
