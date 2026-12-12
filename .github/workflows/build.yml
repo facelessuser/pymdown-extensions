@@ -29,6 +29,8 @@ jobs:
             hatch-env: py314
           - python-version: '3.15'
             hatch-env: py315
+          # - python-version: '3.16'
+          #   hatch-env: py316
         # exclude:
         #   - platform: windows-latest
         #     python-version: 3.14
@@ -104,7 +106,7 @@ jobs:
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip build hatch
-        npm install --legacy-peer-deps
+        npm install
     - name: Install Aspell
       run: |
         sudo apt-get install aspell aspell-en

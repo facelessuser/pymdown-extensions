@@ -88,3 +88,37 @@ class TestMarkNoSmart(util.MdCase):
             ''',
             True
         )
+
+
+class TestPunctuationRules(util.MdCase):
+    """Test punctuation rules, which are enabled by default."""
+
+    extension = [
+        'pymdownx.mark'
+    ]
+    extension_configs = {}
+
+    def test_punct(self):
+        """Test punctuation rules."""
+
+        self.check_markdown(
+            'a==-3==',
+            '<p>a==-3==</p>'
+        )
+
+
+class TestNoPunctuationRules(util.MdCase):
+    """Test no punctuation rules."""
+
+    extension = [
+        'pymdownx.mark'
+    ]
+    extension_configs = {'pymdownx.mark': {'punctuation': False}}
+
+    def test_no_punct(self):
+        """Test no punctuation rules."""
+
+        self.check_markdown(
+            'a==-3==',
+            '<p>a<mark>-3</mark></p>'
+        )
