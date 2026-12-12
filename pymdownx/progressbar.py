@@ -240,6 +240,9 @@ class ProgressBarExtension(Extension):
     def extendMarkdown(self, md):
         """Add the progress bar pattern handler."""
 
+        if self.getConfig('level_class') and self.getConfig('progress_increment') <= 0:
+            raise ValueError("progress_increment must be positive when level_class is enabled")
+
         util.escape_chars(md, ['='])
         progress = ProgressBarPattern(RE_PROGRESS, md)
         progress.config = self.getConfigs()

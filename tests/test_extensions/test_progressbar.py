@@ -1,4 +1,7 @@
 """Test cases for ProgressBar."""
+from markdown import Markdown
+import pytest
+
 from .. import util
 
 
@@ -16,3 +19,13 @@ class TestProgressBar(util.MdCase):
             '[=100,0%]',
             '<p>[=100,0%]</p>'
         )
+
+    def test_nonpositive_increment_with_level_classes(self):
+        """Reject invalid increments before parsing Markdown."""
+
+        for increment in (0, -5):
+            with pytest.raises(ValueError, match="progress_increment must be positive"):
+                Markdown(
+                    extensions=self.extension,
+                    extension_configs={'pymdownx.progressbar': {'progress_increment': increment}}
+                )
