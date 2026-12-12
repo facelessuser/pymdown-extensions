@@ -531,7 +531,7 @@ extenconfigs = {
             'caption',
             {
                 'name': 'figure-caption',
-                'prefix': 'Figure {}.'
+                'prefix': 'Figure {}.',
                 'classes': 'one-class two-class'
             },
             {
@@ -553,7 +553,7 @@ extenconfigs = {
             'caption',
             {
                 'name': 'figure-caption',
-                'prefix': 'Figure <span class="prefix-fig-num">{}</span>.'
+                'prefix': 'Figure <span class="prefix-fig-num">{}</span>.',
                 'classes': 'one-class two-class'
             },
             {
