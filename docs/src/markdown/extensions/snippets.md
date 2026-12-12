@@ -286,6 +286,10 @@ snippets are not allowed to reference local snippet files.
 `max_retries` and `backoff_factor` were introduced in 10.16.
 ///
 
+/// new | New 14.0
+`url_max_time` was added in 14.0.
+///
+
 /// new | New 13.1
 `Retry-After` support was added in 13.1.
 ///
@@ -434,6 +438,19 @@ as:
 ;--8<-- "http://127.0.0.1:9999/"
 ```
 
+### Remote Content
+
+Downloaded snippets are treated just like your own content: any HTML in them can end up in your output, and they can
+include more URLs, which are downloaded as well. Only use sources you trust, and keep in mind that a trusted source can
+be compromised later.
+
+To keep a misbehaving server from exhausting memory or stalling a build, downloads are limited by `url_max_size`,
+`url_timeout`, and `url_max_time`. It is recommended to not disable these by setting them to zero. The limits apply to
+each URL, not to the build as a whole, so a snippet that includes many other URLs can still take a long time.
+
+Headers set in `url_request_headers` are sent to every URL, including URLs included by downloaded snippets. Avoid using
+them for credentials or other secrets.
+
 ### Safe Usage Guidance
 
 If you use Snippets in public-facing CI, preview builds, or documentation pipelines:
@@ -442,6 +459,7 @@ If you use Snippets in public-facing CI, preview builds, or documentation pipeli
 - Run builds in a sandbox/container with restrictive network/egress policies.
 - Avoid enabling `url_download` unless you fully understand the risk and have appropriate isolation in place.
 - Prefer static, trusted snippet sources whenever possible.
+- Set a time limit on the build itself if it downloads snippets.
 
 ## Options
 
@@ -453,7 +471,7 @@ Option                 | Type            | Default          | Description
 `auto_append`          | \[string\]      | `#!py3 []`       | A list of snippets (relative to the `base_path`) to auto append to the Markdown content.
 `url_download`         | bool            | `#!py3 False`    | Allows URLs to be specified as file snippets. URLs will be downloaded and inserted accordingly.
 `url_max_size`         | int             | `#!py3 33554432` | Sets an arbitrary max content size in bytes. If the content, or its reported length, is this size or larger, an exception will be thrown. `0` means no limit. Default is 32 MiB.
-`url_timeout`          | float           | `#!py3 10.0`     | Passes an arbitrary timeout in seconds to URL requestor. By default this is set to 10 seconds.
+`url_timeout`          | float           | `#!py3 10.0`     | Sets how long, in seconds, a server can go without responding. `0` means no timeout. By default this is set to 10 seconds.
 `url_max_time`         | float           | `#!py3 60.0`     | Sets the max total time, in seconds, that can be spent on a single URL, including retries. `0` means no limit. By default this is set to 60 seconds.
 `url_request_headers`  | {string:string} | `#!py3 {}`       | Passes arbitrary headers to URL requestor. By default this is set to empty map.
 `dedent_subsections`   | bool            | `#!py3 False`    | Remove any common leading whitespace from every line in text of a subsection that is inserted via "sections" or by "lines".
