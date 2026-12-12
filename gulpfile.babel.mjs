@@ -187,7 +187,8 @@ gulp.task("scss:build:sass", () => {
       includePaths: [
         "node_modules/modularscale-sass/stylesheets",
         "node_modules/material-design-color",
-        "node_modules/material-shadows"],
+        "node_modules/material-shadows"
+      ],
       silenceDeprecations: ['legacy-js-api'],
       style: "compressed"
     }).on("error", sass.logError))
