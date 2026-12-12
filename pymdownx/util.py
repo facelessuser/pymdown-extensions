@@ -181,7 +181,7 @@ def escape_chars(md: Markdown, echrs: Sequence[str]) -> None:
     md.ESCAPED_CHARS = escaped
 
 
-def parse_url(url: str) -> tuple[str, str, str, str, str, str, bool, bool]:
+def parse_url(url: str, unescape: bool = True) -> tuple[str, str, str, str, str, str, bool, bool]:
     """
     Parse the URL.
 
@@ -193,11 +193,13 @@ def parse_url(url: str) -> tuple[str, str, str, str, str, str, bool, bool]:
     We also assume if we see something like c:/ it is a Windows path.
     We don't bother checking if this **is** a Windows system, but
     'nix users really shouldn't be creating weird names like c: for their folder.
+
+    Character references are resolved first. Disable `unescape` if this has already been done.
     """
 
     is_url = False
     is_absolute = False
-    unescaped = unescape_attribute(url)
+    unescaped = unescape_attribute(url) if unescape else url
 
     # Python 3.16+ rejects backslashes after a colon in the network location as an invalid port,
     # so normalize them in Windows file URLs before parsing.

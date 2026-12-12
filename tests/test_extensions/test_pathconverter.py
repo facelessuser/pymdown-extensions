@@ -25,6 +25,14 @@ class TestRelative(util.MdCase):
             '<p><a href="test_extensions/page.html?a=1&amp;region=us&amp;copy=2">link</a></p>'
         )
 
+    def test_encoded_network_path(self):
+        """Links starting with `//` are not converted, even if the slashes are character references."""
+
+        for start in ('//', '&#47;/', '/&#x2f;', '&#47;&#47;'):
+            with self.subTest(start=start):
+                link = f'<a href="{start}example.com?a=1">link</a>'
+                self.check_markdown(link, f'<p>{link}</p>')
+
     def test_empty_query_fragment(self):
         """Empty queries and fragments are kept."""
 

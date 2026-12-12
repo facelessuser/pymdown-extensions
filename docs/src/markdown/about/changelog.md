@@ -28,6 +28,7 @@ icon: lucide/scroll-text
 -   **FIX**: PathConverter: Escape converted URLs so that quotes in a query or fragment cannot break out of the
     attribute and literal character references (e.g. `&amp;copy;`) are preserved.
 -   **FIX**: PathConverter: Keep an empty query or fragment (e.g. `page.html#`) when converting URLs.
+-   **FIX**: PathConverter: Do not convert links that start with `//` when a slash is written as a character reference.
 -   **FIX**: PathConverter, B64: Fix an unescaped `&` in a raw HTML URL being read as a character reference when it is
     followed by a name that only starts like one (e.g. `?a=1&region=us` became `?a=1®ion=us`).
 -   **FIX**: MagicLink: The `mention` label is now used in the title of shortened user links.

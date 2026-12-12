@@ -86,6 +86,7 @@ show_error_codes = true
 
 [[tool.mypy.overrides]]
 module = [
+    "pymdownx.highlight",
     "pymdownx.superfences"
 ]
 ignore_errors = true

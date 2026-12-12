@@ -78,10 +78,10 @@ RE_TAG_LINK_ATTR = re.compile(
 
 
 def build_url(original, scheme, netloc, path, params, query, fragment):
-    """Build the converted URL, escaped for use in an attribute, from its parts and the original attribute value."""
+    """Build the converted URL, escaped for use in an attribute, from its parts and the original, unescaped URL."""
 
     # An empty query or fragment is dropped when parsing, so check the original to see if there was one.
-    start, has_fragment, _ = util.unescape_attribute(original).partition('#')
+    start, has_fragment, _ = original.partition('#')
     url = urlunparse((scheme, netloc, path, params, query, ''))
     if not query and start.endswith('?'):
         url += '?'
@@ -95,8 +95,8 @@ def repl_relative(m, base_path, relative_path):
 
     link = m.group(0)
     try:
-        original = m.group('path')[1:-1]
-        scheme, netloc, path, params, query, fragment, is_url, is_absolute = util.parse_url(original)
+        original = util.unescape_attribute(m.group('path')[1:-1])
+        scheme, netloc, path, params, query, fragment, is_url, is_absolute = util.parse_url(original, unescape=False)
 
         if not is_url:
             # Get the absolute path of the file or return
@@ -126,8 +126,8 @@ def repl_absolute(m, base_path, file_scheme):
 
     link = m.group(0)
     try:
-        original = m.group('path')[1:-1]
-        scheme, netloc, path, params, query, fragment, is_url, is_absolute = util.parse_url(original)
+        original = util.unescape_attribute(m.group('path')[1:-1])
+        scheme, netloc, path, params, query, fragment, is_url, is_absolute = util.parse_url(original, unescape=False)
 
         if (not is_absolute and not is_url):
             path = util.url2path(path)
