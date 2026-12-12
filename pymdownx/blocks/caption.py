@@ -136,6 +136,10 @@ class CaptionTreeprocessor(Treeprocessor):
                         else:
                             stack += 1
 
+                        # The depth can only get larger from here, so stop early if already too deep
+                        if self.auto_level and stack >= self.auto_level:
+                            break
+
                     current = parent
 
                 # Ensure position in stack is not deeper than the specified level
