@@ -1,6 +1,8 @@
 """Test cases for ProgressBar."""
+import re
 from markdown import Markdown
 import pytest
+from pymdownx.progressbar import RE_PROGRESS
 
 from .. import util
 
@@ -29,3 +31,64 @@ class TestProgressBar(util.MdCase):
                     extensions=self.extension,
                     extension_configs={'pymdownx.progressbar': {'progress_increment': increment}}
                 )
+
+    def check_label(self, text, label):
+        """Check that the text is a single progress bar with the given label."""
+
+        self.check_markdown(
+            text,
+            '<p>\n<div class="progress progress-40plus">\n'
+            '<div class="progress-bar" style="width:50.00%">\n'
+            f'<p class="progress-label">{label}</p>\n'
+            '</div>\n</div>\n</p>'
+        )
+
+    def test_title_content(self):
+        """Test titles that contain quotes and brackets."""
+
+        for title in ('a "b" c', "it's", 'a [b] = c'):
+            with self.subTest(title=title):
+                self.check_label(f'[=50% "{title}"]', title)
+
+    def test_escaped_progress_bar_in_title(self):
+        """Test that a title can contain the start of a progress bar if it is escaped."""
+
+        self.check_label(r'[=50% "a \[=b"]', 'a [=b')
+
+    def test_unclosed_title(self):
+        """Test that an unclosed title does not consume the next progress bar."""
+
+        self.check_markdown(
+            '[=10% "a [=50% "b"]',
+            '<p>[=10% "a <div class="progress progress-40plus">\n'
+            '<div class="progress-bar" style="width:50.00%">\n'
+            '<p class="progress-label">b</p>\n'
+            '</div>\n</div>\n</p>'
+        )
+
+    def test_many_unclosed(self):
+        """Test many unclosed titles and attribute lists, which took quadratic time."""
+
+        pattern = re.compile(RE_PROGRESS, re.DOTALL)
+        self.assertIsNone(pattern.search('[=50% "a ' * 50000))
+        self.assertEqual(sum(1 for _ in pattern.finditer('[=50%]{ ' * 50000)), 50000)
+
+
+class TestProgressBarAttrList(util.MdCase):
+    """Tests for ProgressBar with attribute lists."""
+
+    extension = [
+        'attr_list',
+        'pymdownx.progressbar'
+    ]
+
+    def test_attr_list(self):
+        """Test an attribute list."""
+
+        self.check_markdown(
+            '[=50% "a"]{: .b title="[c]" }',
+            '<p>\n<div class="progress progress-40plus b" title="[c]">\n'
+            '<div class="progress-bar" style="width:50.00%">\n'
+            '<p class="progress-label">a</p>\n'
+            '</div>\n</div>\n</p>'
+        )

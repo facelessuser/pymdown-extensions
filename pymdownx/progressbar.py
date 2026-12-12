@@ -112,15 +112,17 @@ import xml.etree.ElementTree as etree
 from markdown.extensions.attr_list import AttrListTreeprocessor
 from . import util
 
+# A title or attribute list cannot contain the start of another progress bar (`[=`). This keeps an unclosed one from
+# being scanned to the end of the text for every progress bar.
 RE_PROGRESS = r'''(?x)
 \[={1,}\s*                                                          # Opening
 (?:
   (?P<percent>100(?:\.0+)?|[1-9]?[0-9](?:\.\d+)?)% |                # Percent
   (?:(?P<frac_num>\d+(?:\.\d+)?)\s*/\s*(?P<frac_den>\d+(?:\.\d+)?)) # Fraction
 )
-(?P<title>\s+(?P<quote>['"]).*?(?P=quote))?\s*                      # Title
+(?P<title>\s+(?P<quote>['"])(?:(?!\[=).)*?(?P=quote))?\s*           # Title
 \]                                                                  # Closing
-(?P<attr_list>\{\:?([^\}]*)\})?                                     # Optional attr list
+(?P<attr_list>\{\:?((?:(?!\[=)[^\}])*)\})?                          # Optional attr list
 '''
 
 CLASS_LEVEL = "progress-%dplus"
