@@ -21,6 +21,7 @@ All changes Copyright 2008-2014 The Python Markdown Project
 
 License: [BSD](http://www.opensource.org/licenses/bsd-license.php)
 """
+import html
 import re
 from markdown import Extension
 from markdown.treeprocessors import Treeprocessor
@@ -40,6 +41,7 @@ except ImportError:  # pragma: no cover
     pygments = False
     p_ver = (0, 0)
 
+RE_CHAR_REF = re.compile(r'&(?:#[0-9]+|#x[0-9a-f]+|[0-9a-z]+);', re.I)
 RE_PYG_CODE = re.compile(r'^<(div)(\s*class="(.*?)")?\s*>')
 CODE_WRAP = '<pre{}><code{}{}{}>{}</code></pre>'
 CODE_WRAP_ON_PRE = '<pre{}{}{}><code>{}</code></pre>'
@@ -324,6 +326,18 @@ class Highlight:
         txt = txt.replace('>', '&gt;')
         return txt
 
+    def pygments_attr(self, value):
+        """
+        Prepare an attribute value for Pygments.
+
+        Pygments 2.20+ escapes attribute values, including the `&` of existing character references,
+        so resolve the references first to avoid escaping them twice. Older versions do not escape.
+        """
+
+        if p_ver < (2, 20):  # pragma: no cover
+            return value
+        return RE_CHAR_REF.sub(lambda m: html.unescape(m.group(0)), value)
+
     def highlight(
         self, src, language, css_class='highlight', hl_lines=None,
         linestart=-1, linestep=-1, linespecial=-1, inline=False, classes=None, id_value='', attrs=None,
@@ -415,7 +429,7 @@ class Highlight:
             # Setup formatter
             html_formatter = InlineHtmlFormatter if inline else BlockHtmlFormatter
             formatter = html_formatter(
-                cssclass=css_class,
+                cssclass=self.pygments_attr(css_class),
                 linenos=linenums,
                 linenostart=linestart,
                 linenostep=linestep,
@@ -425,9 +439,11 @@ class Highlight:
                 hl_lines=hl_lines,
                 wrapcode=True,
                 filename=title if not inline else "",
-                linespans=f"{self.line_spans}-{lineno_id}" if self.line_spans and not inline else '',
+                linespans=(
+                    self.pygments_attr(f"{self.line_spans}-{lineno_id}") if self.line_spans and not inline else ""
+                ),
                 lineanchors=(
-                    f"{self.line_anchors}-{lineno_id}" if self.line_anchors and not inline else ""
+                    self.pygments_attr(f"{self.line_anchors}-{lineno_id}") if self.line_anchors and not inline else ""
                 ),
                 anchorlinenos=self.anchor_linenums if not inline else False
             )

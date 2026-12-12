@@ -39,7 +39,7 @@ allow-direct-references = true
 
 [project.optional-dependencies]
 extra = [
-    "Pygments>=2.19.1"
+    "Pygments>=2.20.0"
 ]
 
 [tool.hatch.build.targets.sdist]

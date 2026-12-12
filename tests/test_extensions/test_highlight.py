@@ -902,3 +902,34 @@ class TestHighlightedAnchorQuotedAttributes(util.MdCase):
             ''',  # noqa: E501
             True
         )
+
+
+class TestHighlightedAnchorCharacterReferences(util.MdCase):
+    """Character references are not escaped twice by Pygments."""
+
+    extension = ['attr_list', 'pymdownx.superfences', 'pymdownx.highlight']
+    extension_configs = {
+        'pymdownx.highlight': {
+            'css_class': 'sample&quot;custom',
+            'line_spans': 'row',
+            'line_anchors': 'line',
+            'linenums': True,
+            'anchor_linenums': True,
+        }
+    }
+
+    def test_character_references(self):
+        """Preserve character references in the class and all generated IDs."""
+
+        self.check_markdown(
+            r'''
+            ```text {.extra id='figure&quot;part&amp;more' data-json='{"x":1}' data-note='A &quot;B&quot; &amp; C'}
+            x
+            ```
+            ''',
+            r'''
+            <div id="figure&quot;part&amp;more" class="extra sample&quot;custom" data-json="{&quot;x&quot;:1}" data-note="A &quot;B&quot; &amp; C"><table class="sample&quot;customtable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#line-figure&quot;part&amp;more-1">1</a></span></pre></div></td><td class="code"><div><pre><span></span><code><span id="row-figure&quot;part&amp;more-1"><a id="line-figure&quot;part&amp;more-1" name="line-figure&quot;part&amp;more-1"></a>x
+            </span></code></pre></div></td></tr></table></div>
+            ''',  # noqa: E501
+            True
+        )
