@@ -10,6 +10,8 @@ from types import SimpleNamespace
 from pymdownx.snippets import SnippetMissingError, SnippetExtension, SnippetPreprocessor
 import unittest
 from unittest.mock import patch, MagicMock
+import http.client
+import io
 import urllib.error
 from http.client import HTTPMessage
 
@@ -1266,6 +1268,86 @@ class TestURLSnippets(util.MdCase):
             ''',
             True
         )
+
+
+class FakeSocket:
+    """Provide the raw data of a response without a network connection."""
+
+    def __init__(self, data):
+        """Initialize."""
+
+        self.data = data
+
+    def makefile(self, *args, **kwargs):
+        """Return the data as a file."""
+
+        return io.BytesIO(self.data)
+
+
+class TestURLSnippetsMaxSize(util.MdCase):
+    """Test the max size with real response objects, as how much is read depends on how the response is sent."""
+
+    extension = [
+        'pymdownx.snippets',
+    ]
+
+    extension_configs = {
+        'pymdownx.snippets': {
+            'url_download': True,
+            'url_max_size': 1000
+        }
+    }
+
+    def check_response(self, headers, body, expected=None):
+        """Check the result of including a URL that gives the specified response."""
+
+        header = ''.join(f'{name}: {value}\r\n' for name, value in headers.items())
+        data = f'HTTP/1.1 200 OK\r\n{header}\r\n'.encode('ascii') + body
+        response = http.client.HTTPResponse(FakeSocket(data), method='GET')
+        response.begin()
+
+        with patch('urllib.request.urlopen', return_value=response):
+            result = self.md.reset().convert('--8<-- "https://test.com/myfile.md"')
+
+        self.assertEqual(result, expected)
+
+    @staticmethod
+    def chunk(body):
+        """Encode the body as a chunked response."""
+
+        return b'%x\r\n%s\r\n0\r\n\r\n' % (len(body), body)
+
+    def test_under_max(self):
+        """Test content just under the limit."""
+
+        body = b'a' * 999
+        expected = f'<p>{"a" * 999}</p>'
+        self.check_response({'Content-Length': '999'}, body, expected)
+        self.check_response({}, body, expected)
+        self.check_response({'Transfer-Encoding': 'chunked'}, self.chunk(body), expected)
+
+    def test_over_max(self):
+        """Test that the limit applies no matter what the server reports."""
+
+        body = b'a' * 5000
+        chunked = {'Transfer-Encoding': 'chunked'}
+        for headers, content in (
+            ({'Content-Length': '1000'}, body),
+            ({}, body),
+            ({'Content-Length': '-1'}, body),
+            ({'Content-Length': 'bad'}, body),
+            (chunked, self.chunk(body)),
+            ({'Content-Length': '10', **chunked}, self.chunk(body))
+        ):
+            with self.subTest(headers=headers):
+                with self.assertRaisesRegex(ValueError, 'refusing to read payloads'):
+                    self.check_response(headers, content)
+
+    def test_incomplete(self):
+        """Test that content that was cut short is not used."""
+
+        with self.assertRaises(http.client.IncompleteRead):
+            self.check_response({'Content-Length': '100'}, b'content')
 
 
 class TestURLDedentSnippets(util.MdCase):

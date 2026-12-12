@@ -28,6 +28,7 @@ from markdown.util import nearing_recursion_limit
 from email.utils import parsedate_to_datetime
 import datetime
 import functools
+import http.client
 import urllib
 import re
 import os
@@ -346,25 +347,32 @@ class SnippetPreprocessor(Preprocessor):
 
                     # We provide some basic protection against absurdly large files.
                     # 32MB is chosen as an arbitrary upper limit. This can be raised if desired.
-                    content = None
-                    if "content-length" not in response.headers:
-                        # we have to read to know if we went over the max, but never more than `url_max_size`
-                        # where `url_max_size` == 0 means unlimited
-                        content = response.read(self.url_max_size) if self.url_max_size != 0 else response.read()
-                        content_length = len(content)
+                    # `url_max_size` == 0 means unlimited.
+                    if self.url_max_size == 0:
+                        content = response.read()
                     else:
-                        content_length = int(response.headers["content-length"])
+                        # The reported length is only used to refuse early. It may be missing or wrong,
+                        # so never read more than `url_max_size`, no matter what was reported.
+                        try:
+                            size = int(response.headers.get("content-length", 0))
+                        except ValueError:
+                            size = 0
 
-                    if self.url_max_size != 0 and content_length >= self.url_max_size:
-                        raise ValueError(f"refusing to read payloads larger than or equal to {self.url_max_size}")
+                        if size < self.url_max_size:
+                            content = response.read(self.url_max_size)
+                            size = len(content)
+
+                        if size >= self.url_max_size:
+                            raise ValueError(f"refusing to read payloads larger than or equal to {self.url_max_size}")
+
+                        # Unlike a read with no limit, a limited read does not fail if the connection is closed early
+                        remaining = getattr(response, 'length', None)
+                        if isinstance(remaining, int) and remaining > 0:
+                            raise http.client.IncompleteRead(content, remaining)
 
                     # Nothing to return
-                    if content_length == 0:
+                    if not content:
                         return ['']
-
-                    if content is None:
-                        # content-length was in the header, so we did not read yet
-                        content = response.read()
 
                     # Process lines
                     last = content.endswith((b'\r', b'\n'))
