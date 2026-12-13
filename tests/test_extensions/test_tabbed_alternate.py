@@ -765,3 +765,42 @@ class TestTabSlugsCombineHeader(util.MdCase):
             ''',  # noqa: E501
             True
         )
+
+
+class TestTabGroupDetection(util.MdCase):
+    """Test detection of existing tab groups."""
+
+    extension = ['pymdownx.tabbed', 'md_in_html']
+    extension_configs = {
+        'pymdownx.tabbed': {'alternate_style': True}
+    }
+
+    def test_html_with_tab_classes(self):
+        """Test that an HTML element using the tab classes is not treated as a tab group."""
+
+        self.check_markdown(
+            R'''
+            <div class="tabbed-set tabbed-alternate" markdown="block">
+            text
+            </div>
+
+            === "Tab 1"
+                content
+
+                more content
+            ''',
+            R'''
+            <div class="tabbed-set tabbed-alternate">
+            <p>text</p>
+            </div>
+            <div class="tabbed-set tabbed-alternate" data-tabs="1:1"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Tab 1</label></div>
+            <div class="tabbed-content">
+            <div class="tabbed-block">
+            <p>content</p>
+            <p>more content</p>
+            </div>
+            </div>
+            </div>
+            ''',  # noqa: E501
+            True
+        )

@@ -51,6 +51,15 @@ class TabbedProcessor(BlockProcessor):
         self.alternate_style = config['alternate_style']
         self.slugify = callable(config['slugify'])
 
+    def is_tab_group(self, el):
+        """Check if the element is a tab group, allowing for additional classes."""
+
+        if el is None or el.tag.lower() != 'div' or 'data-tabs' not in el.attrib:
+            return False
+
+        classes = el.attrib.get('class', '').split()
+        return 'tabbed-set' in classes and (not self.alternate_style or 'tabbed-alternate' in classes)
+
     def detab_by_length(self, text, length):
         """Remove a tab from the front of each line of the given text."""
 
@@ -76,7 +85,6 @@ class TabbedProcessor(BlockProcessor):
 
         old_block = block
         non_tabs = ''
-        tabbed_set = 'tabbed-set' if not self.alternate_style else 'tabbed-set tabbed-alternate'
 
         # We already acquired the block via test
         if self.current_sibling is not None:
@@ -88,7 +96,7 @@ class TabbedProcessor(BlockProcessor):
 
         sibling = self.lastChild(parent)
 
-        if sibling is None or sibling.tag.lower() != 'div' or sibling.attrib.get('class', '') != tabbed_set:
+        if not self.is_tab_group(sibling):
             sibling = None
         else:
             # If the last child is a list and the content is indented sufficient
@@ -179,11 +187,7 @@ class TabbedProcessor(BlockProcessor):
             labels = None
             content = None
 
-            if (
-                sibling is not None and sibling.tag.lower() == 'div' and
-                sibling.attrib.get('class', '') == tabbed_set and
-                '!' not in special
-            ):
+            if self.is_tab_group(sibling) and '!' not in special:
                 first = False
                 tab_group = sibling
                 if self.alternate_style:
@@ -285,7 +289,7 @@ class TabbedProcessor(BlockProcessor):
                 p = etree.SubElement(sibling, 'p')
                 p.text = text
                 div = sibling
-            elif sibling.tag == 'div' and sibling.attrib.get('class', '') == tabbed_set:
+            elif self.is_tab_group(sibling):
                 # Get `tabbed-content` under `tabbed-set`
                 if self.alternate_style:
                     div = self.lastChild(self.lastChild(sibling))
