@@ -66,6 +66,17 @@ icon: lucide/scroll-text
 -   **FIX**: Blocks: Do not add duplicate classes when applying `attrs`.
 -   **FIX**: Tabbed (legacy): Fix an exception when a tab follows an HTML element that uses the same classes as a tab
     group.
+-   **FIX**: SuperFences: Fix exponential processing time in fence headers with many quoted options followed by invalid
+    content.
+-   **FIX**: SuperFences: Fix excessive time and memory use with many overlapping `hl_lines` ranges.
+-   **FIX**: SuperFences: Fix quadratic processing time with many fences in one document and with long fences followed by
+    an invalid header.
+-   **FIX**: SuperFences: A quoted option now ends at its closing quote. Headers with invalid content between options
+    (e.g. `title="a", linenums="1"`) were sometimes accepted and are now always treated as invalid.
+-   **FIX**: SuperFences: Limit the starting line number in `linenums` to 999999999 as very large numbers, which are
+    repeated on every line, could greatly inflate the output.
+-   **FIX**: Highlight: When using `line_spans` or `line_anchors`, code blocks with an ID longer than 256 characters now
+    use the code block number in the IDs of lines instead of repeating the long ID on every line.
 
 ## 13.1.2
 
