@@ -12,8 +12,8 @@ icon: lucide/scroll-text
     superscript or subscript is disabled, just as before. An explicit `True` or `False` is now always respected.
     Previously, `False` was ignored when superscript or subscript was disabled.
 -   **NEW**: Mark: Add a `punctuation` option to allow disabling CommonMark punctuation rules.
--   **NEW**: Snippets: Add the `url_max_time` option to limit the total time spent on a single URL, including retries. The
-    default is 60 seconds.
+-   **NEW**: Snippets: Add the `url_max_time` option to limit the total time spent on a single URL, including retries.
+    The default is 60 seconds.
 -   **NEW**: Require at least Python Markdown 3.11.0 for performance improvements.
 -   **NEW**: The `extra` install option now requires at least Pygments 2.20.
 -   **NEW**: Highlight: Require at least Pygments 2.20 when Pygments is enabled. If using an older version, an error
@@ -72,16 +72,16 @@ icon: lucide/scroll-text
 -   **FIX**: SuperFences: Fix exponential processing time in fence headers with many quoted options followed by invalid
     content.
 -   **FIX**: SuperFences: Fix excessive time and memory use with many overlapping `hl_lines` ranges.
--   **FIX**: SuperFences: Fix quadratic processing time with many fences in one document and with long fences followed by
-    an invalid header.
+-   **FIX**: SuperFences: Fix quadratic processing time with many fences in one document and with long fences followed
+    by an invalid header.
 -   **FIX**: SuperFences: A quoted option now ends at its closing quote. Headers with invalid content between options
     (e.g. `title="a", linenums="1"`) were sometimes accepted and are now always treated as invalid.
 -   **FIX**: SuperFences: Limit the starting line number in `linenums` to 999999999 as very large numbers, which are
     repeated on every line, could greatly inflate the output.
 -   **FIX**: Highlight: When using `line_spans` or `line_anchors`, code blocks with an ID longer than 256 characters now
     use the code block number in the IDs of lines instead of repeating the long ID on every line.
--   **FIX**: Snippets: Always enforce `url_max_size` on the content that is actually downloaded, even if the server reports
-    a wrong `Content-Length`.
+-   **FIX**: Snippets: Always enforce `url_max_size` on the content that is actually downloaded, even if the server
+    reports a wrong `Content-Length`.
 -   **FIX**: Arithmatex: Fix quadratic (or worse) processing time for a large number of unclosed inline math openers
     by finding the closer with a linear time scan instead of the regular expression. Output is unchanged.
 
