@@ -14,6 +14,7 @@ icon: lucide/scroll-text
 -   **NEW**: Mark: Add a `punctuation` option to allow disabling CommonMark punctuation rules.
 -   **NEW**: Snippets: Add the `url_max_time` option to limit the total time spent on a single URL, including retries. The
     default is 60 seconds.
+-   **NEW**: Require at least Python Markdown 3.11.0 for performance improvements.
 -   **NEW**: The `extra` install option now requires at least Pygments 2.20.
 -   **NEW**: Highlight: Require at least Pygments 2.20 when Pygments is enabled. If using an older version, an error
     will be raised.
@@ -81,6 +82,8 @@ icon: lucide/scroll-text
     use the code block number in the IDs of lines instead of repeating the long ID on every line.
 -   **FIX**: Snippets: Always enforce `url_max_size` on the content that is actually downloaded, even if the server reports
     a wrong `Content-Length`.
+-   **FIX**: Arithmatex: Fix quadratic (or worse) processing time for a large number of unclosed inline math openers
+    by finding the closer with a linear time scan instead of the regular expression. Output is unchanged.
 
 ## 13.1.2
 

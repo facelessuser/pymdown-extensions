@@ -252,3 +252,135 @@ class TestFencedArithmatexQuotedAttributes(util.MdCase):
             ''',  # noqa: E501
             True
         )
+
+
+class TestArithmatexUnclosed(util.MdCase):
+    r"""
+    Test large inputs with unclosed inline openers.
+
+    Previously, a run of unclosed `\(` would take quadratic (or worse) time. We only check the results, not the time.
+    """
+
+    extension = [
+        'pymdownx.arithmatex',
+        'pymdownx.inlinehilite'
+    ]
+    extension_configs = {
+        'pymdownx.arithmatex': {
+            'generic': True
+        }
+    }
+
+    count = 10000
+
+    def test_unclosed_round(self):
+        """Test many unclosed round openers."""
+
+        self.check_markdown(
+            '\\(' * self.count,
+            '<p>' + '(' * self.count + '</p>'
+        )
+
+    def test_unclosed_round_then_dollar(self):
+        """Test that unclosed round openers do not prevent later dollar math from being found."""
+
+        self.check_markdown(
+            '\\(' * self.count + ' $a$',
+            '<p>' + '(' * self.count + ' <span class="arithmatex">\\(a\\)</span></p>'
+        )
+
+    def test_round_closed_at_end(self):
+        """Test that the first of many round openers is closed by a closer at the very end."""
+
+        self.check_markdown(
+            '\\(' * self.count + 'b\\)',
+            '<p><span class="arithmatex">' + '\\(' * self.count + 'b\\)</span></p>'
+        )
+
+    def test_unclosed_round_between_code(self):
+        """Test many unclosed round openers each followed by inline code."""
+
+        self.check_markdown(
+            '\\(`a`' * self.count,
+            '<p>' + '(<code>a</code>' * self.count + '</p>'
+        )
+
+    def test_unclosed_round_between_dollar(self):
+        """Test many unclosed round openers each followed by valid dollar math."""
+
+        self.check_markdown(
+            '\\($a$' * self.count,
+            '<p>' + '(<span class="arithmatex">\\(a\\)</span>' * self.count + '</p>'
+        )
+
+    def test_unclosed_round_between_escapes(self):
+        """Test many unclosed round openers each preceded by an escaped backslash."""
+
+        self.check_markdown(
+            '\\\\\\(' * self.count,
+            '<p>' + '\\(' * self.count + '</p>'
+        )
+
+    def test_unclosed_round_other_paragraph(self):
+        """Test that an unclosed opener does not affect a similar looking opener in another paragraph."""
+
+        self.check_markdown(
+            r'''
+            \(a\\\\)
+
+            \(\\\)
+            ''',
+            r'''
+            <p>(a\\)</p>
+            <p><span class="arithmatex">\(\\\)</span></p>
+            ''',
+            True
+        )
+
+    def test_unclosed_dollar(self):
+        """Test many unclosed dollar openers."""
+
+        self.check_markdown(
+            'a ' + '$' * self.count,
+            '<p>a ' + '$' * self.count + '</p>'
+        )
+
+    def test_unclosed_smart_dollar_space(self):
+        """Test many smart dollars whose closer is preceded by a space."""
+
+        self.check_markdown(
+            '$a ' * self.count,
+            '<p>' + '$a ' * self.count + '</p>'
+        )
+
+
+class TestArithmatexUnclosedDumbDollar(util.MdCase):
+    """Test large inputs with unclosed inline openers and smart dollar disabled."""
+
+    extension = [
+        'pymdownx.arithmatex'
+    ]
+    extension_configs = {
+        'pymdownx.arithmatex': {
+            'generic': True,
+            'smart_dollar': False
+        }
+    }
+
+    count = 10000
+
+    def test_unclosed_dollar(self):
+        """Test many unclosed dollar openers."""
+
+        self.check_markdown(
+            'a ' + '$' * self.count,
+            '<p>a ' + '$' * self.count + '</p>'
+        )
+
+    def test_unclosed_round(self):
+        """Test many unclosed round openers."""
+
+        self.check_markdown(
+            '\\(' * self.count,
+            '<p>' + '(' * self.count + '</p>'
+        )
