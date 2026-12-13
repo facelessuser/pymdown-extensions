@@ -1,4 +1,5 @@
 """Test critic."""
+import markdown
 from .. import util
 from pymdownx import critic
 
@@ -349,3 +350,17 @@ class TestCriticScanner(util.MdCase):
 
         # A large number of valid marks is also fine
         self.assertEqual(len(list(critic.find_critics('{~~a~>b~~} {++a++} ' * n))), n * 2)
+
+class TestCriticInvalidMode(util.MdCase):
+    """Test invalid mode."""
+
+    def test_invalid_mode(self):
+        """An invalid mode should raise instead of silently acting as 'reject'."""
+
+        for mode in ('bogus', 'VIEW', ''):
+            with self.subTest(mode=mode), self.assertRaises(ValueError):
+                markdown.markdown(
+                    '{++added++}',
+                    extensions=['pymdownx.critic'],
+                    extension_configs={'pymdownx.critic': {'mode': mode}}
+                )
