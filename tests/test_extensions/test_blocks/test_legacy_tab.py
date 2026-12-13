@@ -87,11 +87,13 @@ class TestBlocksLegacyTab(util.MdCase):
     extension = ['pymdownx.blocks.tab', 'pymdownx.superfences', 'markdown.extensions.def_list', 'pymdownx.details']
 
     def test_tabbed_select(self):
-        """Test selecting a tab."""
+        """Test selecting a tab in a group with a custom class."""
 
         self.check_markdown(
             r'''
             /// tab | Tab 1
+                attrs: {class: examples}
+
             content
             ///
 
@@ -107,7 +109,7 @@ class TestBlocksLegacyTab(util.MdCase):
             ///
             ''',
             r'''
-            <div class="tabbed-set" data-tabs="1:3"><input id="__tabbed_1_1" name="__tabbed_1" type="radio" /><label for="__tabbed_1_1">Tab 1</label><div class="tabbed-content">
+            <div class="tabbed-set examples" data-tabs="1:3"><input id="__tabbed_1_1" name="__tabbed_1" type="radio" /><label for="__tabbed_1_1">Tab 1</label><div class="tabbed-content">
             <p>content</p>
             </div>
             <input checked="checked" id="__tabbed_1_2" name="__tabbed_1" type="radio" /><label for="__tabbed_1_2">Tab 2</label><div class="tabbed-content">
