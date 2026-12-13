@@ -368,6 +368,11 @@ class CriticExtension(Extension):
     def extendMarkdown(self, md):
         """Register the extension."""
 
+        if self.getConfig('mode') not in ('view', 'accept', 'reject'):
+            raise ValueError(
+                "Critic mode must be 'view', 'accept', or 'reject', "
+                f"not {self.getConfig('mode')!r}"
+            )
         md.registerExtension(self)
         self.critic_stash = CriticStash(CRITIC_KEY)
         post = CriticsPostprocessor(self.critic_stash)
