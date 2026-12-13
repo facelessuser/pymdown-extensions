@@ -165,7 +165,7 @@ class MyBlock(Block):
     # Name used for the block
     NAME = 'my-block'
     OPTIONS = {
-        'tag_name': ('default', type_html_indentifier)
+        'tag_name': ('default', type_html_identifier)
     }
 ```
 
@@ -358,7 +358,7 @@ indicate the option is "unset". See [`type_multi`](#type_multi) to learn how to 
 
 ```py
 class Block:
-    OPTIONS = {'name': (none, type_multi(type_none, type_string))}
+    OPTIONS = {'name': (None, type_multi(type_none, type_string))}
 ```
 
 ### `type_number`
@@ -541,7 +541,7 @@ Returns a `str` that is a valid identifier or raises `ValueError`.
 
 ```py
 class Block:
-    OPTIONS = {'keyword': ('default', type_html_indentifier)}
+    OPTIONS = {'keyword': ('default', type_html_identifier)}
 ```
 
 ### `type_html_classes`
@@ -564,7 +564,7 @@ class Block:
 ### `type_html_attribute_dict`
 
 ```py
-def type_html_classes(value: Any) -> dict[str, Any]:
+def type_html_attribute_dict(value: Any) -> dict[str, Any]:
     ...
 ```
 
