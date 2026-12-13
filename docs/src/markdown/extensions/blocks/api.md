@@ -165,7 +165,7 @@ class MyBlock(Block):
     # Name used for the block
     NAME = 'my-block'
     OPTIONS = {
-        'tag_name': ('default', type_html_indentifier)
+        'tag_name': ('default', type_html_identifier)
     }
 ```
 
@@ -358,7 +358,7 @@ indicate the option is "unset". See [`type_multi`](#type_multi) to learn how to 
 
 ```py
 class Block:
-    OPTIONS = {'name': (none, type_multi(type_none, type_string))}
+    OPTIONS = {'name': (None, type_multi(type_none, type_string))}
 ```
 
 ### `type_number`
@@ -476,10 +476,10 @@ class Block:
     OPTIONS = {'keyword': ('default', type_string)}
 ```
 
-### `type_insensitive_string`
+### `type_string_insensitive`
 
 ```py
-def type_insensitive_string(value: Any) -> str:
+def type_string_insensitive(value: Any) -> str:
     ...
 ```
 
@@ -489,13 +489,13 @@ Returns the valid, lowercase `str` or raises a `ValueError`.
 
 ```py
 class Block:
-    OPTIONS = {'keyword': ('default', type_insensitive_string)}
+    OPTIONS = {'keyword': ('default', type_string_insensitive)}
 ```
 
 ### `type_string_in`
 
 ```py
-def type_string_in(value: list[str], insensitive: bool = True) -> Callable[[Any], str]:
+def type_string_in(accepted: Iterable[str], insensitive: bool = True) -> Callable[[Any], str]:
     ...
 ```
 
@@ -507,13 +507,13 @@ Returns the valid `str` or raises a `ValueError`.
 
 ```py
 class Block:
-    OPTIONS = {'keyword': ('this', type_string_in(['this', 'that'], type_insensitive_string))}
+    OPTIONS = {'keyword': ('this', type_string_in(['this', 'that'], insensitive=True))}
 ```
 
 ### `type_string_delimiter`
 
 ```py
-def type_string_delimiter(value: str, string_type: Callable[[Any], str] = type_string) -> str:
+def type_string_delimiter(split: str, string_type: Callable[[Any], str] = type_string) -> Callable[[Any], list[str]]:
     ...
 ```
 
@@ -524,7 +524,7 @@ Returns a list of valid `str` values or raises a `ValueError`.
 
 ```py
 class Block:
-    OPTIONS = {'keyword': ('default', type_string_delimiter(',' type_insensitive_string))}
+    OPTIONS = {'keyword': ('default', type_string_delimiter(',', type_string_insensitive))}
 ```
 
 ### `type_html_identifier`
@@ -541,7 +541,7 @@ Returns a `str` that is a valid identifier or raises `ValueError`.
 
 ```py
 class Block:
-    OPTIONS = {'keyword': ('default', type_html_indentifier)}
+    OPTIONS = {'keyword': ('default', type_html_identifier)}
 ```
 
 ### `type_html_classes`
@@ -564,7 +564,7 @@ class Block:
 ### `type_html_attribute_dict`
 
 ```py
-def type_html_classes(value: Any) -> dict[str, Any]:
+def type_html_attribute_dict(value: Any) -> dict[str, Any]:
     ...
 ```
 

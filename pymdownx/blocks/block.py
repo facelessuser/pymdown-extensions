@@ -364,7 +364,8 @@ class Block(metaclass=ABCMeta):
                 if k in attrib:
                     # Don't validate what the developer as already attached
                     v = type_string_delimiter(' ')(attrib['class']) + v
-                attrib['class'] = ' '.join(v)
+                # Remove duplicates, but preserve order
+                attrib['class'] = ' '.join(dict.fromkeys(v))
             else:
                 attrib[k] = v
         return el

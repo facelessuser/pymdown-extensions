@@ -208,11 +208,13 @@ class TestBlocksTab(util.MdCase):
     }
 
     def test_tabbed_select(self):
-        """Test selecting a tab."""
+        """Test selecting a tab in a group with a custom class."""
 
         self.check_markdown(
             r'''
             /// tab | Tab 1
+                attrs: {class: examples}
+
             content
             ///
 
@@ -227,11 +229,43 @@ class TestBlocksTab(util.MdCase):
             ///
             ''',
             r'''
-            <div class="tabbed-set tabbed-alternate" data-tabs="1:3"><input id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input checked="checked" id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Tab 1</label><label for="__tabbed_1_2">Tab 2</label><label for="__tabbed_1_3">Tab 3</label></div>
+            <div class="tabbed-set tabbed-alternate examples" data-tabs="1:3"><input id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input checked="checked" id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Tab 1</label><label for="__tabbed_1_2">Tab 2</label><label for="__tabbed_1_3">Tab 3</label></div>
             <div class="tabbed-content">
             <div class="tabbed-block">
             <p>content</p>
             </div>
+            <div class="tabbed-block">
+            <p>content</p>
+            </div>
+            <div class="tabbed-block">
+            <p>content</p>
+            </div>
+            </div>
+            </div>
+            ''',  # noqa: E501
+            True
+        )
+
+    def test_tabbed_duplicate_classes(self):
+        """Test that a class repeated across tabs in a group is only added once."""
+
+        self.check_markdown(
+            r'''
+            /// tab | Tab 1
+                attrs: {class: examples}
+
+            content
+            ///
+
+            /// tab | Tab 2
+                attrs: {class: examples other}
+
+            content
+            ///
+            ''',
+            r'''
+            <div class="tabbed-set tabbed-alternate examples other" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Tab 1</label><label for="__tabbed_1_2">Tab 2</label></div>
+            <div class="tabbed-content">
             <div class="tabbed-block">
             <p>content</p>
             </div>

@@ -364,6 +364,26 @@ class TestAttributes(util.MdCase):
             True
         )
 
+    def test_duplicate_classes(self):
+        """Test that duplicate classes are removed and that order is preserved."""
+
+        self.check_markdown(
+            R'''
+            /// admonition | Title
+                attrs: {class: some admonition classes some}
+
+            content
+            ///
+            ''',
+            '''
+            <div class="admonition some classes">
+            <p class="admonition-title">Title</p>
+            <p>content</p>
+            </div>
+            ''',
+            True
+        )
+
     def test_bad_attributes(self):
         """Test no attributes."""
 

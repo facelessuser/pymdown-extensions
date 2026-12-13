@@ -62,6 +62,10 @@ icon: lucide/scroll-text
     (`\[=`).
 -   **FIX**: Blocks.Caption: Fix nested figure numbering inflating depth (and skipping `auto_level` prematurely) under
     relative depths or manual numbers, and clean up internal `__figure_num` attributes on skipped or unprefixed figures.
+-   **FIX**: Blocks.Tab: Fix consecutive tabs not being grouped when the tab group has additional classes.
+-   **FIX**: Blocks: Do not add duplicate classes when applying `attrs`.
+-   **FIX**: Tabbed (legacy): Fix an exception when a tab follows an HTML element that uses the same classes as a tab
+    group.
 
 ## 13.1.2
 
