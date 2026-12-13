@@ -4,12 +4,16 @@ import os
 import random
 import re
 import tempfile
+import threading
+import time
 import markdown
 import datetime
 from types import SimpleNamespace
 from pymdownx.snippets import SnippetMissingError, SnippetExtension, SnippetPreprocessor
 import unittest
 from unittest.mock import patch, MagicMock
+import http.client
+import io
 import urllib.error
 from http.client import HTTPMessage
 
@@ -1266,6 +1270,180 @@ class TestURLSnippets(util.MdCase):
             ''',
             True
         )
+
+
+class FakeSocket:
+    """Provide the raw data of a response without a network connection."""
+
+    def __init__(self, data):
+        """Initialize."""
+
+        self.data = data
+
+    def makefile(self, *args, **kwargs):
+        """Return the data as a file."""
+
+        return io.BytesIO(self.data)
+
+
+class TestURLSnippetsMaxSize(util.MdCase):
+    """Test the max size with real response objects, as how much is read depends on how the response is sent."""
+
+    extension = [
+        'pymdownx.snippets',
+    ]
+
+    extension_configs = {
+        'pymdownx.snippets': {
+            'url_download': True,
+            'url_max_size': 1000
+        }
+    }
+
+    def check_response(self, headers, body, expected=None):
+        """Check the result of including a URL that gives the specified response."""
+
+        header = ''.join(f'{name}: {value}\r\n' for name, value in headers.items())
+        data = f'HTTP/1.1 200 OK\r\n{header}\r\n'.encode('ascii') + body
+        response = http.client.HTTPResponse(FakeSocket(data), method='GET')
+        response.begin()
+
+        with patch('urllib.request.urlopen', return_value=response):
+            result = self.md.reset().convert('--8<-- "https://test.com/myfile.md"')
+
+        self.assertEqual(result, expected)
+
+    @staticmethod
+    def chunk(body):
+        """Encode the body as a chunked response."""
+
+        return b'%x\r\n%s\r\n0\r\n\r\n' % (len(body), body)
+
+    def test_under_max(self):
+        """Test content just under the limit."""
+
+        body = b'a' * 999
+        expected = f'<p>{"a" * 999}</p>'
+        self.check_response({'Content-Length': '999'}, body, expected)
+        self.check_response({}, body, expected)
+        self.check_response({'Transfer-Encoding': 'chunked'}, self.chunk(body), expected)
+
+    def test_over_max(self):
+        """Test that the limit applies no matter what the server reports."""
+
+        body = b'a' * 5000
+        chunked = {'Transfer-Encoding': 'chunked'}
+        for headers, content in (
+            ({'Content-Length': '1000'}, body),
+            ({}, body),
+            ({'Content-Length': '-1'}, body),
+            ({'Content-Length': 'bad'}, body),
+            (chunked, self.chunk(body)),
+            ({'Content-Length': '10', **chunked}, self.chunk(body))
+        ):
+            with self.subTest(headers=headers):
+                with self.assertRaisesRegex(ValueError, 'refusing to read payloads'):
+                    self.check_response(headers, content)
+
+    def test_incomplete(self):
+        """Test that content that was cut short is not used."""
+
+        with self.assertRaises(http.client.IncompleteRead):
+            self.check_response({'Content-Length': '100'}, b'content')
+
+
+class TestURLSnippetsMaxTime(util.MdCase):
+    """Test the max total time for a URL."""
+
+    extension = [
+        'pymdownx.snippets',
+    ]
+
+    extension_configs = {
+        'pymdownx.snippets': {
+            'url_download': True,
+            'url_max_time': 0.1,
+            'check_paths': True
+        }
+    }
+
+    def test_too_slow(self):
+        """Test that we stop waiting on a request that takes too long."""
+
+        release = threading.Event()
+        self.addCleanup(release.set)
+
+        def urlopen(*args, **kwargs):
+            """Do not respond until released."""
+
+            release.wait(30)
+            raise urllib.error.URLError('released')
+
+        start = time.monotonic()
+        with patch('urllib.request.urlopen', side_effect=urlopen):
+            with self.assertRaisesRegex(TimeoutError, 'took longer than 0.1 seconds'):
+                self.md.convert('--8<-- "https://test.com/myfile.md"')
+        self.assertLess(time.monotonic() - start, 15)
+
+
+class TestURLSnippetsMaxTimeErrors(util.MdCase):
+    """Test errors when there is a max total time for a URL."""
+
+    extension = [
+        'pymdownx.snippets',
+    ]
+
+    extension_configs = {
+        'pymdownx.snippets': {
+            'url_download': True,
+            'url_max_time': 60,
+            'backoff_factor': 100,
+            'check_paths': True
+        }
+    }
+
+    @patch('time.sleep')
+    def test_no_time_to_retry(self, mock_sleep):
+        """Test that we do not wait to retry if that would take too long."""
+
+        error = urllib.error.HTTPError('https://test.com/myfile.md', 429, 'Too Many Requests', {}, None)
+        with patch('pymdownx.snippets.SnippetPreprocessor.request', side_effect=error) as mock_request:
+            with self.assertRaisesRegex(SnippetMissingError, 'no time left to retry'):
+                self.md.convert('--8<-- "https://test.com/myfile.md"')
+
+        mock_request.assert_called_once()
+        mock_sleep.assert_not_called()
+
+    def test_error(self):
+        """Test that other errors are passed on."""
+
+        with patch('urllib.request.urlopen', side_effect=urllib.error.URLError('failed')):
+            with self.assertRaisesRegex(urllib.error.URLError, 'failed'):
+                self.md.convert('--8<-- "https://test.com/myfile.md"')
+
+
+class TestURLSnippetsNoMaxTime(util.MdCase):
+    """Test no max total time for a URL."""
+
+    extension = [
+        'pymdownx.snippets',
+    ]
+
+    extension_configs = {
+        'pymdownx.snippets': {
+            'url_download': True,
+            'url_max_time': 0
+        }
+    }
+
+    def test_no_thread(self):
+        """Test that the request is made directly if there is no limit."""
+
+        with patch('pymdownx.snippets.SnippetPreprocessor.request', return_value=b'content'):
+            with patch('threading.Thread') as mock_thread:
+                self.assertEqual(self.md.convert('--8<-- "https://test.com/myfile.md"'), '<p>content</p>')
+
+        mock_thread.assert_not_called()
 
 
 class TestURLDedentSnippets(util.MdCase):
