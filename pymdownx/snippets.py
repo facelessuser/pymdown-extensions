@@ -261,6 +261,8 @@ class SnippetPreprocessor(Preprocessor):
 
         with open(path, 'r', encoding=self.encoding) as f:
             text = f.read()
+        # The `utf-8` codec keeps a leading BOM, which would stay glued to the first line (e.g. in front of a `#`)
+        text = text.removeprefix('\ufeff')
         return text.split('\n') if text else []
 
     def get_bases(self):
@@ -422,6 +424,8 @@ class SnippetPreprocessor(Preprocessor):
                 # Process lines
                 last = content.endswith((b'\r', b'\n'))
                 s_lines = [l.decode(self.encoding) for l in content.splitlines()]
+                if s_lines:
+                    s_lines[0] = s_lines[0].removeprefix('\ufeff')
                 if last:
                     s_lines.append('')
                 return s_lines

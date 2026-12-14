@@ -84,6 +84,8 @@ icon: lucide/scroll-text
     reports a wrong `Content-Length`.
 -   **FIX**: Arithmatex: Fix quadratic (or worse) processing time for a large number of unclosed inline math openers
     by finding the closer with a linear time scan instead of the regular expression. Output is unchanged.
+-   **FIX**: Snippets: Strip a leading UTF-8 BOM from snippet files and downloaded snippets so that it does not end up
+    in front of the first line of the snippet, e.g. keeping a leading `#` from being parsed as a heading.
 
 ## 13.1.2
 

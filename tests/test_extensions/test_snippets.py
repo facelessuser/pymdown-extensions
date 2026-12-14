@@ -713,6 +713,34 @@ class TestSnippetsPathLike(util.MdCase):
 
 
 
+class TestSnippetsBOM(util.MdCase):
+    """Test snippet files saved with a UTF-8 BOM, as many Windows editors do."""
+
+    extension = [
+        'pymdownx.snippets',
+    ]
+
+    extension_configs = {
+        'pymdownx.snippets': {
+            'base_path': [os.path.join(BASE, '_snippets')]
+        }
+    }
+
+    def test_bom_heading(self):
+        """Test that a BOM in front of a heading does not stop it from being a heading."""
+
+        self.check_markdown(
+            R'''
+            --8<-- "bom.txt"
+            ''',
+            '''
+            <h1>Snippet title</h1>
+            <p>Snippet body</p>
+            ''',
+            True
+        )
+
+
 class TestSnippetsFile(util.MdCase):
     """Test snippet file case."""
 
@@ -1043,6 +1071,28 @@ class TestURLSnippets(util.MdCase):
             ''',
             '''
             <p>contents</p>
+            ''',
+            True
+        )
+
+    @patch('urllib.request.urlopen')
+    def test_url_bom(self, mock_urlopen):
+        """Test URL content that starts with a BOM."""
+
+        cm = MagicMock()
+        cm.status = 200
+        cm.code = 200
+        cm.read.return_value = b'\xef\xbb\xbf# contents'
+        cm.headers = {'content-length': '12'}
+        cm.__enter__.return_value = cm
+        mock_urlopen.return_value = cm
+
+        self.check_markdown(
+            R'''
+            --8<-- "https://test.com/myfile.md"
+            ''',
+            '''
+            <h1>contents</h1>
             ''',
             True
         )
