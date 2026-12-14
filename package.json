@@ -40,7 +40,7 @@
     "gulp-stylelint-esm": "^4.1.0",
     "postcss-inline-svg": "^6.0.0",
     "postcss-scss": "^4.0.9",
-    "postcss-sort-media-queries": "^6.7.1",
+    "postcss-sort-media-queries": "^6.7.2",
     "postcss-svgo": "^9.1.0",
     "rollup": "^4.70.0",
     "rollup-plugin-output-manifest": "^2.0.0",
