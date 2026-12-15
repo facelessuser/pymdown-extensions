@@ -51,7 +51,7 @@
     "stylelint-scss": "^7.5.0",
     "terser": "^5.51.4",
     "vinyl-paths": "^5.0.0",
-    "yargs": "^18.2.0"
+    "yargs": "^18.2.1"
   },
   "allowScripts": {
     "@parcel/watcher@2.6.0": true,
