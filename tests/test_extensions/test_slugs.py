@@ -13,6 +13,13 @@ class TestUslugify(util.MdCase):
         }
     }
 
+    def test_literal_separator(self):
+        """Do not interpret the word separator as a regular expression replacement."""
+
+        slugify = slugs.slugify()
+        self.assertEqual(slugify('Model Results', '\\'), r'Model\Results')
+        self.assertEqual(slugify('Model Results', r'\n'), r'Model\nResults')
+
     def test_slug(self):
         """Test the slug output."""
 

@@ -28,7 +28,6 @@ from urllib.parse import quote
 
 RE_TAGS = re.compile(r'</?[^>]*>', re.UNICODE)
 RE_INVALID_SLUG_CHAR = re.compile(r'[^\w\- ]', re.UNICODE)
-RE_SEP = re.compile(r' ', re.UNICODE)
 RE_ASCII_LETTERS = re.compile(r'[A-Z]', re.UNICODE)
 
 
@@ -49,8 +48,8 @@ def _uslugify(text, sep, case="none", percent_encode=False, normalize='NFC'):
     elif case == 'fold':
         slug = slug.casefold()
 
-    # Remove non word characters, non spaces, and non dashes, and convert spaces to dashes.
-    slug = RE_SEP.sub(sep, RE_INVALID_SLUG_CHAR.sub('', slug))
+    # Replace spaces with the literal word separator.
+    slug = RE_INVALID_SLUG_CHAR.sub('', slug).replace(' ', sep)
 
     return quote(slug.encode('utf-8')) if percent_encode else slug
 
