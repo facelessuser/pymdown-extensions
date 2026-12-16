@@ -3,6 +3,11 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## 14.0.1
+
+-   **FIX**: SmartSymbols: Do not convert fractions that are part of a longer slash-separated sequence, such as the
+    date `1/2/2025` or the path `/api/1/2`.
+
 ## 14.0
 
 -   **BREAK**: BetterEm, Caret, Tilde, Mark: When CommonMark punctuation rules are enabled, escaped punctuation is now

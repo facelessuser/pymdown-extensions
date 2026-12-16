@@ -137,6 +137,25 @@ class TestSmartSymbols(util.MdCase):
             True
         )
 
+    def test_fractions_in_slash_sequences(self):
+        """Test that fractions are not matched as part of dates or paths."""
+
+        self.check_markdown(
+            """
+            Date 1/2/2025
+            Date 2025/3/4
+            Path /api/1/2/items
+            Fraction 1/2, 3/4.
+            """,
+            """
+            <p>Date 1/2/2025
+            Date 2025/3/4
+            Path /api/1/2/items
+            Fraction &frac12;, &frac34;.</p>
+            """,
+            True
+        )
+
     def test_toc_tokens(self):
         """Ensure smart symbols end up correctly in table of content tokens."""
 
