@@ -208,6 +208,10 @@ class ProgressBarPattern(InlineProcessor):
         if value > 100.0:
             value = 100.0
 
+        # Round to the displayed precision so binary float error cannot drop a value
+        # that displays at a level threshold (e.g. `1.13/5.65` as `20.00%`) into the level below.
+        value = round(value, 2)
+
         # Round down to nearest increment step and include class if desired
         if level_class:
             add_classes.append(CLASS_LEVEL % int(value - (value % increment)))
