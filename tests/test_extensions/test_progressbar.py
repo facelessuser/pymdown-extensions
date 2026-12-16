@@ -23,11 +23,12 @@ class TestProgressBar(util.MdCase):
         )
 
     def test_fraction_at_level_boundary(self):
-        """A fraction exactly at a level threshold should not fall into the preceding class."""
+        """The level class should agree with the displayed width at a level threshold."""
 
         md = Markdown(extensions=self.extension)
         self.assertIn('progress-20plus', md.convert('[=1.13/5.65]'))
-        self.assertIn('progress-0plus', md.convert('[=1.1299999999999999999999999999999/5.65]'))
+        self.assertIn('progress-20plus', md.convert('[=39.994/100]'))
+        self.assertIn('progress-40plus', md.convert('[=39.999/100]'))
 
     def test_nonpositive_increment_with_level_classes(self):
         """Reject invalid increments before parsing Markdown."""

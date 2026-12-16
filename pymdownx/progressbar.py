@@ -106,7 +106,6 @@ THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABI
 CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 """
-from decimal import ROUND_DOWN, Context, Decimal, localcontext
 from markdown import Extension
 from markdown.inlinepatterns import InlineProcessor, dequote
 import xml.etree.ElementTree as etree
@@ -189,23 +188,33 @@ class ProgressBarPattern(InlineProcessor):
         if m.group('attr_list'):
             alist = m.group('attr_list')
         if m.group('percent'):
-            value = Decimal(m.group('percent'))
+            value = float(m.group('percent'))
         else:
-            num = Decimal(m.group('frac_num'))
-            den = Decimal(m.group('frac_den'))
-            if not den:
-                value = Decimal(0)
-            elif num >= den:
-                value = Decimal(100)
+            try:
+                num = float(m.group('frac_num'))
+            except Exception:  # pragma: no cover
+                num = 0.0
+            try:
+                den = float(m.group('frac_den'))
+            except Exception:  # pragma: no cover
+                den = 0.0
+            if den == 0.0:
+                value = 0.0
             else:
-                # Do not round a fraction just below a level up to that level.
-                with localcontext(Context(rounding=ROUND_DOWN)):
-                    value = num / den * 100
+                value = (num / den) * 100.0
+
+        # We can never get a value < 0,
+        # but we must check for > 100.
+        if value > 100.0:
+            value = 100.0
+
+        # Round to the displayed precision so binary float error cannot drop a value
+        # that displays at a level threshold (e.g. `1.13/5.65` as `20.00%`) into the level below.
+        value = round(value, 2)
 
         # Round down to nearest increment step and include class if desired
         if level_class:
-            level = int(value)
-            add_classes.append(CLASS_LEVEL % (level - level % increment))
+            add_classes.append(CLASS_LEVEL % int(value - (value % increment)))
 
         return self.create_tag('%.2f' % value, label, add_classes, alist), m.start(0), m.end(0)
 
