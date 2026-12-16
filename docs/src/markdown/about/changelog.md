@@ -3,8 +3,10 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
-## 14.0.1
+## Unreleased
 
+-   **FIX**: Slugs: Treat backslashes in a word separator literally instead of as replacement escapes.
+-   **FIX**: ProgressBar: Better fraction and progress class level calculations.
 -   **FIX**: SmartSymbols: Do not convert fractions that are part of a longer slash-separated sequence, such as the
     date `1/2/2025` or the path `/api/1/2`.
 
@@ -23,7 +25,6 @@ icon: lucide/scroll-text
 -   **NEW**: The `extra` install option now requires at least Pygments 2.20.
 -   **NEW**: Highlight: Require at least Pygments 2.20 when Pygments is enabled. If using an older version, an error
     will be raised.
--   **FIX**: Slugs: Treat backslashes in a word separator literally instead of as replacement escapes.
 -   **FIX**: Critic: Reject an invalid `mode` instead of silently treating it as `reject`.
 -   **FIX**: ProgressBar: Reject non-positive `progress_increment` values when `level_class` is enabled.
 -   **FIX**: SuperFences, Highlight, Arithmatex: Preserve double quotes in HTML attribute values, including custom
