@@ -3,6 +3,11 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## Unreleased
+
+-   **FIX**: Slugs: Treat backslashes in a word separator literally instead of as replacement escapes.
+-   **FIX**: ProgressBar: Better fraction and progress class level calculations.
+
 ## 14.0
 
 -   **BREAK**: BetterEm, Caret, Tilde, Mark: When CommonMark punctuation rules are enabled, escaped punctuation is now
@@ -18,7 +23,6 @@ icon: lucide/scroll-text
 -   **NEW**: The `extra` install option now requires at least Pygments 2.20.
 -   **NEW**: Highlight: Require at least Pygments 2.20 when Pygments is enabled. If using an older version, an error
     will be raised.
--   **FIX**: Slugs: Treat backslashes in a word separator literally instead of as replacement escapes.
 -   **FIX**: Critic: Reject an invalid `mode` instead of silently treating it as `reject`.
 -   **FIX**: ProgressBar: Reject non-positive `progress_increment` values when `level_class` is enabled.
 -   **FIX**: SuperFences, Highlight, Arithmatex: Preserve double quotes in HTML attribute values, including custom
