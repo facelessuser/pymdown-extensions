@@ -83,7 +83,8 @@ class CaptionTreeprocessor(Treeprocessor):
     def run(self, doc):
         """Update caption IDs and prefixes."""
 
-        parent_map = {c: p for p in doc.iter() for c in p}
+        # Only build the parent map if a figure actually needs its depth calculated.
+        parent_map = None
         last = dict.fromkeys(self.fig_types, 0)
         counters = {k: [0] for k in self.fig_types}
         fig_type = last_type = self.type
@@ -119,6 +120,9 @@ class CaptionTreeprocessor(Treeprocessor):
                     stack += int(el.attrib['__figure_level']) + 1
                 else:
                     stack += 1
+
+                if parent_map is None:
+                    parent_map = {c: p for p in doc.iter() for c in p}
 
                 current = el
                 while True:

@@ -344,21 +344,20 @@ class TabbedTreeprocessor(Treeprocessor):
 
         # Get a list of id attributes
         used_ids = set()
-        parent_map = {}
+        # Only build the parent map if a tab set actually needs a parent header slug.
+        parent_map = None
         header_map = {}
-
-        if self.combine_header_slug:
-            parent_map = {c: p for p in doc.iter() for c in p}
 
         for el in doc.iter():
             if "id" in el.attrib:
-                if self.combine_header_slug and el.tag in HEADERS:
-                    parent = parent_map[el]
-                    if parent in header_map:
-                        header_map[parent].append(el)
-                    else:
-                        header_map[parent] = [el]
                 used_ids.add(el.attrib["id"])
+            if self.combine_header_slug:
+                for child in el:
+                    if child.tag in HEADERS and "id" in child.attrib:
+                        if el in header_map:
+                            header_map[el].append(child)
+                        else:
+                            header_map[el] = [child]
 
         for el in doc.iter():
             if isinstance(el.tag, str) and el.tag.lower() == 'div':
@@ -384,6 +383,8 @@ class TabbedTreeprocessor(Treeprocessor):
                         innerhtml = toc.render_inner_html(toc.remove_fnrefs(label), self.md)
                         innertext = html.unescape(toc.strip_tags(innerhtml))
                         if self.combine_header_slug:
+                            if parent_map is None:
+                                parent_map = {c: p for p in doc.iter() for c in p}
                             parent_slug = self.get_parent_header_slug(doc, header_map, parent_map, el)
                         else:
                             parent_slug = ''

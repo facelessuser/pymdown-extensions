@@ -385,17 +385,27 @@ class BlocksProcessor(BlockProcessor):
             # has not fully adjusted list indentation, so look at how many
             # list item parents we have on the stack and adjust the content
             # accordingly.
-            parent_map = {c: p for p in current_parent.iter() for c in p}
             # Only need to count lists between nested blocks
-            parent = self.stack[-1].el if len(self.stack) > 1 else None
             li = 0
-            while parent is not None:
-                parent = parent_map.get(parent, None)
-                if parent is not None:
-                    if parent.tag in ('li', 'dd'):
-                        li += 1
-                    continue
-                break
+            if len(self.stack) > 1 and self.stack[-1].el is not current_parent:
+                # Find the path to the innermost block, searching the most recent content first
+                # as that is where the open block will almost always be.
+                target_el = self.stack[-1].el
+                path = [current_parent]
+                iters = [reversed(current_parent)]
+                while iters:
+                    child = next(iters[-1], None)
+                    if child is None:  # pragma: no cover
+                        # The open block is in the most recent content, so we should not need to backtrack,
+                        # but continue searching to stay correct if it is ever elsewhere.
+                        iters.pop()
+                        path.pop()
+                    elif child is target_el:
+                        li = sum(1 for e in path if e.tag in ('li', 'dd'))
+                        break
+                    else:
+                        path.append(child)
+                        iters.append(reversed(child))
 
             b, a = self.detab_by_length(cast(str, b), li * self.tab_length)
             if a:

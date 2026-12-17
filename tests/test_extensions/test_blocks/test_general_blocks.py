@@ -480,6 +480,113 @@ class TestNestedBlocksAndLists(util.MdCase):
             True
         )
 
+    def test_nested_block_in_later_list_item(self):
+        """Test a nested block in a list item that follows other list items and nested blocks."""
+
+        self.check_markdown(
+            R"""
+            //// html | div.outer
+
+            - First
+
+                /// html | div.done
+                Done
+                ///
+
+            - Second
+
+                - Inner
+
+                    /// html | div.open
+                    Paragraph
+
+                        Code
+
+                    - Nested
+
+                        More
+                    ///
+
+            Last
+            ////
+            """,
+            """
+            <div class="outer">
+            <ul>
+            <li>
+            <p>First</p>
+            <div class="done">
+            <p>Done</p>
+            </div>
+            </li>
+            <li>
+            <p>Second</p>
+            <ul>
+            <li>
+            <p>Inner</p>
+            <div class="open">
+            <p>Paragraph</p>
+            <pre><code>Code
+            </code></pre>
+            <ul>
+            <li>
+            <p>Nested</p>
+            <p>More</p>
+            </li>
+            </ul>
+            </div>
+            </li>
+            </ul>
+            </li>
+            </ul>
+            <p>Last</p>
+            </div>
+            """,
+            True
+        )
+
+    def test_nested_block_in_def_list_after_content(self):
+        """Test a nested block in a definition that follows other content."""
+
+        self.check_markdown(
+            R"""
+            //// html | div.outer
+            Intro
+
+            Term 1
+            :   Definition 1
+
+            Term 2
+            :   Definition 2
+
+                /// html | div.open
+                Paragraph
+
+                    Code
+                ///
+            ////
+            """,
+            """
+            <div class="outer">
+            <p>Intro</p>
+            <dl>
+            <dt>Term 1</dt>
+            <dd>Definition 1</dd>
+            <dt>Term 2</dt>
+            <dd>
+            <p>Definition 2</p>
+            <div class="open">
+            <p>Paragraph</p>
+            <pre><code>Code
+            </code></pre>
+            </div>
+            </dd>
+            </dl>
+            </div>
+            """,
+            True
+        )
+
     def test_adjacent_blocks_in_list_in_block(self):
         """Test adjacent blocks, with no blank line between them, in a list nested in a block."""
 
