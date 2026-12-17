@@ -17,6 +17,14 @@ class TestRelative(util.MdCase):
         }
     }
 
+    def test_directory_link(self):
+        """Keep the directory slash before a query and fragment."""
+
+        self.check_markdown(
+            '[guide](guide/?lang=en#intro)',
+            '<p><a href="test_extensions/guide/?lang=en#intro">guide</a></p>'
+        )
+
     def test_ambiguous_ampersand(self):
         """Parameters that start with the name of a character reference are not changed."""
 
@@ -283,6 +291,14 @@ class TestAbsolute(util.MdCase):
         }
     }
 
+    def test_directory_link(self):
+        """Keep the directory slash before a query and fragment."""
+
+        self.check_markdown(
+            '[guide](guide/?lang=en#intro)',
+            '<p><a href="/Some/fake/path/guide/?lang=en#intro">guide</a></p>'
+        )
+
     def test_ambiguous_ampersand(self):
         """Parameters that start with the name of a character reference are not changed."""
 
@@ -461,6 +477,14 @@ class TestAbsoluteFileScheme(TestAbsolute):
         }
     }
 
+    def test_directory_link(self):
+        """Keep the directory slash before a query and fragment."""
+
+        self.check_markdown(
+            '[guide](guide/?lang=en#intro)',
+            '<p><a href="file:///Some/fake/path/guide/?lang=en#intro">guide</a></p>'
+        )
+
     def test_ambiguous_ampersand(self):
         """Parameters that start with the name of a character reference are not changed."""
 
@@ -529,6 +553,20 @@ class TestWindowsAbs(util.MdCase):
                 r'<p><img alt="picture" src="/C%3A/Some/fake/path/extensions/_assets/bg.png" /></p>'
             )
 
+    def test_windows_directory_link(self):
+        """Test that a trailing backslash is treated as a directory separator only on Windows."""
+
+        if util.is_win():
+            self.check_markdown(
+                r'<a href="guide\?lang=en#intro">guide</a>',
+                r'<p><a href="/C:/Some/fake/path/guide/?lang=en#intro">guide</a></p>'
+            )
+        else:
+            self.check_markdown(
+                r'<a href="guide\?lang=en#intro">guide</a>',
+                r'<p><a href="/C%3A/Some/fake/path/guide%5C?lang=en#intro">guide</a></p>'
+            )
+
 
 class TestWindowsAbsFileScheme(util.MdCase):
     """Test windows specific cases for absolute with file:// scheme."""
@@ -555,6 +593,20 @@ class TestWindowsAbsFileScheme(util.MdCase):
                 r'<p><img alt="picture" src="file:///C%3A/Some/fake/path/extensions/_assets/bg.png" /></p>'
             )
 
+    def test_windows_directory_link(self):
+        """Test that a trailing backslash is treated as a directory separator only on Windows."""
+
+        if util.is_win():
+            self.check_markdown(
+                r'<a href="guide\?lang=en#intro">guide</a>',
+                r'<p><a href="file:///C:/Some/fake/path/guide/?lang=en#intro">guide</a></p>'
+            )
+        else:
+            self.check_markdown(
+                r'<a href="guide\?lang=en#intro">guide</a>',
+                r'<p><a href="file:///C%3A/Some/fake/path/guide%5C?lang=en#intro">guide</a></p>'
+            )
+
 
 class TestWindowsRel(util.MdCase):
     """Test windows specific cases for relative."""
@@ -579,6 +631,20 @@ class TestWindowsRel(util.MdCase):
             self.check_markdown(
                 r'![picture](./extensions/_assets/bg.png)',
                 r'<p><img alt="picture" src="../../fake/path/extensions/_assets/bg.png" /></p>'
+            )
+
+    def test_windows_directory_link(self):
+        """Test that a trailing backslash is treated as a directory separator only on Windows."""
+
+        if util.is_win():
+            self.check_markdown(
+                r'<a href="guide\?lang=en#intro">guide</a>',
+                r'<p><a href="../../fake/path/guide/?lang=en#intro">guide</a></p>'
+            )
+        else:
+            self.check_markdown(
+                r'<a href="guide\?lang=en#intro">guide</a>',
+                r'<p><a href="../../fake/path/guide%5C?lang=en#intro">guide</a></p>'
             )
 
 
