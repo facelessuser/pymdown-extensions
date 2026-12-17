@@ -86,30 +86,27 @@ class TasklistTreeprocessor(Treeprocessor):
 
         self.custom_checkbox = bool(self.config["custom_checkbox"])
         self.clickable_checkbox = bool(self.config["clickable_checkbox"])
-        parent_map = {c: p for p in root.iter() for c in p}
-        task_items = []
-        lilinks = root.iter('li')
-        for li in lilinks:
-            if li.text is None or li.text == "":
-                if not self.sub_paragraph(li):
+        for parent in root.iter():
+            has_tasks = False
+            for li in parent:
+                if li.tag != 'li':
                     continue
-            elif not self.inline(li):
-                continue
+                if not li.text:
+                    if not self.sub_paragraph(li):
+                        continue
+                elif not self.inline(li):
+                    continue
 
-            # Checkbox found
-            c = li.attrib.get("class", "")
-            classes = [] if c == "" else c.split()
-            classes.append("task-list-item")
-            li.attrib["class"] = ' '.join(classes)
-            task_items.append(li)
+                classes = li.attrib.get("class", "").split()
+                classes.append("task-list-item")
+                li.attrib["class"] = ' '.join(classes)
+                has_tasks = True
 
-        for li in task_items:
-            parent = parent_map[li]
-            c = parent.attrib.get("class", "")
-            classes = [] if c == "" else c.split()
-            if "task-list" not in classes:
-                classes.append("task-list")
-            parent.attrib["class"] = ' '.join(classes)
+            if has_tasks:
+                classes = parent.attrib.get("class", "").split()
+                if "task-list" not in classes:
+                    classes.append("task-list")
+                parent.attrib["class"] = ' '.join(classes)
         return root
 
 

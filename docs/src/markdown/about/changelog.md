@@ -5,6 +5,7 @@ icon: lucide/scroll-text
 
 ## Unreleased
 
+-   **ENHANCE**: Tasklist: Reduce memory usage by processing list items directly under each parent.
 -   **FIX**: Slugs: Treat backslashes in a word separator literally instead of as replacement escapes.
 -   **FIX**: ProgressBar: Better fraction and progress class level calculations.
 -   **FIX**: SmartSymbols: Do not convert fractions that are part of a longer slash-separated sequence, such as the
