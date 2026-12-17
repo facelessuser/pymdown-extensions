@@ -77,6 +77,12 @@ RE_TAG_LINK_ATTR = re.compile(
 )
 
 
+def is_directory(path):
+    """Check if the URL path ends with a directory separator (backslash is also a separator on Windows)."""
+
+    return path.endswith(('/', '\\') if util.is_win() else '/')
+
+
 def build_url(original, scheme, netloc, path, params, query, fragment):
     """Build the converted URL, escaped for use in an attribute, from its parts and the original, unescaped URL."""
 
@@ -101,7 +107,7 @@ def repl_relative(m, base_path, relative_path):
         if not is_url:
             # Get the absolute path of the file or return
             # if we can't resolve the path
-            directory = path.endswith('/')
+            directory = is_directory(path)
             path = util.url2path(path)
             if (not is_absolute):
                 # Convert current relative path to absolute
@@ -133,7 +139,7 @@ def repl_absolute(m, base_path, file_scheme):
         scheme, netloc, path, params, query, fragment, is_url, is_absolute = util.parse_url(original, unescape=False)
 
         if (not is_absolute and not is_url):
-            directory = path.endswith('/')
+            directory = is_directory(path)
             path = util.url2path(path)
             path = os.path.normpath(os.path.join(base_path, path))
             path = util.path2url(path)
