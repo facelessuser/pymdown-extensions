@@ -10,6 +10,8 @@ icon: lucide/scroll-text
 -   **FIX**: ProgressBar: Better fraction and progress class level calculations.
 -   **FIX**: SmartSymbols: Do not convert fractions that are part of a longer slash-separated sequence, such as the
     date `1/2/2025` or the path `/api/1/2`.
+-   **FIX**: PathConverter: Keep the trailing slash on converted links that point to a directory, such as `guide/` or
+    `guide/?lang=en#intro`. On Windows, a trailing backslash is kept as a trailing slash.
 
 ## 14.0
 
