@@ -101,6 +101,7 @@ def repl_relative(m, base_path, relative_path):
         if not is_url:
             # Get the absolute path of the file or return
             # if we can't resolve the path
+            directory = path.endswith('/')
             path = util.url2path(path)
             if (not is_absolute):
                 # Convert current relative path to absolute
@@ -110,6 +111,8 @@ def repl_relative(m, base_path, relative_path):
                 )
                 # Convert the path, URL encode it, and format it as a link
                 path = util.path2url(path)
+                if directory and not path.endswith('/'):
+                    path += '/'
                 link = '{}"{}"'.format(
                     m.group('name'),
                     build_url(original, scheme, netloc, path, params, query, fragment)
@@ -130,9 +133,12 @@ def repl_absolute(m, base_path, file_scheme):
         scheme, netloc, path, params, query, fragment, is_url, is_absolute = util.parse_url(original, unescape=False)
 
         if (not is_absolute and not is_url):
+            directory = path.endswith('/')
             path = util.url2path(path)
             path = os.path.normpath(os.path.join(base_path, path))
             path = util.path2url(path)
+            if directory and not path.endswith('/'):
+                path += '/'
             if file_scheme:
                 if not path.startswith('/'):
                     path = '/' + path

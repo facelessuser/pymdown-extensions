@@ -17,6 +17,14 @@ class TestRelative(util.MdCase):
         }
     }
 
+    def test_directory_link(self):
+        """Keep the directory slash before a query and fragment."""
+
+        self.check_markdown(
+            '[guide](guide/?lang=en#intro)',
+            '<p><a href="test_extensions/guide/?lang=en#intro">guide</a></p>'
+        )
+
     def test_ambiguous_ampersand(self):
         """Parameters that start with the name of a character reference are not changed."""
 
@@ -283,6 +291,14 @@ class TestAbsolute(util.MdCase):
         }
     }
 
+    def test_directory_link(self):
+        """Keep the directory slash before a query and fragment."""
+
+        self.check_markdown(
+            '[guide](guide/?lang=en#intro)',
+            '<p><a href="/Some/fake/path/guide/?lang=en#intro">guide</a></p>'
+        )
+
     def test_ambiguous_ampersand(self):
         """Parameters that start with the name of a character reference are not changed."""
 
@@ -460,6 +476,14 @@ class TestAbsoluteFileScheme(TestAbsolute):
             "file_scheme": True,
         }
     }
+
+    def test_directory_link(self):
+        """Keep the directory slash before a query and fragment."""
+
+        self.check_markdown(
+            '[guide](guide/?lang=en#intro)',
+            '<p><a href="file:///Some/fake/path/guide/?lang=en#intro">guide</a></p>'
+        )
 
     def test_ambiguous_ampersand(self):
         """Parameters that start with the name of a character reference are not changed."""
