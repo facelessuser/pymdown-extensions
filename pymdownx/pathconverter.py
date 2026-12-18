@@ -69,7 +69,7 @@ RE_TAG_LINK_ATTR = re.compile(
     (?:
         (?P<attr>
             (?P<name>\s+(?:href|src)\s*=\s*)
-            (?P<path>"[^"]*"|'[^']*')
+            (?P<path>"[^"]*"|'[^']*'|[^\s"'`=<>]+)
         )|
         \s+[\w\-:]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'`=<>]+))?
     )
@@ -96,12 +96,20 @@ def build_url(original, scheme, netloc, path, params, query, fragment):
     return escape(url, quote=True)
 
 
+def get_attr_value(value):
+    """Return the value of an attribute, without quotes if it is quoted."""
+
+    if value[0] in ('"', "'"):
+        return value[1:-1]
+    return value
+
+
 def repl_relative(m, base_path, relative_path):
     """Replace path with relative path."""
 
     link = m.group(0)
     try:
-        original = util.unescape_attribute(m.group('path')[1:-1])
+        original = util.unescape_attribute(get_attr_value(m.group('path')))
         scheme, netloc, path, params, query, fragment, is_url, is_absolute = util.parse_url(original, unescape=False)
 
         if not is_url:
@@ -135,7 +143,7 @@ def repl_absolute(m, base_path, file_scheme):
 
     link = m.group(0)
     try:
-        original = util.unescape_attribute(m.group('path')[1:-1])
+        original = util.unescape_attribute(get_attr_value(m.group('path')))
         scheme, netloc, path, params, query, fragment, is_url, is_absolute = util.parse_url(original, unescape=False)
 
         if (not is_absolute and not is_url):

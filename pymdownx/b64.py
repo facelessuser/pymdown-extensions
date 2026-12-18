@@ -60,7 +60,7 @@ RE_TAG_LINK_ATTR = re.compile(
     (?:
         (?P<attr>
             (?P<name>\s+src\s*=\s*)
-            (?P<path>"[^"]*"|'[^']*')
+            (?P<path>"[^"]*"|'[^']*'|[^\s"'`=<>]+)
         )|
         \s+[\w\-:]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'`=<>]+))?
     )
@@ -68,12 +68,20 @@ RE_TAG_LINK_ATTR = re.compile(
 )
 
 
+def get_attr_value(value):
+    """Return the value of an attribute, without quotes if it is quoted."""
+
+    if value[0] in ('"', "'"):
+        return value[1:-1]
+    return value
+
+
 def repl_path(m, base_path, root_path, restrict_path=True):
     """Replace path with b64 encoded data."""
 
     link = m.group(0)
     try:
-        _, _, path, _, _, _, is_url, is_absolute = util.parse_url(m.group('path')[1:-1])
+        _, _, path, _, _, _, is_url, is_absolute = util.parse_url(get_attr_value(m.group('path')))
         if not is_url:
             path = util.url2path(path)
 

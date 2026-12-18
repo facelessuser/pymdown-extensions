@@ -181,6 +181,24 @@ var str = '<img alt="picture" src="../test_extensions/_assets/bg.png" />'
             r'<p><img alt="picture" src="test_extensions/_assets/bg.png" width=100></p>'
         )
 
+    def test_unquoted_src_href(self):
+        """Test that unquoted `src` and `href` values are still converted."""
+
+        self.check_markdown(
+            r'<img src=../test_extensions/_assets/bg.png>',
+            r'<p><img src="test_extensions/_assets/bg.png"></p>'
+        )
+
+        self.check_markdown(
+            r'<img src=../test_extensions/_assets/bg.png alt=x>',
+            r'<p><img src="test_extensions/_assets/bg.png" alt=x></p>'
+        )
+
+        self.check_markdown(
+            r'<a href=../test_extensions/page.html>page</a>',
+            r'<p><a href="test_extensions/page.html">page</a></p>'
+        )
+
     def test_file_win_file_path_root(self):
         """Test windows file:// path with root slash."""
 
@@ -366,6 +384,24 @@ class TestAbsolute(util.MdCase):
             r'<p><a href="/Some/fake/path/test_extensions/page.html" class=link>page</a></p>'
         )
 
+    def test_unquoted_src_href(self):
+        """Test that unquoted `src` and `href` values are still converted."""
+
+        self.check_markdown(
+            r'<img src=./test_extensions/_assets/bg.png>',
+            r'<p><img src="/Some/fake/path/test_extensions/_assets/bg.png"></p>'
+        )
+
+        self.check_markdown(
+            r'<a href=./test_extensions/page.html>page</a>',
+            r'<p><a href="/Some/fake/path/test_extensions/page.html">page</a></p>'
+        )
+
+        self.check_markdown(
+            r'<a href=./test_extensions/>x</a>',
+            r'<p><a href="/Some/fake/path/test_extensions/">x</a></p>'
+        )
+
     def test_file_win_file_path_root(self):
         """Test windows file:// path with root slash."""
 
@@ -491,6 +527,24 @@ class TestAbsoluteFileScheme(TestAbsolute):
         self.check_markdown(
             '<a href="page.html?a=1&region=us&copy=2">link</a>',
             '<p><a href="file:///Some/fake/path/page.html?a=1&amp;region=us&amp;copy=2">link</a></p>'
+        )
+
+    def test_unquoted_src_href(self):
+        """Test that unquoted `src` and `href` values are still converted."""
+
+        self.check_markdown(
+            r'<img src=./test_extensions/_assets/bg.png>',
+            r'<p><img src="file:///Some/fake/path/test_extensions/_assets/bg.png"></p>'
+        )
+
+        self.check_markdown(
+            r'<a href=./test_extensions/page.html>page</a>',
+            r'<p><a href="file:///Some/fake/path/test_extensions/page.html">page</a></p>'
+        )
+
+        self.check_markdown(
+            r'<a href=./test_extensions/>x</a>',
+            r'<p><a href="file:///Some/fake/path/test_extensions/">x</a></p>'
         )
 
     def test_empty_query_fragment(self):
