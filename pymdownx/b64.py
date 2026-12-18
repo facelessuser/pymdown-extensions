@@ -47,7 +47,7 @@ RE_TAG_HTML = re.compile(
             <!--[\s\S]*?(?:-->|\Z)
         )|
         (?P<open><\s*(?P<tag>img))
-        (?P<attr>(?:\s+[\w\-:]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'`=<>]+))?)*)
+        (?P<attr>(?:(?:\s*/(?!\s*>)\s*|\s+)[\w\-:]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'`=<>]+))?)*)
         (?P<close>\s*(?:\/?)>)
     )
     '''
@@ -59,10 +59,10 @@ RE_TAG_LINK_ATTR = re.compile(
     r'''(?xusi)
     (?:
         (?P<attr>
-            (?P<name>\s+src\s*=\s*)
+            (?P<name>(?:\s*/(?!\s*>)\s*|\s+)src\s*=\s*)
             (?P<path>"[^"]*"|'[^']*')
         )|
-        \s+[\w\-:]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'`=<>]+))?
+        (?:\s*/(?!\s*>)\s*|\s+)[\w\-:]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'`=<>]+))?
     )
     '''
 )
@@ -95,7 +95,10 @@ def repl_path(m, base_path, root_path, restrict_path=True):
             for b64_ext in file_types:
                 if ext in b64_ext:
                     with open(file_name, "rb") as f:
-                        link = " src=\"data:{};base64,{}\"".format(
+                        # Keep the separator before `src`, which can be `/` instead of white space.
+                        sep = m.group('name')[:m.group('name').lower().index('src')]
+                        link = "{}src=\"data:{};base64,{}\"".format(
+                            sep,
                             file_types[b64_ext],
                             base64.b64encode(f.read()).decode('ascii')
                         )
