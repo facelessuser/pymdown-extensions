@@ -14,6 +14,7 @@ icon: lucide/scroll-text
     date `1/2/2025` or the path `/api/1/2`.
 -   **FIX**: PathConverter: Keep the trailing slash on converted links that point to a directory, such as `guide/` or
     `guide/?lang=en#intro`. On Windows, a trailing backslash is kept as a trailing slash.
+-   **FIX**: PathConverter, B64: Convert unquoted `src` and `href` (PathConverter only) values in raw HTML.
 
 ## 14.0
 
