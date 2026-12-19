@@ -3,7 +3,7 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
-## Unreleased
+## 14.0.1
 
 -   **ENHANCE**: Tasklist: Reduce memory usage by processing list items directly under each parent.
 -   **ENHANCE**: Caption, Tabbed, Blocks Tab: Only build a document-wide parent map when it is actually needed.
