@@ -120,6 +120,32 @@ class TestB64(util.MdCase):
             True
         )
 
+    def test_browser_attributes(self):
+        """Test that attributes are read the way browsers do."""
+
+        run = self.md.postprocessors['b64'].run
+        for html in (
+            '<img @click="x" src="_assets/bg.png">',
+            '<img / src="_assets/bg.png">',
+            '<img/src="_assets/bg.png"/alt="x">',
+            '<img alt="x"src="_assets/bg.png">',
+            '<img src="_assets/bg.png" / >',
+            '<img src=_assets/bg.png?a=1>'
+        ):
+            with self.subTest(html=html):
+                self.assertIn(' src="data:image/png;base64,', run(html))
+
+        for html in (
+            '<img alt=x/src="_assets/bg.png">',
+            '<img data-src="_assets/bg.png">',
+            '<img src>',
+            '<img src=>',
+            '<img src="_assets/bg.png>',
+            '<img src="_assets/bg.png"'
+        ):
+            with self.subTest(html=html):
+                self.assertEqual(run(html), html)
+
     def test_relative_path_outside(self):
         """Test relative path."""
 

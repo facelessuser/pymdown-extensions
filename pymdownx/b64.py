@@ -43,28 +43,16 @@ RE_TAG_HTML = re.compile(
     r'''(?xusi)
     (?:
         (?P<avoid>
-            <\s*(?P<script_name>script|style)(?=[\s\/>])(?:[^>]*\/>|[^>]*>.*?(?:</\s*(?P=script_name)\s*>|\Z)) |
+            <\s*(?P<script_name>script|style)(?=[ \t\n\r\f/>])
+            (?:{attr})*
+            (?:[ \t\n\r\f/]*/>|[ \t\n\r\f/]*>.*?(?:</\s*(?P=script_name)\s*>|\Z))|
             <!--[\s\S]*?(?:-->|\Z)
         )|
         (?P<open><\s*(?P<tag>img))
-        (?P<attr>(?:\s+[\w\-:]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'`=<>]+))?)*)
-        (?P<close>\s*(?:\/?)>)
+        (?P<attr>(?:{attr})*)
+        (?P<close>[ \t\n\r\f/]*>)
     )
-    '''
-)
-
-# Walk the attributes in order so that only a real `src` attribute is converted
-# and never something that merely looks like one inside another attribute's value.
-RE_TAG_LINK_ATTR = re.compile(
-    r'''(?xusi)
-    (?:
-        (?P<attr>
-            (?P<name>\s+src\s*=\s*)
-            (?P<path>"[^"]*"|'[^']*'|[^\s"'`=<>]+)
-        )|
-        \s+[\w\-:]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'`=<>]+))?
-    )
-    '''
+    '''.format(attr=util.HTML_ATTR)
 )
 
 
@@ -72,7 +60,7 @@ def repl_path(m, base_path, root_path, restrict_path=True):
     """Replace path with b64 encoded data."""
 
     link = m.group(0)
-    path = m.group('path')
+    path = m.group('value')
     if path[0] in ("'", '"'):
         path = path[1:-1]
 
@@ -118,8 +106,13 @@ def repl(m, base_path, root_path, restrict_path=True):
         tag = m.group('avoid')
     else:
         tag = m.group('open')
-        tag += RE_TAG_LINK_ATTR.sub(
-            lambda m2: repl_path(m2, base_path, root_path, restrict_path) if m2.group('attr') else m2.group(0),
+        # Walk the attributes in order so that only a real `src` attribute is converted
+        # and never something that merely looks like one inside another attribute's value.
+        tag += util.RE_HTML_ATTR.sub(
+            lambda m2: (
+                repl_path(m2, base_path, root_path, restrict_path)
+                if m2.group('value') and m2.group('name').lower() == 'src' else m2.group(0)
+            ),
             m.group('attr')
         )
         tag += m.group('close')
@@ -136,8 +129,12 @@ class B64Postprocessor(Postprocessor):
         root_path = self.config['root_path']
         root_path = base_path if not root_path else os.path.abspath(root_path)
         restrict_path = self.config['restrict_path']
-        text = RE_TAG_HTML.sub(lambda m: repl(m, base_path, root_path, restrict_path=restrict_path), text)
-        return text
+        # There are no tags after the last `>`, see `HTML_ATTR`
+        limit = text.rfind('>') + 1
+        return RE_TAG_HTML.sub(
+            lambda m: repl(m, base_path, root_path, restrict_path=restrict_path),
+            text[:limit]
+        ) + text[limit:]
 
 
 class B64Extension(Extension):

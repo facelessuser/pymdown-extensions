@@ -33,6 +33,30 @@ PY314 = (3, 14) <= sys.version_info
 
 RE_ATTR_CHAR_REF = re.compile(r'&(?:#[0-9]+;?|#[xX][0-9a-fA-F]+;?|[a-zA-Z][a-zA-Z0-9]*[;=]?)')
 
+# White space as defined by HTML
+HTML_WS = r' \t\n\r\f'
+
+# HTML attributes are matched the way browsers read them: they can be separated by `/` as well as white space, need no
+# separator at all after a quoted value, and names and unquoted values can contain any character that does not end them.
+# The lookaheads keep names and unquoted values from being split, so there is only one way to match a run of attributes.
+# `name` and `value` are what opens the respective group. The pattern requires verbose mode.
+_HTML_ATTR = r"""
+(?:[{ws}/]+|(?<=["']))
+{{name}}[^{ws}/>][^{ws}/>=]*(?![^{ws}/>=]))
+(?:
+    [{ws}]*=[{ws}]*
+    (?:{{value}}"[^"]*"|'[^']*'|[^{ws}>"'][^{ws}>]*(?![^{ws}>]))|["'][^{ws}>]*(?![^{ws}>])|(?=>))
+)?
+""".format(ws=HTML_WS)
+
+# For use within other patterns. A run of attributes can span anything up to a `>`, so to avoid scanning to the end of
+# the content for every start of a tag, content after the last `>` should not be searched.
+HTML_ATTR = _HTML_ATTR.format(name='(?:', value='(?:')
+
+# For walking the attributes of a tag in order. `value` includes the quotes, if any, and is `None` if there is no value
+# or if the value has an opening quote that is never closed.
+RE_HTML_ATTR = re.compile(r'(?x)' + _HTML_ATTR.format(name='(?P<name>', value='(?P<value>'))
+
 # Stop this many levels short of the recursion limit (the same margin Python Markdown uses)
 RECURSION_MARGIN = 100
 

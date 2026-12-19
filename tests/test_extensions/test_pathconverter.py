@@ -199,6 +199,42 @@ var str = '<img alt="picture" src="../test_extensions/_assets/bg.png" />'
             r'<p><a href="test_extensions/page.html">page</a></p>'
         )
 
+    def test_browser_attributes(self):
+        """Test that attributes are read the way browsers do."""
+
+        run = self.md.postprocessors['path-converter'].run
+        for before, after in (
+            ('<a @click="x" href="{}p.html">', '<a @click="x" href="{}p.html">'),
+            ('<a x.y=1 [z] href={}p.html>', '<a x.y=1 [z] href="{}p.html">'),
+            ('<a / href="{}p.html">', '<a / href="{}p.html">'),
+            ('<a/href="{}p.html"/title="x">', '<a/href="{}p.html"/title="x">'),
+            ('<a title="x"href="{}p.html">', '<a title="x"href="{}p.html">'),
+            ('<a href="{}p.html" / >', '<a href="{}p.html" / >'),
+            ('<a href={}p.html?a=1&b=2>', '<a href="{}p.html?a=1&amp;b=2">'),
+            ('<a title=`x` href="{}p.html">', '<a title=`x` href="{}p.html">'),
+            ('<script @x src="{}p.js">"<a href=\'p\'>"</script>', '<script @x src="{}p.js">"<a href=\'p\'>"</script>')
+        ):
+            with self.subTest(html=before):
+                self.assertEqual(run(before.format('../test_extensions/')), after.format('test_extensions/'))
+
+    def test_browser_attributes_not_links(self):
+        """Test that what browsers do not read as a link is not converted."""
+
+        run = self.md.postprocessors['path-converter'].run
+        for html in (
+            '<a title=x/href="p.html">',
+            '<a data-href="p.html" @href="p.html">',
+            '<a href>',
+            '<a href=>',
+            '<a href = >',
+            '<a href="">',
+            '<a href="p.html>',
+            "<a href='>",
+            '<a href="p.html"'
+        ):
+            with self.subTest(html=html):
+                self.assertEqual(run(html), html)
+
     def test_file_win_file_path_root(self):
         """Test windows file:// path with root slash."""
 

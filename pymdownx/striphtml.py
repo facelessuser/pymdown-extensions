@@ -25,6 +25,7 @@ DEALINGS IN THE SOFTWARE.
 """
 from markdown import Extension
 from markdown.postprocessors import Postprocessor
+from .util import HTML_ATTR, RE_HTML_ATTR
 import re
 
 
@@ -32,16 +33,7 @@ import re
 # start is. `StripHtmlPostprocessor.run` then looks for the end, which avoids the regular expression repeatedly scanning
 # to the end of the document for every unclosed start, and avoids it scanning whitespace in front of a comment more than
 # once, both of which can lead to quadratic behavior.
-# Attributes are matched the way browsers read them: they can be separated by `/` as well as white space, need no
-# separator at all after a quoted value, and names and unquoted values can contain any character that does not end them.
-# The lookaheads keep names and unquoted values from being split, so there is only one way to match a run of attributes.
-WS = r' \t\n\r\f'
-ATTR = r'''
-(?:[{ws}/]+|(?<=["\']))
-{{name}}[^{ws}/>][^{ws}/>=]*(?![^{ws}/>=]))
-(?:[{ws}]*=[{ws}]*(?:"[^"]*"|\'[^\']*\'|[^{ws}>]+(?![^{ws}>])|(?=>)))?
-'''.format(ws=WS)
-
+#
 # Tag names only ignore the case of ASCII letters, as in browsers. With Unicode rules, U+017F would match `s`.
 RE_TAG_HTML = re.compile(
     r'''(?x)
@@ -57,12 +49,9 @@ RE_TAG_HTML = re.compile(
         (?P<close>[ \t\n\r\f/]*>)|
         (?P<close_tag></[a-zA-Z][^ \t\n\r\f/>]*(?:{attr})*[ \t\n\r\f/]*>)
     )
-    '''.format(attr=ATTR.format(name='(?:')),
+    '''.format(attr=HTML_ATTR),
     re.DOTALL | re.ASCII | re.IGNORECASE
 )
-
-# Walk the attributes in order so only real attributes are stripped, and never text inside another attribute's value
-RE_ATTR = re.compile(r'(?x)' + ATTR.format(name='(?P<name>'), re.DOTALL | re.UNICODE)
 
 RE_EQ = re.compile(r'[ \t\n\r\f]*=')
 
@@ -71,7 +60,7 @@ RE_COMMENT_TRAIL = re.compile(r'\s*(?=\r?\n)')
 
 RE_SCRIPT_CLOSE = {
     name: re.compile(
-        r'(?x)</{}(?:{})*[ \t\n\r\f/]*>'.format(name, ATTR.format(name='(?:')),
+        r'(?x)</{}(?:{})*[ \t\n\r\f/]*>'.format(name, HTML_ATTR),
         re.DOTALL | re.ASCII | re.IGNORECASE
     )
     for name in ('script', 'style')
@@ -106,7 +95,7 @@ class StripHtmlPostprocessor(Postprocessor):
         out = []
         pos = 0
         while True:
-            m = RE_ATTR.match(attributes, pos)
+            m = RE_HTML_ATTR.match(attributes, pos)
             if m is None:
                 break
             if not self.re_attributes.fullmatch(m.group('name')):

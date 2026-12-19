@@ -15,6 +15,8 @@ icon: lucide/scroll-text
 -   **FIX**: PathConverter: Keep the trailing slash on converted links that point to a directory, such as `guide/` or
     `guide/?lang=en#intro`. On Windows, a trailing backslash is kept as a trailing slash.
 -   **FIX**: PathConverter, B64: Convert unquoted `src` and `href` (PathConverter only) values in raw HTML.
+-   **FIX**: PathConverter, B64: Read attributes in raw HTML the way browsers do, just like StripHTML, so that a tag is
+    no longer skipped due to things like attribute names such as `@click` or attributes separated by `/`.
 
 ## 14.0
 
