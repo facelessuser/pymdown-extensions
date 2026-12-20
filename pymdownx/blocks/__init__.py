@@ -462,7 +462,12 @@ class BlocksProcessor(BlockProcessor):
 
                 # The Block was opened inside a container of the parent Block, such as a list item:
                 # the rest of the chunk belongs to that container, not to the parent Block.
-                if self.stack and entry.parent is not self.stack[-1].block.on_add(self.stack[-1].el):
+                # Also, if the parent Block is the one actively being parsed, let its parser loop handle
+                # the rest of the chunk instead of recursing deeper for every sibling.
+                if self.stack and (
+                    self.working is self.stack[-1] or
+                    entry.parent is not self.stack[-1].block.on_add(self.stack[-1].el)
+                ):
                     break
 
             # The Block does not or no longer accepts more content

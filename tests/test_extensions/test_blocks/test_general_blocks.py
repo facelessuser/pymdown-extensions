@@ -587,6 +587,20 @@ class TestNestedBlocksAndLists(util.MdCase):
             True
         )
 
+    def test_many_adjacent_blocks_in_block(self):
+        """Test that adjacent blocks in a block are not limited by the recursion limit."""
+
+        count = 500
+        for between, expected in (('', ''), ('text\n', '<p>text</p>\n')):
+            with self.subTest(between=between):
+                self.assertEqual(
+                    markdown.markdown(
+                        '//// html | section\n' + ('/// html | div\nbody\n///\n' + between) * count + '////\n\nafter',
+                        extensions=['pymdownx.blocks.html']
+                    ),
+                    '<section>\n' + ('<div>\n<p>body</p>\n</div>\n' + expected) * count + '</section>\n<p>after</p>'
+                )
+
     def test_adjacent_blocks_in_list_in_block(self):
         """Test adjacent blocks, with no blank line between them, in a list nested in a block."""
 
