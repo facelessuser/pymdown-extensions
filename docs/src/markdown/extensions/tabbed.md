@@ -226,8 +226,12 @@ Here we show what it visually looks like, what the generated HTML looks like, an
       border-radius: 0.1rem;
     }
 
+    /* Keep the radio in the keyboard tab order without displaying it. */
     .tabbed-set > input {
-      display: none;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      clip-path: inset(50%);
     }
 
     .tabbed-set label {
@@ -260,6 +264,11 @@ Here we show what it visually looks like, what the generated HTML looks like, an
     }
 
     @media screen {
+      .tabbed-set > input:focus-visible + label {
+        outline: 2px solid currentColor;
+        outline-offset: -2px;
+      }
+
       .tabbed-set input:nth-child(n+1):checked + label + .tabbed-content {
         order: 99;
         display: block;
@@ -370,6 +379,11 @@ to some practical number.
 The example below styles the tabs, adds indicators that work as buttons to navigate to the next tab when the there
 are overflowed tabs, and scrolls tabs into view smoothly.
 
+Press Tab to reach the selected tab, then use the arrow keys to select another tab. When the label strip overflows,
+the CSS does not scroll the focused label into view. The optional `tabScroll` helper in the JS example scrolls the
+label into view when the selection changes. It does not scroll on focus alone, so an already selected label may
+remain offscreen when you tab into the group.
+
 === "Preview"
     ![Tabbed Style Alternate](../images/tabbed-alternate.png)
 
@@ -420,8 +434,13 @@ are overflowed tabs, and scrolls tabs into view smoothly.
       border-radius: 0.1rem;
     }
 
+    /* Keep the radio in the keyboard tab order without displaying it. */
     .tabbed-alternate > input {
-      display: none;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      clip-path: inset(50%);
     }
 
     .tabbed-labels {
@@ -489,6 +508,13 @@ are overflowed tabs, and scrolls tabs into view smoothly.
       display: none;
     }
     @media screen {
+      .tabbed-alternate > input:nth-child(1):focus-visible ~ .tabbed-labels > :nth-child(1),
+      .tabbed-alternate > input:nth-child(2):focus-visible ~ .tabbed-labels > :nth-child(2),
+      .tabbed-alternate > input:nth-child(3):focus-visible ~ .tabbed-labels > :nth-child(3) {
+        outline: 2px solid currentColor;
+        outline-offset: -2px;
+      }
+
       .tabbed-alternate input:nth-child(1):checked ~ .tabbed-labels > :nth-child(1),
       .tabbed-alternate input:nth-child(2):checked ~ .tabbed-labels > :nth-child(2),
       .tabbed-alternate input:nth-child(3):checked ~ .tabbed-labels > :nth-child(3) {
