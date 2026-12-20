@@ -60,9 +60,9 @@ RE_TAG_HTML = r'''(?xusi)
 
 
 def is_directory(path):
-    """Check if the URL path ends with a directory separator (backslash is also a separator on Windows)."""
+    """A trailing separator or a final dot segment denotes a directory."""
 
-    return path.endswith(('/', '\\') if util.is_win() else '/')
+    return path.endswith(('/', '\\') if util.is_win() else '/') or os.path.basename(path) in ('.', '..')
 
 
 def build_url(original, scheme, netloc, path, params, query, fragment):

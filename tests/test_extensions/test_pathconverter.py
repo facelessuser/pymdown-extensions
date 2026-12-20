@@ -24,6 +24,10 @@ class TestRelative(util.MdCase):
             '[guide](guide/?lang=en#intro)',
             '<p><a href="test_extensions/guide/?lang=en#intro">guide</a></p>'
         )
+        self.check_markdown(
+            '[guide](guide/.?lang=en#intro)',
+            '<p><a href="test_extensions/guide/?lang=en#intro">guide</a></p>'
+        )
 
     def test_ambiguous_ampersand(self):
         """Parameters that start with the name of a character reference are not changed."""
@@ -352,6 +356,10 @@ class TestAbsolute(util.MdCase):
             '[guide](guide/?lang=en#intro)',
             '<p><a href="/Some/fake/path/guide/?lang=en#intro">guide</a></p>'
         )
+        self.check_markdown(
+            '[guide](..?lang=en#intro)',
+            '<p><a href="/Some/fake/?lang=en#intro">guide</a></p>'
+        )
 
     def test_ambiguous_ampersand(self):
         """Parameters that start with the name of a character reference are not changed."""
@@ -555,6 +563,10 @@ class TestAbsoluteFileScheme(TestAbsolute):
         self.check_markdown(
             '[guide](guide/?lang=en#intro)',
             '<p><a href="file:///Some/fake/path/guide/?lang=en#intro">guide</a></p>'
+        )
+        self.check_markdown(
+            '[guide](guide/..?lang=en#intro)',
+            '<p><a href="file:///Some/fake/path/?lang=en#intro">guide</a></p>'
         )
 
     def test_ambiguous_ampersand(self):
