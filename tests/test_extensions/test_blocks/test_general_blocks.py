@@ -861,6 +861,94 @@ class TestNestedBlocksAndLists(util.MdCase):
         )
 
 
+class TestConsecutiveBlocks(unittest.TestCase):
+    """Test that many consecutive blocks do not repeatedly process the rest of the document."""
+
+    COUNT = 4000
+
+    def convert(self, text, **config):
+        """Convert the text."""
+
+        return markdown.markdown(
+            text,
+            extensions=['pymdownx.blocks.html', 'pymdownx.blocks.tab'],
+            extension_configs={'pymdownx.blocks.tab': config}
+        )
+
+    def test_detab_nothing_to_remove(self):
+        """Test that text is returned as is, not rebuilt, when there is no indentation to remove."""
+
+        md = markdown.Markdown(extensions=['pymdownx.blocks.html'])
+        detab = md.parser.blockprocessors['blocks'].detab_by_length
+
+        for text, length in (('a\n    b\nc', 0), ('    a\nb', 0), ('a\n    b\nc', 4), ('  a\n    b', 4), ('abc', 4)):
+            with self.subTest(text=text, length=length):
+                result, rest = detab(text, length)
+                self.assertIs(result, text)
+                self.assertEqual(rest, '')
+
+    def test_detab(self):
+        """Test that indentation is removed up to the first line that is not indented."""
+
+        md = markdown.Markdown(extensions=['pymdownx.blocks.html'])
+        detab = md.parser.blockprocessors['blocks'].detab_by_length
+
+        self.assertEqual(detab('    a\n\n        b\nc\n    d', 4), ('a\n\n    b', 'c\n    d'))
+        self.assertEqual(detab('\n    a\nb', 4), ('\na', 'b'))
+
+    def test_consecutive_blocks(self):
+        """Test many consecutive blocks."""
+
+        self.assertEqual(
+            self.convert('/// html | div\nbody\n///\n' * self.COUNT),
+            '\n'.join(['<div>\n<p>body</p>\n</div>'] * self.COUNT)
+        )
+
+    def test_consecutive_blocks_in_list_in_block(self):
+        """Test many consecutive blocks in a list that is in a block."""
+
+        result = self.convert(
+            '//// html | section\n\n- item\n\n' + '    /// html | div\n    body\n    ///\n' * self.COUNT + '\n////\n'
+        )
+        self.assertEqual(
+            result,
+            '<section>\n<ul>\n<li>\n<p>item</p>\n' +
+            '<div>\n<p>body</p>\n</div>\n' * self.COUNT +
+            '</li>\n</ul>\n</section>'
+        )
+
+    def test_consecutive_tabs(self):
+        """Test many consecutive tabs, all of which request to be selected."""
+
+        for alternate in (False, True):
+            with self.subTest(alternate_style=alternate):
+                result = self.convert(
+                    '/// tab | x\n    select: true\n\nbody\n///\n' * self.COUNT,
+                    alternate_style=alternate
+                )
+                self.assertIn(f'data-tabs="1:{self.COUNT}"', result)
+                self.assertEqual(result.count('<input '), self.COUNT)
+                self.assertEqual(result.count('<p>body</p>'), self.COUNT)
+                self.assertEqual(result.count('checked="checked"'), 1)
+                self.assertIn(f'<input checked="checked" id="__tabbed_1_{self.COUNT}"', result)
+
+    def test_nested_tab_select(self):
+        """Test that selecting a tab only affects the group that the tab is in."""
+
+        text = (
+            '//// tab | A\n    select: true\n\n'
+            '/// tab | A1\n///\n\n/// tab | A2\n    select: true\n///\n\n/// tab | A3\n///\n////\n\n'
+            '//// tab | B\n\n/// tab | B1\n///\n////\n\n'
+            '//// tab | C\n    select: true\n\n////\n'
+        )
+        for alternate in (False, True):
+            with self.subTest(alternate_style=alternate):
+                result = self.convert(text, alternate_style=alternate)
+                self.assertEqual(result.count('checked="checked"'), 3)
+                for tab in ('1_3', '2_2', '3_1'):
+                    self.assertIn(f'<input checked="checked" id="__tabbed_{tab}"', result)
+
+
 class TestBlocksMdInHTML(util.MdCase):
     """Test blocks with `md_in_html`."""
 

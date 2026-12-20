@@ -3,6 +3,11 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## 14.0.2
+
+-   **FIX**: Blocks: Fix quadratic processing time with many consecutive blocks that have no blank lines between them.
+-   **FIX**: Blocks Tab: Fix quadratic processing time with many tabs in one tab group.
+
 ## 14.0.1
 
 -   **ENHANCE**: Tasklist: Reduce memory usage by processing list items directly under each parent.
