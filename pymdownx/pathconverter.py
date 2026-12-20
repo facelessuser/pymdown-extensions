@@ -60,7 +60,7 @@ RE_TAG_HTML = r'''(?xusi)
 
 
 def is_directory(path):
-    """A trailing separator or a final dot segment denotes a directory."""
+    """Check if the decoded path ends with a separator (including a backslash on Windows) or a dot segment."""
 
     return path.endswith(('/', '\\') if util.is_win() else '/') or os.path.basename(path) in ('.', '..')
 
@@ -94,8 +94,8 @@ def repl_relative(m, base_path, relative_path):
         if not is_url:
             # Get the absolute path of the file or return
             # if we can't resolve the path
-            directory = is_directory(path)
             path = util.url2path(path)
+            directory = is_directory(path)
             if (not is_absolute):
                 # Convert current relative path to absolute
                 path = os.path.relpath(
@@ -131,8 +131,8 @@ def repl_absolute(m, base_path, file_scheme):
         scheme, netloc, path, params, query, fragment, is_url, is_absolute = util.parse_url(original, unescape=False)
 
         if (not is_absolute and not is_url):
-            directory = is_directory(path)
             path = util.url2path(path)
+            directory = is_directory(path)
             path = os.path.normpath(os.path.join(base_path, path))
             path = util.path2url(path)
             if directory and not path.endswith('/'):

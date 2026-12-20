@@ -3,6 +3,11 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## 14.0.2
+
+-   **FIX**: PathConverter: Links that end with `.` or `..`, such as `..` or `..?lang=en#intro`, are now also treated as
+    directories and converted with a trailing slash.
+
 ## 14.0.1
 
 -   **ENHANCE**: Tasklist: Reduce memory usage by processing list items directly under each parent.

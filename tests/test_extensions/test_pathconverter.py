@@ -28,6 +28,10 @@ class TestRelative(util.MdCase):
             '[guide](guide/.?lang=en#intro)',
             '<p><a href="test_extensions/guide/?lang=en#intro">guide</a></p>'
         )
+        self.check_markdown(
+            '[guide](guide/%2e?lang=en#intro)',
+            '<p><a href="test_extensions/guide/?lang=en#intro">guide</a></p>'
+        )
 
     def test_ambiguous_ampersand(self):
         """Parameters that start with the name of a character reference are not changed."""
@@ -360,6 +364,10 @@ class TestAbsolute(util.MdCase):
             '[guide](..?lang=en#intro)',
             '<p><a href="/Some/fake/?lang=en#intro">guide</a></p>'
         )
+        self.check_markdown(
+            '[guide](%2e%2e?lang=en#intro)',
+            '<p><a href="/Some/fake/?lang=en#intro">guide</a></p>'
+        )
 
     def test_ambiguous_ampersand(self):
         """Parameters that start with the name of a character reference are not changed."""
@@ -568,6 +576,10 @@ class TestAbsoluteFileScheme(TestAbsolute):
             '[guide](guide/..?lang=en#intro)',
             '<p><a href="file:///Some/fake/path/?lang=en#intro">guide</a></p>'
         )
+        self.check_markdown(
+            '[guide](guide/%2e%2e?lang=en#intro)',
+            '<p><a href="file:///Some/fake/path/?lang=en#intro">guide</a></p>'
+        )
 
     def test_ambiguous_ampersand(self):
         """Parameters that start with the name of a character reference are not changed."""
@@ -669,6 +681,20 @@ class TestWindowsAbs(util.MdCase):
                 r'<p><a href="/C%3A/Some/fake/path/guide%5C?lang=en#intro">guide</a></p>'
             )
 
+    def test_windows_dot_segment_link(self):
+        """Test that a dot segment after a backslash is treated as a directory only on Windows."""
+
+        if util.is_win():
+            self.check_markdown(
+                r'<a href="guide\..?lang=en#intro">guide</a>',
+                r'<p><a href="/C:/Some/fake/path/?lang=en#intro">guide</a></p>'
+            )
+        else:
+            self.check_markdown(
+                r'<a href="guide\..?lang=en#intro">guide</a>',
+                r'<p><a href="/C%3A/Some/fake/path/guide%5C..?lang=en#intro">guide</a></p>'
+            )
+
 
 class TestWindowsAbsFileScheme(util.MdCase):
     """Test windows specific cases for absolute with file:// scheme."""
@@ -709,6 +735,20 @@ class TestWindowsAbsFileScheme(util.MdCase):
                 r'<p><a href="file:///C%3A/Some/fake/path/guide%5C?lang=en#intro">guide</a></p>'
             )
 
+    def test_windows_dot_segment_link(self):
+        """Test that a dot segment after a backslash is treated as a directory only on Windows."""
+
+        if util.is_win():
+            self.check_markdown(
+                r'<a href="guide\..?lang=en#intro">guide</a>',
+                r'<p><a href="file:///C:/Some/fake/path/?lang=en#intro">guide</a></p>'
+            )
+        else:
+            self.check_markdown(
+                r'<a href="guide\..?lang=en#intro">guide</a>',
+                r'<p><a href="file:///C%3A/Some/fake/path/guide%5C..?lang=en#intro">guide</a></p>'
+            )
+
 
 class TestWindowsRel(util.MdCase):
     """Test windows specific cases for relative."""
@@ -747,6 +787,20 @@ class TestWindowsRel(util.MdCase):
             self.check_markdown(
                 r'<a href="guide\?lang=en#intro">guide</a>',
                 r'<p><a href="../../fake/path/guide%5C?lang=en#intro">guide</a></p>'
+            )
+
+    def test_windows_dot_segment_link(self):
+        """Test that a dot segment after a backslash is treated as a directory only on Windows."""
+
+        if util.is_win():
+            self.check_markdown(
+                r'<a href="guide\..?lang=en#intro">guide</a>',
+                r'<p><a href="../../fake/path/?lang=en#intro">guide</a></p>'
+            )
+        else:
+            self.check_markdown(
+                r'<a href="guide\..?lang=en#intro">guide</a>',
+                r'<p><a href="../../fake/path/guide%5C..?lang=en#intro">guide</a></p>'
             )
 
 
