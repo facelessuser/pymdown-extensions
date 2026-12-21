@@ -228,6 +228,7 @@ polyfills
 positionally
 postfix
 pre
+precomposed
 prepend
 prepended
 prepending
@@ -298,5 +299,6 @@ uslugify
 validator
 validators
 versa
+viramas
 whitespace
 whynne

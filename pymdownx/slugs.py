@@ -31,7 +31,14 @@ RE_INVALID_SLUG_CHAR = re.compile(r'[^\w\- ]', re.UNICODE)
 RE_ASCII_LETTERS = re.compile(r'[A-Z]', re.UNICODE)
 
 
-def _uslugify(text, sep, case="none", percent_encode=False, normalize='NFC'):
+def _keep_mark(m):
+    """Keep combining marks (Unicode category `M`) and remove any other invalid character."""
+
+    c = m.group(0)
+    return c if unicodedata.category(c).startswith('M') else ''
+
+
+def _uslugify(text, sep, case="none", percent_encode=False, normalize='NFC', keep_marks=False):
     """Unicode slugify (`utf-8`)."""
 
     # Normalize, Strip html tags, strip leading and trailing whitespace, and lower
@@ -49,7 +56,7 @@ def _uslugify(text, sep, case="none", percent_encode=False, normalize='NFC'):
         slug = slug.casefold()
 
     # Replace spaces with the literal word separator.
-    slug = RE_INVALID_SLUG_CHAR.sub('', slug).replace(' ', sep)
+    slug = RE_INVALID_SLUG_CHAR.sub(_keep_mark if keep_marks else '', slug).replace(' ', sep)
 
     return quote(slug.encode('utf-8')) if percent_encode else slug
 
@@ -60,4 +67,7 @@ def slugify(**kwargs):
     case = kwargs.get('case', 'none')
     percent = kwargs.get('percent_encode', False)
     normalize = kwargs.get('normalize', 'NFC')
-    return functools.partial(_uslugify, case=case, percent_encode=percent, normalize=normalize)
+    keep_marks = kwargs.get('keep_marks', False)
+    return functools.partial(
+        _uslugify, case=case, percent_encode=percent, normalize=normalize, keep_marks=keep_marks
+    )
