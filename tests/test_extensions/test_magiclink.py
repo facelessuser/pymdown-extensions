@@ -330,6 +330,22 @@ class TestMagicLinkShorthand(util.MdCase):
             r'<p>gitlab:user/repo?1173</p>'
         )
 
+    def test_no_partial_repo_after_path(self):
+        """Test that a reference is not matched from the middle of a path segment."""
+
+        self.check_markdown(
+            r'aa/bb/cc#1 and path/to/file.py#1',
+            r'<p>aa/bb/cc#1 and path/to/file.py#1</p>'
+        )
+
+    def test_no_partial_repo_after_path_commit(self):
+        """Test that a commit reference is not matched from the middle of a path segment."""
+
+        self.check_markdown(
+            r'aa/bb/cc@181c06d1f11fa29961b334e90606ed1f1ec7a7cc',
+            r'<p>aa/bb/cc@181c06d1f11fa29961b334e90606ed1f1ec7a7cc</p>'
+        )
+
 
 class TestMagicLinkExternalShorthand(util.MdCase):
     """Test cases for repo link shortening."""
