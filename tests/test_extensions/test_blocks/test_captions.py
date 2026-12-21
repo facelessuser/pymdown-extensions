@@ -2279,6 +2279,90 @@ class TestBlocksCaptionAutoLevelPrepend(util.MdCase):
         )
 
 
+class TestBlocksCaptionBlockHtmlPrefix(util.MdCase):
+    """Test caption prefixes when the caption starts with stashed block-level HTML."""
+
+    extension = ['pymdownx.blocks.caption', 'pymdownx.superfences']
+    extension_configs = {
+        'pymdownx.superfences': {
+            'custom_fences': [
+                {'name': 'text', 'class': 'text', 'format': lambda src, *args, **kwargs: f'<pre>{src}</pre>'}
+            ]
+        }
+    }
+
+    def test_auto_prefix_block_html_start(self):
+        """Test auto caption prefix is not inserted into the paragraph of stashed block HTML."""
+
+        self.check_markdown(
+            R'''
+            A paragraph with a fenced code caption.
+            /// figure-caption
+            ```text
+            code
+            ```
+
+            Text after.
+            ///
+
+            A paragraph with a raw HTML caption.
+            /// figure-caption
+            <div>raw</div>
+            ///
+
+            A paragraph with an inline raw HTML caption.
+            /// figure-caption
+            <b>raw</b>
+            ///
+            ''',
+            R'''
+            <figure id="__figure-caption_1">
+            <p>A paragraph with a fenced code caption.</p>
+            <figcaption><p><span class="caption-prefix">Figure 1.</span></p>
+            <pre>code</pre>
+            <p>Text after.</p>
+            </figcaption>
+            </figure>
+            <figure id="__figure-caption_2">
+            <p>A paragraph with a raw HTML caption.</p>
+            <figcaption><p><span class="caption-prefix">Figure 2.</span></p>
+            <div>raw</div>
+            </figcaption>
+            </figure>
+            <figure id="__figure-caption_3">
+            <p>A paragraph with an inline raw HTML caption.</p>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 3.</span> <b>raw</b></p>
+            </figcaption>
+            </figure>
+            ''',
+            True
+        )
+
+    def test_manual_prefix_block_html_start(self):
+        """Test manual caption prefix is not inserted into the paragraph of stashed block HTML."""
+
+        self.check_markdown(
+            R'''
+            A paragraph with a fenced code caption.
+            /// figure-caption | 1
+            ```text
+            code
+            ```
+            ///
+            ''',
+            R'''
+            <figure id="__figure-caption_1">
+            <p>A paragraph with a fenced code caption.</p>
+            <figcaption><p><span class="caption-prefix">Figure 1.</span></p>
+            <pre>code</pre>
+            </figcaption>
+            </figure>
+            ''',
+            True
+        )
+
+
 class TestBlocksCaptionCustomPrefix(util.MdCase):
     """Test Blocks caption cases with `auto` level."""
 

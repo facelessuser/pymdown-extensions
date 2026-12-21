@@ -30,6 +30,7 @@ from .block import Block, type_html_identifier
 from .. blocks import BlocksExtension
 from .html import parse_selectors
 from markdown.treeprocessors import Treeprocessor
+from markdown import util as mutil
 from weakref import WeakKeyDictionary
 import re
 
@@ -59,6 +60,26 @@ class FigureState:
         self.prepend = prepend
 
 
+def is_block_html_placeholder(p, md):
+    """
+    Check if the paragraph only holds a placeholder for stashed, block-level HTML.
+
+    Python Markdown wraps such placeholders in a paragraph and later unwraps them,
+    so the paragraph is not a real paragraph that a prefix can be inserted into.
+    """
+
+    if len(p) or not p.text:
+        return False
+    m = mutil.HTML_PLACEHOLDER_RE.fullmatch(p.text.strip())
+    if m is None:
+        return False
+    index = int(m.group(1))
+    if index >= len(md.htmlStash.rawHtmlBlocks) or 'raw_html' not in md.postprocessors:  # pragma: no cover
+        return False
+    raw_html = md.postprocessors['raw_html']
+    return raw_html.isblocklevel(raw_html.stash_to_string(md.htmlStash.rawHtmlBlocks[index]))
+
+
 def update_tag(el, fig_type, fig_num, template, prepend, md):
     """Update tag ID and caption prefix."""
 
@@ -72,7 +93,7 @@ def update_tag(el, fig_type, fig_num, template, prepend, md):
             if child.tag == 'figcaption':
                 children = list(child)
                 value = md.htmlStash.store(template.format(fig_num))
-                if not len(children) or children[0].tag != 'p':
+                if not len(children) or children[0].tag != 'p' or is_block_html_placeholder(children[0], md):
                     p = etree.Element('p')
                     span = etree.SubElement(p, 'span', {'class': 'caption-prefix'})
                     span.text = value

@@ -25,6 +25,8 @@ icon: lucide/scroll-text
     extremely large number. Such captions, and nesting depths greater than 99, are now rejected as invalid.
 -   **FIX**: Snippets: A snippet path that is a directory is now treated as a missing snippet instead of raising an
     unexpected error, and no longer hides a file with the same name in a later base path.
+-   **FIX**: Blocks.Caption: When a caption starts with block-level raw HTML, such as a fenced code block or a raw
+    `<div>`, the caption prefix is placed in its own paragraph instead of wrapping the HTML in a paragraph.
 
 ## 14.0.1
 
