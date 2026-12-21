@@ -2169,6 +2169,46 @@ class TestBlocksCaptionAutoLevelPrepend(util.MdCase):
             True
         )
 
+    def test_auto_prefix_inline_start(self):
+        """Test auto caption prefix keeps space before inline-formatted caption text."""
+
+        self.check_markdown(
+            R'''
+            A paragraph with an emphasized caption.
+            /// figure-caption
+            *Emphasized* caption.
+            ///
+
+            A paragraph with a code caption.
+            /// figure-caption
+            `code` caption.
+            ///
+
+            A paragraph with an empty caption.
+            /// figure-caption
+            ///
+            ''',
+            R'''
+            <figure id="__figure-caption_1">
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.</span> <em>Emphasized</em> caption.</p>
+            </figcaption>
+            <p>A paragraph with an emphasized caption.</p>
+            </figure>
+            <figure id="__figure-caption_2">
+            <figcaption>
+            <p><span class="caption-prefix">Figure 2.</span> <code>code</code> caption.</p>
+            </figcaption>
+            <p>A paragraph with a code caption.</p>
+            </figure>
+            <figure id="__figure-caption_3">
+            <figcaption><p><span class="caption-prefix">Figure 3.</span></p></figcaption>
+            <p>A paragraph with an empty caption.</p>
+            </figure>
+            ''',
+            True
+        )
+
 
 class TestBlocksCaptionCustomPrefix(util.MdCase):
     """Test Blocks caption cases with `auto` level."""

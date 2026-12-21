@@ -3,6 +3,11 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## Unreleased
+
+-   **FIX**: Blocks.Caption: Keep the space between an auto-generated caption prefix and a caption that starts with
+    inline formatting (such as `*italic*` or `` `code` ``).
+
 ## 14.0.2
 
 -   **FIX**: PathConverter: Links that end with `.` or `..`, such as `..` or `..?lang=en#intro`, are now also treated as
