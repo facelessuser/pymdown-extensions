@@ -479,6 +479,41 @@ caption
 The inline shorthand behaves the same as the `attrs` front matter and will override any automatically generated ID. It
 is available for all caption types, so the same syntax applies to `table-caption`, custom types, etc.
 
+### Automatic Link Text
+
+When [`link_text`](#global-options) is enabled, an empty link that points to a numbered figure on the same page will have
+its text generated from the figure's type and number. This avoids having to update link text when figures are added,
+removed, or moved around.
+
+```
+In the following, [](#fig-diagram) shows a decision diagram.
+
+![placeholder](../../../images/placeholder.jpeg)
+/// figure-caption
+    attrs: {id: fig-diagram}
+Decision Diagram
+///
+```
+
+With the default types, the link above would read `Figure 1`. The text comes from the figure type's `link` template,
+see [Configuring Figure Types](#configuring-figure-types) for how to change it.
+
+Only links with no content of their own, in the form `[](#id)`, are filled in. Links that already have text are left
+alone, as are links whose target is not a numbered figure, such as a figure type without a prefix, a figure that is
+deeper than `auto_level` allows, or a figure in manual mode with no number specified.
+
+/// warning | Same Page Only
+Figure numbers are counted per page, so link text can only be generated for figures on the same page. A link to a
+figure on another page, such as `[](other.md#fig-diagram)`, is left empty.
+
+Because auto-generated IDs change when figures are reordered, it is recommended to give any figure you link to a
+[static ID](#static-ids).
+///
+
+/// new | New 14.1
+Automatic link text was added in 14.1.
+///
+
 ### Classes and Attributes
 
 Captions also allows for adding arbitrary classes and attributes in addition to normal IDs. Simply chain the attributes
@@ -517,6 +552,32 @@ extenconfigs = {
             {
                 'name': 'table-caption',
                 'prefix': 'Table {}.'
+            }
+        ]
+    }
+}
+```
+
+Each type can also specify an optional `link` template that is used to generate the text of empty links to figures of
+that type when [`link_text`](#automatic-link-text) is enabled. Like `prefix`, it is inserted as raw HTML and must
+contain `{}` for the figure number. Types without a `link` template will not have link text generated. The default
+`figure-caption` and `table-caption` types use `Figure {}` and `Table {}` respectively.
+
+```py
+extenconfigs = {
+    "pymdownx.blocks.caption": {
+        "link_text": True,
+        "types": [
+            'caption',
+            {
+                'name': 'figure-caption',
+                'prefix': 'Figure {}.',
+                'link': 'Fig. {}'
+            },
+            {
+                'name': 'table-caption',
+                'prefix': 'Table {}.',
+                'link': 'Table {}'
             }
         ]
     }
@@ -574,10 +635,11 @@ Using raw HTML in prefix templates was added in 10.16.
 
 Options        | Type       | Descriptions
 -------------  | ---------- | ------------
-`types`        | list       | A list of figure types. Figure types must specify a name and can specify an optional prefix template where `{}` is where the figure number will be inserted.
+`types`        | list       | A list of figure types. Figure types must specify a name and can specify an optional prefix template and link template where `{}` is where the figure number will be inserted.
 `prepend`      | boolean    | Prepend captions opposed appending captions to figures. Disabled by default.
 `auto`         | boolean    | Auto add IDs to all figure types that include prefix templates. Enabled by default.
 `auto_level`   | integer    | Limit auto prefixing to a certain depth. Default is 0 which disables limiting.
+`link_text`    | boolean    | Generate the text of empty, same-page links to numbered figures from the figure type's `link` template. Disabled by default.
 
 ## Per Block Options
 

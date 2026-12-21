@@ -6,6 +6,8 @@ icon: lucide/scroll-text
 ## 14.1.0
 
 -   **NEW**: Slugs: Add the `keep_marks` option to keep combining marks, such as vowel signs and viramas, in slugs.
+-   **NEW**: Blocks.Caption: Add the `link_text` option to generate the text of empty, same-page links to numbered
+    figures, such as `[](#fig-id)` becoming `Figure 1`. Figure types accept a new `link` template for this text.
 -   **FIX**: Blocks.HTML, Blocks.Caption: Resolve CSS escapes in the selector, so `div.md\:flex` gives the class `md:flex` and
     `[title="say \"hi\""]` gives the value `say "hi"`, instead of keeping the backslashes. A literal backslash, even in
     a quoted value, must be escaped: `[title="C:\\temp"]`.

@@ -23,6 +23,9 @@ Class, IDs, or other attributes will be attached to the figure, not the caption.
     default, disables the feature, 1 would show only auto-generate IDs and
     prefixes for the outermost figures with prefixes, etc. This level is only
     considered for each figure type individually.
+`link_text`:
+    Fill in the text of empty, same-page links (`[](#id)`) that target a numbered
+    figure using the figure type's `link` template. Only works within the same page.
 
 """
 import xml.etree.ElementTree as etree
@@ -31,6 +34,7 @@ from .. blocks import BlocksExtension
 from .html import parse_selectors
 from markdown.treeprocessors import Treeprocessor
 from markdown import util as mutil
+from urllib.parse import unquote
 from weakref import WeakKeyDictionary
 import re
 
@@ -80,12 +84,16 @@ def is_block_html_placeholder(p, md):
     return raw_html.isblocklevel(raw_html.stash_to_string(md.htmlStash.rawHtmlBlocks[index]))
 
 
-def update_tag(el, fig_type, fig_num, template, prepend, md):
+def update_tag(el, fig_type, fig_num, template, prepend, md, links=None):
     """Update tag ID and caption prefix."""
 
     # Auto add an ID
     if 'id' not in el.attrib:
         el.attrib['id'] = f'__{fig_type}_' + '_'.join(str(x) for x in fig_num.split('.'))
+
+    # Track the figure so that empty links to it can have their text generated
+    if links is not None:
+        links[el] = (fig_type, fig_num)
 
     # Prefix the caption with a given numbered prefix
     if template:
@@ -110,15 +118,58 @@ def update_tag(el, fig_type, fig_num, template, prepend, md):
                     p.insert(0, span)
 
 
+class CaptionLinkTreeprocessor(Treeprocessor):
+    """Generate text for empty, same-page links to numbered figures."""
+
+    def __init__(self, md, link_templates, links):
+        """Initialize."""
+
+        super().__init__(md)
+
+        self.links = links
+        self.link_templates = link_templates
+
+    def run(self, doc):
+        """Fill in empty links that target numbered figures."""
+
+        # Gather numbered figures by ID, first ID wins
+        targets = {}
+        for el in doc.iter('figure'):
+            link = self.links.pop(el, None)
+            if link is None:
+                continue
+            fig_type, fig_num = link
+            template = self.link_templates.get(fig_type, '')
+            fig_id = el.attrib.get('id', '')
+            if template and fig_id and fig_id not in targets:
+                targets[fig_id] = template.format(fig_num)
+
+        if not targets:
+            return
+
+        # Fill in links that have no content of their own
+        for el in doc.iter('a'):
+            href = el.attrib.get('href', '')
+            if not href.startswith('#') or el.text or len(el):
+                continue
+            target = href[1:]
+            text = targets.get(target)
+            if text is None:
+                text = targets.get(unquote(target))
+            if text is not None:
+                el.text = self.md.htmlStash.store(text)
+
+
 class CaptionTreeprocessor(Treeprocessor):
     """Caption tree processor."""
 
-    def __init__(self, md, types, config, figures):
+    def __init__(self, md, types, config, figures, links):
         """Initialize."""
 
         super().__init__(md)
 
         self.figures = figures
+        self.links = links
         self.auto = config['auto']
         self.prepend = config['prepend']
         self.auto_level = max(0, config['auto_level'])
@@ -214,7 +265,8 @@ class CaptionTreeprocessor(Treeprocessor):
                     '.'.join(str(x) for x in counter[:stack + 1]),
                     self.fig_types.get(fig_type, ''),
                     state.prepend,
-                    self.md
+                    self.md,
+                    self.links
                 )
 
         # Figures are now numbered, so their state is no longer needed
@@ -239,6 +291,7 @@ class Caption(Block):
         self.auto = self.config['auto']
         self.prepend = self.config['prepend']
         self.figures = self.config['figures']
+        self.links = self.config['links']
         self.caption = None
         self.fig_num = ''
         self.level = ''
@@ -372,7 +425,8 @@ class Caption(Block):
                     self.fig_num,
                     prefix,
                     self.prepend,
-                    self.md
+                    self.md,
+                    self.links
                 )
 
 
@@ -388,16 +442,22 @@ class CaptionExtension(BlocksExtension):
                     'caption',
                     {
                         'name': 'figure-caption',
-                        'prefix': 'Figure {}.'
+                        'prefix': 'Figure {}.',
+                        'link': 'Figure {}'
                     },
                     {
                         'name': 'table-caption',
-                        'prefix': 'Table {}.'
+                        'prefix': 'Table {}.',
+                        'link': 'Table {}'
                     }
                 ],
                 "Configure types a list of types, each type is a dictionary that defines a 'name' and 'prefix' "
-                "A template must contain '{}' for numerical insertions unless the template is an empty string "
-                "which will assume no prefix should be used."
+                "and optionally a 'link' template. A template must contain '{}' for numerical insertions unless "
+                "the template is an empty string which will assume no prefix should be used."
+            ],
+            "link_text": [
+                False,
+                "Generate text for empty, same-page links that target numbered figures - Default: False"
             ],
             "auto_level": [
                 0,
@@ -422,19 +482,24 @@ class CaptionExtension(BlocksExtension):
 
         # Track figure state by element. Entries never outlive their element, even if a conversion fails.
         figures = WeakKeyDictionary()
+        links = WeakKeyDictionary() if config['link_text'] else None
 
         # Generate an details subclass based on the given names.
         types = {}
+        link_templates = {}
         for obj in config['types']:
             if isinstance(obj, dict):
                 name = obj['name']
                 prefix = obj.get('prefix', '')
                 classes = obj.get('classes', '')
+                link = obj.get('link', '')
             else:
                 name = obj
                 prefix = ''
                 classes = ''
+                link = ''
             types[name] = prefix
+            link_templates[name] = link
             subclass = RE_SEP.sub('', name).title()
             block_mgr.register(
                 type(
@@ -451,12 +516,16 @@ class CaptionExtension(BlocksExtension):
                     'auto_level': config['auto_level'],
                     'auto': config['auto'],
                     'prepend': config['prepend'],
-                    'figures': figures
+                    'figures': figures,
+                    'links': links
                 }
             )
 
         if config['auto']:
-            md.treeprocessors.register(CaptionTreeprocessor(md, types, config, figures), 'caption-auto', 4)
+            md.treeprocessors.register(CaptionTreeprocessor(md, types, config, figures, links), 'caption-auto', 4)
+
+        if links is not None:
+            md.treeprocessors.register(CaptionLinkTreeprocessor(md, link_templates, links), 'caption-link', 3.9)
 
 
 def makeExtension(*args, **kwargs):

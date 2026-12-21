@@ -2405,6 +2405,326 @@ class TestBlocksCaptionCustomPrefix(util.MdCase):
         )
 
 
+class TestBlocksCaptionLinkText(util.MdCase):
+    """Test Blocks caption link text generation."""
+
+    extension = ['pymdownx.blocks.caption', 'tables']
+    extension_configs = {
+        'pymdownx.blocks.caption': {
+            'link_text': True,
+            'auto_level': 2
+        }
+    }
+
+    def test_link_text(self):
+        """Test link text, including forward references and static IDs."""
+
+        self.check_markdown(
+            R'''
+            See [](#diagram) and [](#__table-caption_1).
+
+            ![placeholder](diagram.svg)
+            /// figure-caption
+                attrs: {id: diagram}
+            Decision Diagram
+            ///
+
+            | a |
+            |---|
+            | b |
+            /// table-caption
+            A table.
+            ///
+
+            See [](#diagram) again.
+            ''',
+            R'''
+            <p>See <a href="#diagram">Figure 1</a> and <a href="#__table-caption_1">Table 1</a>.</p>
+            <figure id="diagram">
+            <p><img alt="placeholder" src="diagram.svg" /></p>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.</span> Decision Diagram</p>
+            </figcaption>
+            </figure>
+            <figure id="__table-caption_1">
+            <table>
+            <thead>
+            <tr>
+            <th>a</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td>b</td>
+            </tr>
+            </tbody>
+            </table>
+            <figcaption>
+            <p><span class="caption-prefix">Table 1.</span> A table.</p>
+            </figcaption>
+            </figure>
+            <p>See <a href="#diagram">Figure 1</a> again.</p>
+            ''',
+            True
+        )
+
+    def test_link_text_nested(self):
+        """Test link text for nested figures."""
+
+        self.check_markdown(
+            R'''
+            /// figure-caption
+                attrs: {id: inner}
+            Inner
+            ///
+
+            /// figure-caption
+            Outer
+            ///
+
+            See [](#inner).
+            ''',
+            R'''
+            <figure id="__figure-caption_1">
+            <figure id="inner">
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.1.</span> Inner</p>
+            </figcaption>
+            </figure>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.</span> Outer</p>
+            </figcaption>
+            </figure>
+            <p>See <a href="#inner">Figure 1.1</a>.</p>
+            ''',
+            True
+        )
+
+    def test_link_text_not_numbered(self):
+        """Test that figures excluded from numbering via `auto_level` get no link text."""
+
+        self.check_markdown(
+            R'''
+            /// figure-caption
+                attrs: {id: deep}
+            Deep
+            ///
+
+            /// figure-caption
+            Middle
+            ///
+
+            /// figure-caption
+            Outer
+            ///
+
+            See [](#deep).
+            ''',
+            R'''
+            <figure id="__figure-caption_1">
+            <figure id="__figure-caption_1_1">
+            <figure id="deep">
+            <figcaption>
+            <p>Deep</p>
+            </figcaption>
+            </figure>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.1.</span> Middle</p>
+            </figcaption>
+            </figure>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.</span> Outer</p>
+            </figcaption>
+            </figure>
+            <p>See <a href="#deep"></a>.</p>
+            ''',
+            True
+        )
+
+    def test_link_text_encoded(self):
+        """Test link text with a percent-encoded target."""
+
+        self.check_markdown(
+            R'''
+            Content
+            /// figure-caption
+                attrs: {id: größe}
+            Caption
+            ///
+
+            See [](#gr%C3%B6%C3%9Fe).
+            ''',
+            R'''
+            <figure id="größe">
+            <p>Content</p>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.</span> Caption</p>
+            </figcaption>
+            </figure>
+            <p>See <a href="#gr%C3%B6%C3%9Fe">Figure 1</a>.</p>
+            ''',
+            True
+        )
+
+    def test_link_text_untouched(self):
+        """Test that links with content, unknown targets, and other pages are untouched."""
+
+        self.check_markdown(
+            R'''
+            [Text](#diagram) [](#missing)
+            [](other.md#diagram) [](#plain)
+
+            Content
+            /// figure-caption
+                attrs: {id: diagram}
+            Caption
+            ///
+
+            Content
+            /// caption
+                attrs: {id: plain}
+            Caption
+            ///
+            ''',
+            R'''
+            <p><a href="#diagram">Text</a> <a href="#missing"></a>
+            <a href="other.md#diagram"></a> <a href="#plain"></a></p>
+            <figure id="diagram">
+            <p>Content</p>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.</span> Caption</p>
+            </figcaption>
+            </figure>
+            <figure id="plain">
+            <p>Content</p>
+            <figcaption>
+            <p>Caption</p>
+            </figcaption>
+            </figure>
+            ''',
+            True
+        )
+
+
+class TestBlocksCaptionLinkTextManual(util.MdCase):
+    """Test Blocks caption link text generation in manual mode."""
+
+    extension = ['pymdownx.blocks.caption']
+    extension_configs = {
+        'pymdownx.blocks.caption': {
+            'auto': False,
+            'link_text': True
+        }
+    }
+
+    def test_link_text_manual(self):
+        """Test link text with manual numbers."""
+
+        self.check_markdown(
+            R'''
+            See [](#manual) and [](#none).
+
+            Content
+            /// figure-caption | 3 #manual
+            Caption
+            ///
+
+            Content
+            /// figure-caption | #none
+            Caption
+            ///
+            ''',
+            R'''
+            <p>See <a href="#manual">Figure 3</a> and <a href="#none"></a>.</p>
+            <figure id="manual">
+            <p>Content</p>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 3.</span> Caption</p>
+            </figcaption>
+            </figure>
+            <figure id="none">
+            <p>Content</p>
+            <figcaption>
+            <p>Caption</p>
+            </figcaption>
+            </figure>
+            ''',
+            True
+        )
+
+
+class TestBlocksCaptionLinkTextCustom(util.MdCase):
+    """Test Blocks caption link text generation with custom templates."""
+
+    extension = ['pymdownx.blocks.caption']
+    extension_configs = {
+        'pymdownx.blocks.caption': {
+            'link_text': True,
+            'types': [
+                {
+                    'name': 'figure-caption',
+                    'prefix': 'Figure {}.',
+                    'link': 'Fig. <span class="caption-num">{}</span>'
+                },
+                {
+                    'name': 'table-caption',
+                    'prefix': 'Table {}.'
+                }
+            ]
+        }
+    }
+
+    def test_link_text_custom(self):
+        """Test custom HTML link template and a type without a link template."""
+
+        self.check_markdown(
+            R'''
+            See [](#__figure-caption_1)
+            and [](#__table-caption_1).
+
+            Content
+            /// figure-caption
+            Caption
+            ///
+
+            Content
+            /// table-caption
+            Caption
+            ///
+            ''',
+            R'''
+            <p>See <a href="#__figure-caption_1">Fig. <span class="caption-num">1</span></a>
+            and <a href="#__table-caption_1"></a>.</p>
+            <figure id="__figure-caption_1">
+            <p>Content</p>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.</span> Caption</p>
+            </figcaption>
+            </figure>
+            <figure id="__table-caption_1">
+            <p>Content</p>
+            <figcaption>
+            <p><span class="caption-prefix">Table 1.</span> Caption</p>
+            </figcaption>
+            </figure>
+            ''',
+            True
+        )
+
+    def test_link_text_no_figures(self):
+        """Test empty links when there are no numbered figures."""
+
+        self.check_markdown(
+            R'''
+            See [](#missing).
+            ''',
+            R'''
+            <p>See <a href="#missing"></a>.</p>
+            ''',
+            True
+        )
+
+
 class TestBlocksCaptionInvalidNumber(util.MdCase):
     """Test numbers and levels that cannot be used, with and without `auto`."""
 
@@ -2471,6 +2791,7 @@ class TestBlocksCaptionReservedAttributes(util.MdCase):
     extension = ['pymdownx.blocks.html', 'pymdownx.blocks.caption', 'md_in_html']
     extension_configs = {
         'pymdownx.blocks.caption': {
+            'link_text': True
         }
     }
 
@@ -2542,6 +2863,11 @@ class TestBlocksCaptionReservedAttributes(util.MdCase):
         self.check_html_figure(
             {'__figure_type': 'figure-caption', '__figure_level': '1', '__figure_num': '4', '__figure_prepend': '1'}
         )
+
+    def test_html_link(self):
+        """Test link attributes on an HTML block."""
+
+        self.check_html_figure({'__figure_link_num': '4'})
 
     def test_md_in_html(self):
         """Test attributes on a raw HTML figure."""
