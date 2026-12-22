@@ -42,6 +42,8 @@ Classes and IDs and arbitrary attributes can be specified by using selector-like
   (`#!css div[attr=value]`),
   quoted values (`#!css div[attr="quoted value"]`), and even multiple values (`#!css div[attr1=value attr2="quoted value"]`).
 - Attributes can also be chained: `#!css div#some-id.class[attr=value]`.
+- Special characters can be escaped with a backslash, just like in CSS: `#!css div.md\:flex` will add a class of name
+  `md:flex`. As a backslash always starts an escape, even in a quoted value, a literal backslash must be written as `\\`.
 
 ```text title="HTML"
 /// html | div[style='border: 1px solid red;']

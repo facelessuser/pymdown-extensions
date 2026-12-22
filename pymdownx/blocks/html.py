@@ -35,9 +35,11 @@ PAT_ATTR_OPEN = fr'\[{WS}*+'
 PAT_ATTR_CLOSE = fr'{WS}*+\]'
 
 RE_IDENT = re.compile(IDENTIFIER, flags=re.I | re.X)
-RE_CSS_ESC = re.compile(fr'\\(?:([a-f0-9]{{1,6}}){WS}?|([^\r\n\f])|$)', flags=re.I)
+RE_CSS_ESC = re.compile(fr'\\(?:([a-f0-9]{{1,6}}){WS}?|([^\r\n\f])|\Z)', flags=re.I)
 # Characters an unescaped attribute name can't hold: the serializer writes names as they are
-RE_BAD_ATTR_NAME = re.compile(r'[\s"\'>/=\x00-\x1f]')
+RE_BAD_ATTR_NAME = re.compile(r'[\s"\'<>/=\x00-\x1f]')
+# Same for a tag name, which additionally must not turn the tag into a comment or declaration
+RE_BAD_TAG_NAME = re.compile(r'^[!?]|[\s"\'<>/=\x00-\x1f]')
 RE_ID = re.compile(PAT_ID, flags=re.I | re.X)
 RE_CLASS = re.compile(PAT_CLASS, flags=re.I | re.X)
 RE_ATTR_OPEN = re.compile(PAT_ATTR_OPEN)
@@ -49,12 +51,23 @@ VALID_MODES = {'auto', 'inline', 'block', 'raw', 'html'}
 
 
 def css_unescape(value):
-    """Resolve CSS escapes (`\\:`, `\\31 `) the way a browser reads the selector."""
+    r"""
+    Resolve CSS escapes (`\:`, `\31 `) the way a browser reads the selector.
+
+    Unlike a browser, `STX` and `ETX` are replaced with `U+FFFD`. Python Markdown strips them from the source as it
+    uses them to mark its placeholders, so an escape must not be able to reintroduce them.
+    """
 
     def replace(m):
         if m.group(1):
             codepoint = int(m.group(1), 16)
-            return chr(codepoint) if 0 < codepoint <= 0x10FFFF and not 0xD800 <= codepoint <= 0xDFFF else '\ufffd'
+            if (
+                codepoint in (0x00, 0x02, 0x03)
+                or codepoint > 0x10FFFF
+                or 0xD800 <= codepoint <= 0xDFFF
+            ):
+                return '\ufffd'
+            return chr(codepoint)
         return m.group(2) or '\ufffd'
 
     return RE_CSS_ESC.sub(replace, value)
@@ -73,7 +86,9 @@ def parse_selectors(selector, require_tag=True):
         m = RE_IDENT.match(selector)
         if m is None:
             raise ValueError('No defined tag')
-        tag = m.group(0)
+        tag = css_unescape(m.group(0))
+        if RE_BAD_TAG_NAME.search(tag):
+            raise ValueError('Invalid tag name')
         end = m.end()
 
     found_id = False
