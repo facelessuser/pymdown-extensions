@@ -15,6 +15,7 @@ icon: lucide/scroll-text
     attribute names with escaped characters that would break the HTML tag, such as `div\>x`, are now rejected.
 -   **FIX**: Blocks.HTML: Reject tag names that do not start with an ASCII letter, such as `_x`, as HTML does not treat
     them as tags.
+-   **FIX**: Blocks.HTML, Blocks.Caption: Only lowercase ASCII letters in tag and attribute names, as HTML does.
 -   **FIX**: PathConverter: Links that end with `.` or `..`, such as `..` or `..?lang=en#intro`, are now also treated as
     directories and converted with a trailing slash.
 -   **FIX**: Blocks: Fix many consecutive blocks nested directly in another block, with no blank lines between them, being

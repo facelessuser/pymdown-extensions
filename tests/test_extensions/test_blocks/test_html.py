@@ -90,6 +90,23 @@ class TestBlocksHTML(util.MdCase):
                     f'<p>/// html | {tag}\ncontent\n///</p>'
                 )
 
+    def test_names_only_lower_ascii(self):
+        """Test that only ASCII letters are lowered in tag and attribute names, as HTML does, escaped or not."""
+
+        for selector, start, end in (
+            ('DIV[TITLE="X"]', '<div title="X">', '</div>'),
+            (R'\44 IV[\54 ITLE="X"]', '<div title="X">', '</div>'),
+            ('div[\xc9="x"][\xe9="y"]', '<div \xc9="x" \xe9="y">', '</div>'),
+            (R'div[\c9 ="x"][\212a="y"][K="z"]', '<div k="z" \xc9="x" \u212a="y">', '</div>')
+        ):
+            with self.subTest(selector=selector):
+                self.check_markdown(
+                    f'/// html | {selector}\ncontent\n///',
+                    f'{start}\n<p>content</p>\n{end}'
+                )
+
+        self.check_markdown('/// html | X-\xc9\ncontent\n///', '<x-\xc9>content</x-\xc9>')
+
     def test_css_escaped_placeholder(self):
         """Test that escapes cannot create Python Markdown's internal placeholders."""
 

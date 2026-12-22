@@ -2,6 +2,7 @@
 import xml.etree.ElementTree as etree
 from .block import Block, type_string_in
 from ..blocks import BlocksExtension
+from .. import util
 import re
 
 # Sub-patterns parts
@@ -86,7 +87,7 @@ def parse_selectors(selector, require_tag=True):
         m = RE_IDENT.match(selector)
         if m is None:
             raise ValueError('No defined tag')
-        tag = css_unescape(m.group(0))
+        tag = util.ascii_lower(css_unescape(m.group(0)))
         if RE_BAD_TAG_NAME.search(tag):
             raise ValueError('Invalid tag name')
         end = m.end()
@@ -113,7 +114,7 @@ def parse_selectors(selector, require_tag=True):
                     start = m.end()
                     m2 = RE_ATTR.match(selector, start)
                     while m2:
-                        name = css_unescape(m2.group('attr_name')).lower()
+                        name = util.ascii_lower(css_unescape(m2.group('attr_name')))
                         if RE_BAD_ATTR_NAME.search(name):
                             raise ValueError('Invalid attribute name')
                         value = m2.group('value')
@@ -199,8 +200,7 @@ class HTML(Block):
 
         mode = self.options['markdown']
         if mode == 'auto':
-            tag = self.tag.lower()
-            mode = self.custom.get(tag, mode)
+            mode = self.custom.get(self.tag, mode)
 
         if mode == 'html':
             mode = 'raw'
@@ -210,7 +210,7 @@ class HTML(Block):
         """Create the element."""
 
         # Create element
-        return etree.SubElement(parent, self.tag.lower(), self.attr)
+        return etree.SubElement(parent, self.tag, self.attr)
 
     def is_html(self, tag):
         """Does tag require no processing and no HTML escaping."""
@@ -222,8 +222,7 @@ class HTML(Block):
 
         mode = self.options['markdown']
         if mode == 'auto':
-            tag = self.tag.lower()
-            mode = self.custom.get(tag, mode)
+            mode = self.custom.get(self.tag, mode)
 
         if (mode == 'auto' and self.is_html(block)) or mode == 'html':
             block.text = self.md.htmlStash.store(block.text)
