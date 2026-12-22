@@ -878,7 +878,7 @@ class TestNestedBlocksAndLists(util.MdCase):
 class TestBlockAfterNestedBlock(util.MdCase):
     """Test a block that directly follows, with no blank line, content that contains another block."""
 
-    extension = ['pymdownx.blocks.details', 'pymdownx.blocks.html']
+    extension = ['pymdownx.blocks.details', 'pymdownx.blocks.html', 'def_list']
 
     def test_after_block_in_blockquote(self):
         """Test a block after a blockquote with a closed block."""
@@ -978,7 +978,7 @@ class TestBlockAfterNestedBlock(util.MdCase):
 
         self.check_markdown(
             R"""
-            - /// details | Title
+            - //// details | Title
             /// html | div
             text
             ///
@@ -991,7 +991,7 @@ class TestBlockAfterNestedBlock(util.MdCase):
 
         self.check_markdown(
             R"""
-            - /// details | Title
+            - //// details | Title
 
             /// html | div
             text
@@ -1000,6 +1000,70 @@ class TestBlockAfterNestedBlock(util.MdCase):
             more
             """,
             expected,
+            True
+        )
+
+    def test_after_block_in_def_list(self):
+        """Test a block after a definition list with a closed block."""
+
+        self.check_markdown(
+            R"""
+            Term
+            :   item
+                /// html | div
+                nested
+                ///
+            /// html | section
+            text
+            ///
+
+            after
+            """,
+            """
+            <dl>
+            <dt>Term</dt>
+            <dd>
+            <p>item</p>
+            <div>
+            <p>nested</p>
+            </div>
+            </dd>
+            </dl>
+            <section>
+            <p>text</p>
+            </section>
+            <p>after</p>
+            """,
+            True
+        )
+
+    def test_after_open_block_in_def_list(self):
+        """Test that a block after a definition list with an open block is content of the open block."""
+
+        self.check_markdown(
+            R"""
+            Term
+            :   item
+                //// html | div
+                nested
+            /// html | section
+            text
+            ///
+            """,
+            """
+            <dl>
+            <dt>Term</dt>
+            <dd>
+            <p>item</p>
+            <div>
+            <p>nested</p>
+            <section>
+            <p>text</p>
+            </section>
+            </div>
+            </dd>
+            </dl>
+            """,
             True
         )
 
