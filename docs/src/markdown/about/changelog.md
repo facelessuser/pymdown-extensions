@@ -10,6 +10,8 @@ icon: lucide/scroll-text
     a quoted value, must be escaped: `[title="C:\\temp"]`.
 -   **FIX**: Blocks.HTML: Resolve CSS escapes in the tag name as well, so `my\:tag` gives the tag `my:tag`. Tag and
     attribute names with escaped characters that would break the HTML tag, such as `div\>x`, are now rejected.
+-   **FIX**: Blocks.HTML: Reject tag names that do not start with an ASCII letter, such as `_x`, as HTML does not treat
+    them as tags.
 -   **FIX**: PathConverter: Links that end with `.` or `..`, such as `..` or `..?lang=en#intro`, are now also treated as
     directories and converted with a trailing slash.
 -   **FIX**: Blocks.Caption: Keep the space between an auto-generated caption prefix and a caption that starts with

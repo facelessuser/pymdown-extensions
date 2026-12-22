@@ -38,8 +38,8 @@ RE_IDENT = re.compile(IDENTIFIER, flags=re.I | re.X)
 RE_CSS_ESC = re.compile(fr'\\(?:([a-f0-9]{{1,6}}){WS}?|([^\r\n\f])|\Z)', flags=re.I)
 # Characters an unescaped attribute name can't hold: the serializer writes names as they are
 RE_BAD_ATTR_NAME = re.compile(r'[\s"\'<>/=\x00-\x1f]')
-# Same for a tag name, which additionally must not turn the tag into a comment or declaration
-RE_BAD_TAG_NAME = re.compile(r'^[!?]|[\s"\'<>/=\x00-\x1f]')
+# Same for a tag name, which must also start with an ASCII letter or HTML does not treat it as a tag
+RE_BAD_TAG_NAME = re.compile(r'^[^A-Za-z]|[\s"\'<>/=\x00-\x1f]')
 RE_ID = re.compile(PAT_ID, flags=re.I | re.X)
 RE_CLASS = re.compile(PAT_CLASS, flags=re.I | re.X)
 RE_ATTR_OPEN = re.compile(PAT_ATTR_OPEN)

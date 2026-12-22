@@ -80,6 +80,16 @@ class TestBlocksHTML(util.MdCase):
                     f'<p>/// html | {text}\ncontent\n///</p>'
                 )
 
+    def test_tag_must_start_with_letter(self):
+        """Test that a tag name that does not start with an ASCII letter is rejected, escaped or not."""
+
+        for tag in ('_x', '--x', '\xe9x', R'\31 x', R'\26 x', R'\0 x'):
+            with self.subTest(tag=tag):
+                self.check_markdown(
+                    f'/// html | {tag}\ncontent\n///',
+                    f'<p>/// html | {tag}\ncontent\n///</p>'
+                )
+
     def test_css_escaped_placeholder(self):
         """Test that escapes cannot create Python Markdown's internal placeholders."""
 
