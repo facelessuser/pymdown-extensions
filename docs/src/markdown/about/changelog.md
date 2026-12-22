@@ -9,6 +9,8 @@ icon: lucide/scroll-text
     directories and converted with a trailing slash.
 -   **FIX**: Blocks.Caption: Keep the space between an auto-generated caption prefix and a caption that starts with
     inline formatting (such as `*italic*` or `` `code` ``).
+-   **FIX**: Highlight: Apply `line_spans`, `line_anchors`, and `anchor_linenums` to indented code blocks, not just fenced
+    code blocks.
 
 ## 14.0.1
 

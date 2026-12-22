@@ -551,6 +551,9 @@ class HighlightTreeprocessor(Treeprocessor):
                     code_attr_on_pre=self.config['code_attr_on_pre'],
                     auto_title=self.config['auto_title'],
                     auto_title_map=self.config['auto_title_map'],
+                    line_spans=self.config['line_spans'],
+                    line_anchors=self.config['line_anchors'],
+                    anchor_linenums=self.config['anchor_linenums'],
                     pygments_lang_class=self.config['pygments_lang_class'],
                     stripnl=self.config['stripnl'],
                     default_lang=self.config['default_lang']
