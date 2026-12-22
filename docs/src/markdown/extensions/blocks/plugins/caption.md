@@ -340,7 +340,8 @@ To accommodate various needs, some more control over numbering is exposed. If a 
 numbers but not have the figures directly nested under a parent figure, automatic numbers can be influenced by
 specifying a specific nesting depth in the header of the caption block. By specifying a number prefixed with `^`, we can
 increase the numbering depth for that specific figure by the specified value relative to its current depth. Figures are
-still subject to the `auto_levels` limit.
+still subject to the `auto_levels` limit. The depth must be a single number no greater than 99, dotted values such as
+`^1.2` are not valid.
 
 ```text title="Nesting Depth"
 ![placeholder](../../../images/placeholder.jpeg)
