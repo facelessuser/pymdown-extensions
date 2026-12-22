@@ -136,8 +136,8 @@ option block.
 
 ## Nesting
 
-Generic blocks can be nested as long as the block fence differs in number of leading tokens. This is similar to how
-fenced code blocks work. The minimum requirement is that at least three tokens are used.
+Generic blocks can be nested. When nesting, it is recommended that each block fence differ in number of leading tokens,
+similar to how fenced code blocks work. The minimum requirement is that at least three tokens are used.
 
 ```
 //// note | Some title
@@ -159,3 +159,7 @@ content
 Content
 ////
 /////
+
+Using the same number of tokens is not prevented, but it is easy to get wrong. When the fences are the same length, a
+closing fence closes the innermost open block. If a nested block is missing its closing fence, the fence meant for the
+outer block will close the nested block instead, and the outer block will continue to absorb the content that follows.
