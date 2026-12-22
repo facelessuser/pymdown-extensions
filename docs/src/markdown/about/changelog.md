@@ -16,6 +16,10 @@ icon: lucide/scroll-text
     directories and converted with a trailing slash.
 -   **FIX**: Blocks.Caption: Keep the space between an auto-generated caption prefix and a caption that starts with
     inline formatting (such as `*italic*` or `` `code` ``).
+-   **FIX**: Blocks.Caption: Fix a crash when an author sets an attribute, such as `__figure_num`, that the extension
+    used internally for numbering. Such attributes are now treated like any other attribute.
+-   **FIX**: Blocks.Caption: Fix a crash when a numbered caption specifies a dotted nesting depth, such as `^1.2`, or an
+    extremely large number. Such captions, and nesting depths greater than 99, are now rejected as invalid.
 -   **FIX**: Snippets: A snippet path that is a directory is now treated as a missing snippet instead of raising an
     unexpected error, and no longer hides a file with the same name in a later base path.
 

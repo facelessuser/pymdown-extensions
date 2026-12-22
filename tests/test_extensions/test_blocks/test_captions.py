@@ -1,4 +1,5 @@
 """Test cases for Blocks (caption)."""
+import markdown
 from ... import util
 
 
@@ -1740,6 +1741,30 @@ class TestBlocksCaptionAutoPrefix(util.MdCase):
             True
         )
 
+    def test_level_ignored_without_prefix(self):
+        """Test that the level is never evaluated for a type that has no prefix."""
+
+        for level in ('1.2', '9' * 5000):
+            with self.subTest(length=len(level)):
+                self.check_markdown(
+                    f'''
+                    Paragraph
+
+                    /// caption | ^{level}
+                    Caption
+                    ///
+                    ''',
+                    '''
+                    <figure>
+                    <p>Paragraph</p>
+                    <figcaption>
+                    <p>Caption</p>
+                    </figcaption>
+                    </figure>
+                    ''',
+                    True
+                )
+
 
 class TestBlocksCaptionAutoLevel(util.MdCase):
     """Test Blocks caption cases with `auto` level."""
@@ -2294,3 +2319,174 @@ class TestBlocksCaptionCustomPrefix(util.MdCase):
             ''',
             True
         )
+
+
+class TestBlocksCaptionInvalidNumber(util.MdCase):
+    """Test numbers and levels that cannot be used, with and without `auto`."""
+
+    extension = ['pymdownx.blocks.caption']
+
+    def check_number(self, number, prefix, fig_id, auto=True):
+        """Check a caption with a number that is accepted, or rejected if there is no prefix."""
+
+        source = f'Paragraph\n\n/// figure-caption | {number}\nCaption\n///'
+        if prefix:
+            expected = (
+                f'<figure id="__figure-caption_{fig_id}">\n<p>Paragraph</p>\n<figcaption>\n'
+                f'<p><span class="caption-prefix">Figure {prefix}.</span> Caption</p>\n</figcaption>\n</figure>'
+            )
+        else:
+            expected = f'<p>Paragraph</p>\n<p>/// figure-caption | {number}\nCaption\n///</p>'
+
+        md = markdown.Markdown(
+            extensions=self.extension,
+            extension_configs={'pymdownx.blocks.caption': {'auto': auto}}
+        )
+        self.assertEqual(md.convert(source), expected)
+
+    def test_invalid_level(self):
+        """Test that a level must be a single, reasonable number."""
+
+        for auto in (True, False):
+            for level in ('^1.2', '^100', '^' + '9' * 5000):
+                with self.subTest(auto=auto, level=level[:5]):
+                    self.check_number(level, '', '', auto)
+
+    def test_largest_level(self):
+        """Test the largest level."""
+
+        for auto in (True, False):
+            with self.subTest(auto=auto):
+                # There is no parent figure to count when automatically numbered
+                parts = ['0' if auto else '1'] + ['1'] * 99
+                self.check_number('^99', '.'.join(parts), '_'.join(parts), auto)
+
+    def test_invalid_number(self):
+        """Test that automatic numbering rejects numbers that are too long or too deep."""
+
+        for number in ('9' * 5000, '9' * 101, '1.' + '9' * 101, '.'.join(['1'] * 101)):
+            with self.subTest(length=len(number)):
+                self.check_number(number, '', '')
+
+    def test_largest_number(self):
+        """Test the longest and deepest number."""
+
+        for number in ('9' * 100, '.'.join(['1'] * 100)):
+            with self.subTest(length=len(number)):
+                self.check_number(number, number, number.replace('.', '_'))
+
+    def test_manual_number_not_limited(self):
+        """Test that a number is used as is when automatic numbering is disabled."""
+
+        self.check_number('9' * 5000, '9' * 5000, '9' * 5000, False)
+
+
+class TestBlocksCaptionReservedAttributes(util.MdCase):
+    """Test that attributes set by the author are never mistaken for the internal state of a figure."""
+
+    extension = ['pymdownx.blocks.html', 'pymdownx.blocks.caption', 'md_in_html']
+    extension_configs = {
+        'pymdownx.blocks.caption': {
+        }
+    }
+
+    def check_html_figure(self, attributes):
+        """Check that a figure from the HTML block keeps its attributes and does not affect numbering."""
+
+        selector = ''.join(f'[{k}="{v}"]' for k, v in attributes.items())
+        attrs = ''.join(f' {k}="{v}"' for k, v in sorted(attributes.items()))
+
+        self.check_markdown(
+            f'''
+            /// html | figure{selector}
+            Content
+
+            /// figure-caption
+            Caption
+            ///
+            ///
+            ''',
+            f'''
+            <figure{attrs}>
+            <figure id="__figure-caption_1">
+            <p>Content</p>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.</span> Caption</p>
+            </figcaption>
+            </figure>
+            </figure>
+            ''',
+            True
+        )
+
+    def check_caption(self, header, attrs):
+        """Check that a caption keeps its attributes and is numbered normally."""
+
+        self.check_markdown(
+            f'''
+            Paragraph
+
+            /// figure-caption{header}
+
+            Caption
+            ///
+            ''',
+            f'''
+            <figure {attrs} id="__figure-caption_1">
+            <p>Paragraph</p>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 1.</span> Caption</p>
+            </figcaption>
+            </figure>
+            ''',
+            True
+        )
+
+    def test_html_level(self):
+        """Test level attribute on an HTML block."""
+
+        self.check_html_figure({'__figure_type': 'figure-caption', '__figure_level': 'z'})
+
+    def test_html_num(self):
+        """Test number attribute on an HTML block."""
+
+        self.check_html_figure({'__figure_type': 'figure-caption', '__figure_num': 'z'})
+
+    def test_html_valid_values(self):
+        """Test that values that look like real state are not used either."""
+
+        self.check_html_figure(
+            {'__figure_type': 'figure-caption', '__figure_level': '1', '__figure_num': '4', '__figure_prepend': '1'}
+        )
+
+    def test_md_in_html(self):
+        """Test attributes on a raw HTML figure."""
+
+        self.check_markdown(
+            '''
+            <figure markdown="1" __figure_type="figure-caption" __figure_num="z">
+            Content
+            </figure>
+            ''',
+            '''
+            <figure __figure_num="z" __figure_type="figure-caption">
+            <p>Content</p>
+            </figure>
+            ''',
+            True
+        )
+
+    def test_caption_selector_num(self):
+        """Test number attribute in the caption selector."""
+
+        self.check_caption(' | [__figure_num="z"]', '__figure_num="z"')
+
+    def test_caption_selector_level(self):
+        """Test level attribute in the caption selector."""
+
+        self.check_caption(' | [__figure_level="z"]', '__figure_level="z"')
+
+    def test_caption_attrs_option(self):
+        """Test number attribute in the `attrs` option."""
+
+        self.check_caption('\n                attrs: {__figure_num: z}', '__figure_num="z"')
