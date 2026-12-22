@@ -15,6 +15,40 @@ class TestBlocksHTML(util.MdCase):
     }
 
 
+    def test_css_escapes(self):
+        """Test that CSS escapes in the selector are resolved."""
+
+        self.check_markdown(
+            R'''
+            /// html | div#a\.b.md\:flex[title="say \"hi\""][data-x=a\:b][data-y="\41 B"]
+            content
+            ///
+            ''',
+            R'''
+            <div class="md:flex" data-x="a:b" data-y="AB" id="a.b" title="say &quot;hi&quot;">
+            <p>content</p>
+            </div>
+            ''',
+            True
+        )
+
+    def test_css_escaped_attribute_name_with_markup(self):
+        """Test that an escaped attribute name that would break the tag is rejected."""
+
+        self.check_markdown(
+            R'''
+            /// html | div[a\3e b=1]
+            content
+            ///
+            ''',
+            R'''
+            <p>/// html | div[a\3e b=1]
+            content
+            ///</p>
+            ''',
+            True
+        )
+
     def test_raw_empty_block(self):
         """Test that raw empty blocks are handled properly."""
 

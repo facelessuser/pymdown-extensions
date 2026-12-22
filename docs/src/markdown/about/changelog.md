@@ -5,6 +5,8 @@ icon: lucide/scroll-text
 
 ## 14.0.2
 
+-   **FIX**: Blocks.HTML, Blocks.Caption: Resolve CSS escapes in the selector, so `div.md\:flex` gives the class `md:flex` and
+    `[title="say \"hi\""]` gives the value `say "hi"`, instead of keeping the backslashes.
 -   **FIX**: PathConverter: Links that end with `.` or `..`, such as `..` or `..?lang=en#intro`, are now also treated as
     directories and converted with a trailing slash.
 -   **FIX**: Blocks.Caption: Keep the space between an auto-generated caption prefix and a caption that starts with
