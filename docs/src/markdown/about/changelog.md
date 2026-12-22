@@ -20,6 +20,8 @@ icon: lucide/scroll-text
     directories and converted with a trailing slash.
 -   **FIX**: Blocks: Fix many consecutive blocks nested directly in another block, with no blank lines between them,
     being treated as too deeply nested and left as plain text.
+-   **FIX**: Blocks: Fix an infinite loop, or repeated content, when a block directly follows a blockquote or list that
+    contains another block, with no blank line between them.
 -   **FIX**: Blocks.Caption: Keep the space between an auto-generated caption prefix and a caption that starts with
     inline formatting (such as `*italic*` or `` `code` ``).
 -   **FIX**: Blocks.Caption: Fix a crash when an author sets an attribute, such as `__figure_num`, that the extension
