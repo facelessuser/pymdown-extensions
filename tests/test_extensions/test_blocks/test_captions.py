@@ -306,6 +306,50 @@ class TestBlocksCaption(util.MdCase):
             True
         )
 
+    def test_caption_inline_css_escapes(self):
+        """Test that CSS escapes in the inline selector are resolved."""
+
+        self.check_markdown(
+            R'''
+            Paragraph
+            /// figure-caption | #a\.b.md\:flex[title="say \"hi\""]
+            Caption text.
+            ///
+            ''',
+            R'''
+            <figure class="md:flex" id="a.b" title="say &quot;hi&quot;">
+            <p>Paragraph</p>
+            <figcaption>
+            <p>Caption text.</p>
+            </figcaption>
+            </figure>
+            ''',
+            True
+        )
+
+    def test_caption_inline_css_escapes_merge_classes(self):
+        """Test that an escaped class is resolved before it is merged with the classes from `attrs`."""
+
+        self.check_markdown(
+            R'''
+            Paragraph
+            /// figure-caption | .md\:flex.\6f ther
+                attrs: {class: other}
+
+            Caption text.
+            ///
+            ''',
+            R'''
+            <figure class="md:flex other">
+            <p>Paragraph</p>
+            <figcaption>
+            <p>Caption text.</p>
+            </figcaption>
+            </figure>
+            ''',
+            True
+        )
+
     def test_table_caption_inline_id(self):
         """Test table caption with inline shorthand ID."""
 

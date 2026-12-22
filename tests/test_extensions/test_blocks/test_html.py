@@ -15,6 +15,119 @@ class TestBlocksHTML(util.MdCase):
     }
 
 
+    def test_css_escapes(self):
+        """Test that CSS escapes in the selector are resolved."""
+
+        self.check_markdown(
+            R'''
+            /// html | div#a\.b.md\:flex[title="say \"hi\""][data-x=a\:b][data-y="\41 B"]
+            content
+            ///
+            ''',
+            R'''
+            <div class="md:flex" data-x="a:b" data-y="AB" id="a.b" title="say &quot;hi&quot;">
+            <p>content</p>
+            </div>
+            ''',
+            True
+        )
+
+    def test_css_escaped_attribute_name_with_markup(self):
+        """Test that an escaped attribute name that would break the tag is rejected."""
+
+        for name in (R'a\3e b', R'a\3c b', R'a\20 b', R'a\3d b', R'a\2f b', R'a\22 b'):
+            with self.subTest(name=name):
+                self.check_markdown(
+                    f'/// html | div[{name}="1"]\ncontent\n///',
+                    f'<p>/// html | div[{name}="1"]\ncontent\n///</p>'
+                )
+
+    def test_css_escaped_tag(self):
+        """Test that CSS escapes in the tag name are resolved."""
+
+        self.check_markdown(
+            R'''
+            /// html | my\:tag
+            content
+            ///
+
+            /// html | \64 iv
+            content
+            ///
+            ''',
+            R'''
+            <my:tag>content</my:tag><div>
+            <p>content</p>
+            </div>
+            ''',
+            True
+        )
+
+    def test_css_escaped_tag_with_markup(self):
+        """Test that an escaped tag name that would break the tag is rejected."""
+
+        # A rejected block is a normal paragraph, so Markdown handles the backslash escapes it knows
+        for tag, text in (
+            (R'div\ onclick\=x', R'div\ onclick\=x'),
+            (R'div\>x', 'div&gt;x'),
+            (R'\!--', '!--'),
+            (R'\?x', R'\?x'),
+            (R'\/div', '/div')
+        ):
+            with self.subTest(tag=tag):
+                self.check_markdown(
+                    f'/// html | {tag}\ncontent\n///',
+                    f'<p>/// html | {text}\ncontent\n///</p>'
+                )
+
+    def test_tag_must_start_with_letter(self):
+        """Test that a tag name that does not start with an ASCII letter is rejected, escaped or not."""
+
+        for tag in ('_x', '--x', '\xe9x', R'\31 x', R'\26 x', R'\0 x'):
+            with self.subTest(tag=tag):
+                self.check_markdown(
+                    f'/// html | {tag}\ncontent\n///',
+                    f'<p>/// html | {tag}\ncontent\n///</p>'
+                )
+
+    def test_css_escaped_placeholder(self):
+        """Test that escapes cannot create Python Markdown's internal placeholders."""
+
+        self.check_markdown(
+            R'''
+            <div class="z">"hi"</div>
+
+            /// html | div[title="\2 wzxhzdk:0\3 "][data-x="\2 34\3 "]
+            content
+            ///
+            ''',
+            '''
+            <div class="z">"hi"</div>
+
+            <div data-x="\ufffd34\ufffd" title="\ufffdwzxhzdk:0\ufffd">
+            <p>content</p>
+            </div>
+            ''',
+            True
+        )
+
+    def test_css_escaped_invalid_code_points(self):
+        """Test that escapes that are not valid code points are replaced."""
+
+        self.check_markdown(
+            R'''
+            /// html | div[title="\0 \d800 \110000 "]
+            content
+            ///
+            ''',
+            '''
+            <div title="\ufffd\ufffd\ufffd">
+            <p>content</p>
+            </div>
+            ''',
+            True
+        )
+
     def test_raw_empty_block(self):
         """Test that raw empty blocks are handled properly."""
 
