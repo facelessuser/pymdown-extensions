@@ -41,9 +41,10 @@ import re
 RE_FIG_NUM = re.compile(r'^(\^)?([1-9][0-9]*(?:\.[1-9][0-9]*)*)(?= |$)')
 RE_SEP = re.compile(r'[_-]+')
 
-# Limits that keep numbers convertible and prefixes at a reasonable size
+# Limits that keep numbers convertible and small. A number can be repeated in the ID and prefix of all the figures that
+# follow, and in every link to a figure, so a long number could make the output far larger than the source.
 MAX_LEVEL = 99
-MAX_DIGITS = 100
+MAX_NUM_LENGTH = 100
 
 
 class FigureState:
@@ -242,6 +243,10 @@ class CaptionTreeprocessor(Treeprocessor):
                     state.level = new_stack - stack
                     stack = new_stack
 
+                # Levels add up when figures are nested, so limit the combined depth as well.
+                # Anything deeper is numbered as if it was at the deepest level.
+                stack = min(stack, MAX_LEVEL)
+
                 # Increment counter
                 l = last[fig_type]
                 counter = counters[fig_type]
@@ -305,14 +310,9 @@ class Caption(Block):
             return True
 
         if self.level:
-            return self.level.isdigit() and len(self.level) <= MAX_DIGITS and int(self.level) <= MAX_LEVEL
+            return self.level.isdigit() and len(self.level) <= MAX_NUM_LENGTH and int(self.level) <= MAX_LEVEL
 
-        # Numbers are only evaluated for automatic numbering, otherwise, they are used as is
-        if self.auto and self.fig_num:
-            parts = self.fig_num.split('.')
-            return len(parts) <= MAX_LEVEL + 1 and all(len(part) <= MAX_DIGITS for part in parts)
-
-        return True
+        return len(self.fig_num) <= MAX_NUM_LENGTH
 
     def on_validate(self, parent):
         """Handle on validate event."""

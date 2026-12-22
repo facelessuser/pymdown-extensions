@@ -25,7 +25,8 @@ icon: lucide/scroll-text
 -   **FIX**: Blocks.Caption: Fix a crash when an author sets an attribute, such as `__figure_num`, that the extension
     used internally for numbering. Such attributes are now treated like any other attribute.
 -   **FIX**: Blocks.Caption: Fix a crash when a numbered caption specifies a dotted nesting depth, such as `^1.2`, or an
-    extremely large number. Such captions, and nesting depths greater than 99, are now rejected as invalid.
+    extremely large number. Nesting depths that are dotted or greater than 99, and numbers longer than 100 characters,
+    are now rejected as invalid. The combined nesting depth of nested captions is also limited to 99.
 -   **FIX**: Snippets: A snippet path that is a directory is now treated as a missing snippet instead of raising an
     unexpected error, and no longer hides a file with the same name in a later base path.
 -   **FIX**: Blocks.Caption: When a caption starts with block-level raw HTML, such as a fenced code block or a raw

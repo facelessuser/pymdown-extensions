@@ -1,4 +1,5 @@
 """Test cases for Blocks (caption)."""
+import re
 import markdown
 from ... import util
 
@@ -2765,24 +2766,39 @@ class TestBlocksCaptionInvalidNumber(util.MdCase):
                 parts = ['0' if auto else '1'] + ['1'] * 99
                 self.check_number('^99', '.'.join(parts), '_'.join(parts), auto)
 
-    def test_invalid_number(self):
-        """Test that automatic numbering rejects numbers that are too long or too deep."""
+    def test_combined_level(self):
+        """Test that the combined depth of nested figures is limited, and that the numbers are still unique."""
 
-        for number in ('9' * 5000, '9' * 101, '1.' + '9' * 101, '.'.join(['1'] * 101)):
-            with self.subTest(length=len(number)):
-                self.check_number(number, '', '')
+        html = markdown.markdown(
+            'Paragraph\n'
+            '////// figure-caption | ^60\nA\n'
+            '///// figure-caption | ^60\nB\n'
+            '//// figure-caption | ^60\nC\n\n'
+            'Paragraph\n\n/// figure-caption\nD\n///\n\n'
+            'Paragraph\n\n/// figure-caption\nE\n///\n'
+            '////\n/////\n//////\n',
+            extensions=self.extension
+        )
+        ids = re.findall(r'id="__figure-caption_([^"]+)"', html)
+        self.assertEqual(len(ids), 5)
+        self.assertEqual(len(set(ids)), 5)
+        self.assertEqual(max(len(i.split('_')) for i in ids), 100)
+
+    def test_invalid_number(self):
+        """Test that numbers that are too long, including any dots, are rejected."""
+
+        for auto in (True, False):
+            for number in ('9' * 5000, '9' * 101, '1.' + '9' * 99, '.'.join(['1'] * 51)):
+                with self.subTest(auto=auto, length=len(number)):
+                    self.check_number(number, '', '', auto)
 
     def test_largest_number(self):
-        """Test the longest and deepest number."""
+        """Test the longest numbers."""
 
-        for number in ('9' * 100, '.'.join(['1'] * 100)):
-            with self.subTest(length=len(number)):
-                self.check_number(number, number, number.replace('.', '_'))
-
-    def test_manual_number_not_limited(self):
-        """Test that a number is used as is when automatic numbering is disabled."""
-
-        self.check_number('9' * 5000, '9' * 5000, '9' * 5000, False)
+        for auto in (True, False):
+            for number in ('9' * 100, '1.' + '9' * 98, '.'.join(['1'] * 49 + ['11'])):
+                with self.subTest(auto=auto, length=len(number)):
+                    self.check_number(number, number, number.replace('.', '_'), auto)
 
 
 class TestBlocksCaptionReservedAttributes(util.MdCase):

@@ -341,7 +341,7 @@ numbers but not have the figures directly nested under a parent figure, automati
 specifying a specific nesting depth in the header of the caption block. By specifying a number prefixed with `^`, we can
 increase the numbering depth for that specific figure by the specified value relative to its current depth. Figures are
 still subject to the `auto_levels` limit. The depth must be a single number no greater than 99, dotted values such as
-`^1.2` are not valid.
+`^1.2` are not valid. When figures are nested, their depths add up, but the combined depth will not go beyond 99 either.
 
 ```text title="Nesting Depth"
 ![placeholder](../../../images/placeholder.jpeg)
@@ -402,7 +402,8 @@ Captions allows for setting figures numbers for prefixes and IDs on the fly. Thi
 mode" ([`auto`](#global-options) set to `#!py False`). The idea was to provide a mode where the user has complete control of
 figure numbers if so desired. When in manual mode, the user will only get prefixes when specifying numbers in the header
 of figure types that specify a prefix template. Manual mode does not check or validate these numbers beyond ensuring
-they are in fact numbers that are formatted properly.
+they are in fact numbers that are formatted properly. In either mode, a number cannot be longer than 100 characters,
+including the dots.
 
 ```text title="Manual Numbers"
 ![placeholder](../../../images/placeholder.jpeg)
