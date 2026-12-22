@@ -875,6 +875,135 @@ class TestNestedBlocksAndLists(util.MdCase):
         )
 
 
+class TestBlockAfterNestedBlock(util.MdCase):
+    """Test a block that directly follows, with no blank line, content that contains another block."""
+
+    extension = ['pymdownx.blocks.details', 'pymdownx.blocks.html']
+
+    def test_after_block_in_blockquote(self):
+        """Test a block after a blockquote with a closed block."""
+
+        self.check_markdown(
+            R"""
+            > /// details | Title
+            > content
+            > ///
+            /// html | div
+            text
+            ///
+            """,
+            """
+            <blockquote>
+            <details>
+            <summary>Title</summary>
+            <p>content</p>
+            </details>
+            </blockquote>
+            <div>
+            <p>text</p>
+            </div>
+            """,
+            True
+        )
+
+    def test_after_block_in_list(self):
+        """Test a block after a list with a closed block."""
+
+        self.check_markdown(
+            R"""
+            - /// details | Title
+              ///
+            /// html | div
+            text
+            ///
+            """,
+            """
+            <ul>
+            <li>
+            <details>
+            <summary>Title</summary>
+            </details>
+            </li>
+            </ul>
+            <div>
+            <p>text</p>
+            </div>
+            """,
+            True
+        )
+
+    def test_after_open_block_in_earlier_list_item(self):
+        """Test a block after a list with an open block that is not in the last item."""
+
+        self.check_markdown(
+            R"""
+            - /// details | Title
+            - item
+            /// html | div
+            text
+            ///
+            """,
+            """
+            <ul>
+            <li>
+            <details>
+            <summary>Title</summary>
+            </details>
+            </li>
+            <li>item</li>
+            </ul>
+            <div>
+            <p>text</p>
+            </div>
+            """,
+            True
+        )
+
+    def test_after_open_block_in_list(self):
+        """Test that a block after an open block is content of the open block, as it is after a blank line."""
+
+        expected = """
+            <ul>
+            <li>
+            <details>
+            <summary>Title</summary>
+            <div>
+            <p>text</p>
+            </div>
+            <p>more</p>
+            </details>
+            </li>
+            </ul>
+            """
+
+        self.check_markdown(
+            R"""
+            - /// details | Title
+            /// html | div
+            text
+            ///
+
+            more
+            """,
+            expected,
+            True
+        )
+
+        self.check_markdown(
+            R"""
+            - /// details | Title
+
+            /// html | div
+            text
+            ///
+
+            more
+            """,
+            expected,
+            True
+        )
+
+
 class TestBlocksMdInHTML(util.MdCase):
     """Test blocks with `md_in_html`."""
 
