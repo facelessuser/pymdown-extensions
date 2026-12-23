@@ -66,23 +66,43 @@ def repl_path(m, base_path, root_path, restrict_path=True):
 
     try:
         _, _, path, _, _, _, is_url, is_absolute = util.parse_url(path)
-        if not is_url:
+        if is_url:
+            return link
+
+        # `;` is part of the file name, but if there is no such file, assume it starts parameters: `image.png;v=1`.
+        paths = [path]
+        folder, sep, name = path.rpartition('/')
+        if ';' in name:
+            paths.append(folder + sep + name.partition(';')[0])
+
+        is_network = path.startswith('//')
+
+        for path in paths:
             path = util.url2path(path)
 
-        if is_absolute:
-            file_name = os.path.normpath(path)
-        else:
-            file_name = os.path.normpath(os.path.join(base_path, path))
-
-        if restrict_path:
-            filename = os.path.abspath(file_name)
-            # If the absolute path is no longer under the specified base path, reject the file
-            # Append `os.sep` so a sibling directory whose name shares a prefix
-            # (e.g. `/x/docs` vs `/x/docs_evil`) cannot satisfy the check.
-            if not filename.startswith(root_path + os.sep if not root_path.endswith(os.sep) else root_path):
+            # On Windows, the host can be dropped if a drive follows it: `//host/C:/image.png`.
+            # That is not a local file, so reject it.
+            if is_network and not path.startswith(('//', '\\\\')):
                 return link
 
-        if os.path.exists(file_name):
+            if is_absolute:
+                file_name = os.path.normpath(path)
+            else:
+                file_name = os.path.normpath(os.path.join(base_path, path))
+
+            if restrict_path:
+                # Paths are compared the way the file system does, as Windows ignores case, such as in `c:` and `C:`.
+                filename = os.path.normcase(os.path.abspath(file_name))
+                root = os.path.normcase(root_path)
+                # If the absolute path is no longer under the specified base path, reject the file
+                # Append `os.sep` so a sibling directory whose name shares a prefix
+                # (e.g. `/x/docs` vs `/x/docs_evil`) cannot satisfy the check.
+                if not filename.startswith(root + os.sep if not root.endswith(os.sep) else root):
+                    return link
+
+            if not os.path.isfile(file_name):
+                continue
+
             ext = os.path.splitext(file_name)[1].lower()
             for b64_ext in file_types:
                 if ext in b64_ext:
@@ -92,6 +112,7 @@ def repl_path(m, base_path, root_path, restrict_path=True):
                             base64.b64encode(f.read()).decode('ascii')
                         )
                     break
+            break
     except Exception:  # pragma: no cover
         # Parsing crashed and burned; no need to continue.
         pass

@@ -44,6 +44,25 @@ class TestUrlParse(unittest.TestCase):
                 self.assertEqual(parts[2], path)
                 self.assertEqual(parts[4], query)
 
+    def test_semicolon(self):
+        """Test that semicolons are part of the path."""
+
+        for url in ('a;b.png', 'a.png;', 'a.png;v=1', 'a;b/c.png'):
+            with self.subTest(url=url):
+                self.assertEqual(util.parse_url(url + '?x#y'), ('', '', url, '', 'x', 'y', False, False))
+
+    def test_surrounding_whitespace(self):
+        """Test that surrounding white space is ignored."""
+
+        self.assertEqual(util.parse_url(' \n a b.png \t'), ('', '', 'a b.png', '', '', '', False, False))
+
+    def test_network_path(self):
+        """Test that a network path is recognized however it is written."""
+
+        for url in ('//host/path', '&#47;/host/path', ' //host/path'):
+            with self.subTest(url=url):
+                self.assertEqual(util.parse_url(url), ('file', '', '//host/path', '', '', '', False, True))
+
     def test_file_windows(self):
         """Test file windows."""
 

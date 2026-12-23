@@ -50,14 +50,70 @@ class TestRelative(util.MdCase):
                 self.check_markdown(link, f'<p>{link}</p>')
 
     def test_empty_query_fragment(self):
-        """Empty queries and fragments are kept."""
+        """Empty queries and fragments, and any semicolons, are kept."""
 
-        for end in ('?', '#', '?#', '?#part', '?x#'):
+        for end in ('?', '#', '?#', '?#part', '?x#', ';', ';?x#part', ';v=1', '?x=;', '#;'):
             with self.subTest(end=end):
                 self.check_markdown(
                     f'[link](page.html{end})',
                     f'<p><a href="test_extensions/page.html{end}">link</a></p>'
                 )
+
+    def test_link_not_reencoded(self):
+        """Only what is not allowed in a URL is encoded, and what is already encoded is kept."""
+
+        for link, expected in (
+            ('a%2Fb.html', 'a%2Fb.html'),
+            ('a%2f..%2fb.html', 'a%2f..%2fb.html'),
+            ('a%3Bb.html', 'a%3Bb.html'),
+            ('a;b/c.html', 'a;b/c.html'),
+            ('user@a+b=c,d.html', 'user@a+b=c,d.html'),
+            ('sp ace.html', 'sp%20ace.html'),
+            ('\u00e9.html', '%C3%A9.html'),
+            ('%E9.html', '%E9.html'),
+            ('100%.html', '100%25.html')
+        ):
+            with self.subTest(link=link):
+                self.check_markdown(
+                    f'<a href="{link}">link</a>',
+                    f'<p><a href="test_extensions/{expected}">link</a></p>'
+                )
+
+    def test_dot_segment_semicolon(self):
+        """A dot segment followed by a semicolon is just a normal name."""
+
+        for link in ('..;', '..;v=1', '.;?x', 'a/..;v=1'):
+            with self.subTest(link=link):
+                self.check_markdown(
+                    f'<a href="{link}">link</a>',
+                    f'<p><a href="test_extensions/{link}">link</a></p>'
+                )
+
+    def test_encoded_dot_segment(self):
+        """Encoded dot segments are resolved."""
+
+        self.check_markdown(
+            '<a href="%2E%2e/a/.%2e/page.html">link</a>',
+            '<p><a href="page.html">link</a></p>'
+        )
+
+    def test_surrounding_whitespace(self):
+        """White space around a link is ignored."""
+
+        for link in (' page.html', 'page.html ', ' page.html  '):
+            with self.subTest(link=link):
+                self.check_markdown(
+                    f'<a href="{link}">link</a>',
+                    '<p><a href="test_extensions/page.html">link</a></p>'
+                )
+
+    def test_colon_in_first_segment(self):
+        """A colon in the first segment must not look like a scheme."""
+
+        self.check_markdown(
+            '<a href="../a:b.html">link</a>',
+            '<p><a href="./a:b.html">link</a></p>'
+        )
 
     def test_html_entities(self):
         """Preserve literal entity references in the query and fragment."""
@@ -378,13 +434,61 @@ class TestAbsolute(util.MdCase):
         )
 
     def test_empty_query_fragment(self):
-        """Empty queries and fragments are kept."""
+        """Empty queries and fragments, and any semicolons, are kept."""
 
-        for end in ('?', '#', '?#', '?#part', '?x#'):
+        for end in ('?', '#', '?#', '?#part', '?x#', ';', ';?x#part', ';v=1', '?x=;', '#;'):
             with self.subTest(end=end):
                 self.check_markdown(
                     f'[link](page.html{end})',
                     f'<p><a href="/Some/fake/path/page.html{end}">link</a></p>'
+                )
+
+    def test_link_not_reencoded(self):
+        """Only what is not allowed in a URL is encoded, and what is already encoded is kept."""
+
+        for link, expected in (
+            ('a%2Fb.html', 'a%2Fb.html'),
+            ('a%2f..%2fb.html', 'a%2f..%2fb.html'),
+            ('a%3Bb.html', 'a%3Bb.html'),
+            ('a;b/c.html', 'a;b/c.html'),
+            ('user@a+b=c,d.html', 'user@a+b=c,d.html'),
+            ('sp ace.html', 'sp%20ace.html'),
+            ('\u00e9.html', '%C3%A9.html'),
+            ('%E9.html', '%E9.html'),
+            ('100%.html', '100%25.html')
+        ):
+            with self.subTest(link=link):
+                self.check_markdown(
+                    f'<a href="{link}">link</a>',
+                    f'<p><a href="/Some/fake/path/{expected}">link</a></p>'
+                )
+
+    def test_dot_segment_semicolon(self):
+        """A dot segment followed by a semicolon is just a normal name."""
+
+        for link in ('..;', '..;v=1', '.;?x', 'a/..;v=1'):
+            with self.subTest(link=link):
+                self.check_markdown(
+                    f'<a href="{link}">link</a>',
+                    f'<p><a href="/Some/fake/path/{link}">link</a></p>'
+                )
+
+    def test_encoded_dot_segment(self):
+        """Encoded dot segments are resolved."""
+
+        self.check_markdown(
+            '<a href="%2E%2e/a/.%2e/page.html">link</a>',
+            '<p><a href="/Some/fake/page.html">link</a></p>'
+        )
+
+    def test_surrounding_whitespace(self):
+        """White space around a link is ignored."""
+
+        for link in (' page.html', 'page.html ', ' page.html  '):
+            with self.subTest(link=link):
+                self.check_markdown(
+                    f'<a href="{link}">link</a>',
+                    '<p><a href="/Some/fake/path/page.html">link</a></p>'
                 )
 
     def test_html_entities(self):
@@ -608,13 +712,61 @@ class TestAbsoluteFileScheme(TestAbsolute):
         )
 
     def test_empty_query_fragment(self):
-        """Empty queries and fragments are kept."""
+        """Empty queries and fragments, and any semicolons, are kept."""
 
-        for end in ('?', '#', '?#', '?#part', '?x#'):
+        for end in ('?', '#', '?#', '?#part', '?x#', ';', ';?x#part', ';v=1', '?x=;', '#;'):
             with self.subTest(end=end):
                 self.check_markdown(
                     f'[link](page.html{end})',
                     f'<p><a href="file:///Some/fake/path/page.html{end}">link</a></p>'
+                )
+
+    def test_link_not_reencoded(self):
+        """Only what is not allowed in a URL is encoded, and what is already encoded is kept."""
+
+        for link, expected in (
+            ('a%2Fb.html', 'a%2Fb.html'),
+            ('a%2f..%2fb.html', 'a%2f..%2fb.html'),
+            ('a%3Bb.html', 'a%3Bb.html'),
+            ('a;b/c.html', 'a;b/c.html'),
+            ('user@a+b=c,d.html', 'user@a+b=c,d.html'),
+            ('sp ace.html', 'sp%20ace.html'),
+            ('\u00e9.html', '%C3%A9.html'),
+            ('%E9.html', '%E9.html'),
+            ('100%.html', '100%25.html')
+        ):
+            with self.subTest(link=link):
+                self.check_markdown(
+                    f'<a href="{link}">link</a>',
+                    f'<p><a href="file:///Some/fake/path/{expected}">link</a></p>'
+                )
+
+    def test_dot_segment_semicolon(self):
+        """A dot segment followed by a semicolon is just a normal name."""
+
+        for link in ('..;', '..;v=1', '.;?x', 'a/..;v=1'):
+            with self.subTest(link=link):
+                self.check_markdown(
+                    f'<a href="{link}">link</a>',
+                    f'<p><a href="file:///Some/fake/path/{link}">link</a></p>'
+                )
+
+    def test_encoded_dot_segment(self):
+        """Encoded dot segments are resolved."""
+
+        self.check_markdown(
+            '<a href="%2E%2e/a/.%2e/page.html">link</a>',
+            '<p><a href="file:///Some/fake/page.html">link</a></p>'
+        )
+
+    def test_surrounding_whitespace(self):
+        """White space around a link is ignored."""
+
+        for link in (' page.html', 'page.html ', ' page.html  '):
+            with self.subTest(link=link):
+                self.check_markdown(
+                    f'<a href="{link}">link</a>',
+                    '<p><a href="file:///Some/fake/path/page.html">link</a></p>'
                 )
 
     def test_html_entities(self):
@@ -801,6 +953,46 @@ class TestWindowsRel(util.MdCase):
             self.check_markdown(
                 r'<a href="guide\..?lang=en#intro">guide</a>',
                 r'<p><a href="../../fake/path/guide%5C..?lang=en#intro">guide</a></p>'
+            )
+
+
+    def test_windows_case_insensitive(self):
+        """Test that the case of a path is ignored only on Windows."""
+
+        self.check_markdown(
+            r'<a href="../../OTHER/path/page.html">link</a>',
+            r'<p><a href="page.html">link</a></p>' if util.is_win() else
+            r'<p><a href="../../OTHER/path/page.html">link</a></p>'
+        )
+
+    def test_windows_above_root(self):
+        """Test that a link can't go above the drive."""
+
+        if util.is_win():
+            self.check_markdown(
+                r'<a href="../../../../../page.html">link</a>',
+                r'<p><a href="../../../page.html">link</a></p>'
+            )
+
+
+class TestWindowsRelDrives(util.MdCase):
+    """Test relative paths between different drives."""
+
+    extension = ["pymdownx.pathconverter"]
+    extension_configs = {
+        "pymdownx.pathconverter": {
+            "base_path": "C:/Some/path",
+            "relative_path": "D:/Some/path"
+        }
+    }
+
+    def test_windows_different_drive(self):
+        """Test that links are left alone if there is no relative path on Windows."""
+
+        if util.is_win():
+            self.check_markdown(
+                r'<a href="page.html">link</a>',
+                r'<p><a href="page.html">link</a></p>'
             )
 
 
