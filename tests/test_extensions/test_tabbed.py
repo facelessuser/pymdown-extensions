@@ -758,3 +758,34 @@ class TestLegacyTabGroupDetection(util.MdCase):
             ''',  # noqa: E501
             True
         )
+
+
+class TestTabSlugsGroupDetection(util.MdCase):
+    """Test that the tab slugger only processes groups created by Tabbed."""
+
+    extension = ['pymdownx.tabbed', 'pymdownx.blocks.html', 'toc']
+    extension_configs = {'pymdownx.tabbed': {'slugify': slugify(case='lower')}}
+
+    def test_manual_tabbed_class_with_label(self):
+        """An unrelated container may share the tab CSS class."""
+
+        self.check_markdown(
+            R'''
+            //// html | div.tabbed-set
+            /// html | label
+            Manual choice
+            ///
+            ////
+
+            === "Automatic"
+                Content
+            ''',
+            R'''
+            <div class="tabbed-set"><label>Manual choice</label></div>
+            <div class="tabbed-set" data-tabs="1:1"><input checked="checked" id="automatic" name="__tabbed_1" type="radio" /><label for="automatic">Automatic</label><div class="tabbed-content">
+            <p>Content</p>
+            </div>
+            </div>
+            ''',  # noqa: E501
+            True
+        )
