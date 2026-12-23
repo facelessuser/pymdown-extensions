@@ -269,6 +269,16 @@ class TestB64Paths(util.MdCase):
 
         self.assertEqual(self.embedded(' img.png '), 'img.png')
 
+    def test_restrict_case(self):
+        """The case of a path is ignored by the path restriction only on Windows."""
+
+        path = self.base.as_posix()
+        self.assertEqual(self.embedded(f'{path}/img.png'), 'img.png')
+        if util.is_win():
+            for src in (path.lower(), path.upper()):
+                with self.subTest(src=src):
+                    self.assertEqual(self.embedded(f'{src}/img.png'), 'img.png')
+
     def test_directory(self):
         """A directory is not an image."""
 
