@@ -55,7 +55,7 @@ RE_ORDINAL_NUMBERS = (
     r'''(?x)
     \b
     (?P<leading>(?:[1-9][0-9]*)?)
-    (?P<tail>(?<=1)(?:1|2|3)th|1st|2nd|3rd|[04-9]th)
+    (?P<tail>(?<=1)(?:1|2|3)th|(?<!1)1st|(?<!1)2nd|(?<!1)3rd|[04-9]th)
     \b
     ''',
     lambda m: '{}{}<sup>{}</sup>'.format(
