@@ -587,6 +587,20 @@ class TestNestedBlocksAndLists(util.MdCase):
             True
         )
 
+    def test_many_adjacent_blocks_in_block(self):
+        """Test that adjacent blocks in a block are not limited by the recursion limit."""
+
+        count = 500
+        for between, expected in (('', ''), ('text\n', '<p>text</p>\n')):
+            with self.subTest(between=between):
+                self.assertEqual(
+                    markdown.markdown(
+                        '//// html | section\n' + ('/// html | div\nbody\n///\n' + between) * count + '////\n\nafter',
+                        extensions=['pymdownx.blocks.html']
+                    ),
+                    '<section>\n' + ('<div>\n<p>body</p>\n</div>\n' + expected) * count + '</section>\n<p>after</p>'
+                )
+
     def test_adjacent_blocks_in_list_in_block(self):
         """Test adjacent blocks, with no blank line between them, in a list nested in a block."""
 
@@ -856,6 +870,199 @@ class TestNestedBlocksAndLists(util.MdCase):
             </li>
             </ol>
             </div>
+            """,
+            True
+        )
+
+
+class TestBlockAfterNestedBlock(util.MdCase):
+    """Test a block that directly follows, with no blank line, content that contains another block."""
+
+    extension = ['pymdownx.blocks.details', 'pymdownx.blocks.html', 'def_list']
+
+    def test_after_block_in_blockquote(self):
+        """Test a block after a blockquote with a closed block."""
+
+        self.check_markdown(
+            R"""
+            > /// details | Title
+            > content
+            > ///
+            /// html | div
+            text
+            ///
+            """,
+            """
+            <blockquote>
+            <details>
+            <summary>Title</summary>
+            <p>content</p>
+            </details>
+            </blockquote>
+            <div>
+            <p>text</p>
+            </div>
+            """,
+            True
+        )
+
+    def test_after_block_in_list(self):
+        """Test a block after a list with a closed block."""
+
+        self.check_markdown(
+            R"""
+            - /// details | Title
+              ///
+            /// html | div
+            text
+            ///
+            """,
+            """
+            <ul>
+            <li>
+            <details>
+            <summary>Title</summary>
+            </details>
+            </li>
+            </ul>
+            <div>
+            <p>text</p>
+            </div>
+            """,
+            True
+        )
+
+    def test_after_open_block_in_earlier_list_item(self):
+        """Test a block after a list with an open block that is not in the last item."""
+
+        self.check_markdown(
+            R"""
+            - /// details | Title
+            - item
+            /// html | div
+            text
+            ///
+            """,
+            """
+            <ul>
+            <li>
+            <details>
+            <summary>Title</summary>
+            </details>
+            </li>
+            <li>item</li>
+            </ul>
+            <div>
+            <p>text</p>
+            </div>
+            """,
+            True
+        )
+
+    def test_after_open_block_in_list(self):
+        """Test that a block after an open block is content of the open block, as it is after a blank line."""
+
+        expected = """
+            <ul>
+            <li>
+            <details>
+            <summary>Title</summary>
+            <div>
+            <p>text</p>
+            </div>
+            <p>more</p>
+            </details>
+            </li>
+            </ul>
+            """
+
+        self.check_markdown(
+            R"""
+            - //// details | Title
+            /// html | div
+            text
+            ///
+
+            more
+            """,
+            expected,
+            True
+        )
+
+        self.check_markdown(
+            R"""
+            - //// details | Title
+
+            /// html | div
+            text
+            ///
+
+            more
+            """,
+            expected,
+            True
+        )
+
+    def test_after_block_in_def_list(self):
+        """Test a block after a definition list with a closed block."""
+
+        self.check_markdown(
+            R"""
+            Term
+            :   item
+                /// html | div
+                nested
+                ///
+            /// html | section
+            text
+            ///
+
+            after
+            """,
+            """
+            <dl>
+            <dt>Term</dt>
+            <dd>
+            <p>item</p>
+            <div>
+            <p>nested</p>
+            </div>
+            </dd>
+            </dl>
+            <section>
+            <p>text</p>
+            </section>
+            <p>after</p>
+            """,
+            True
+        )
+
+    def test_after_open_block_in_def_list(self):
+        """Test that a block after a definition list with an open block is content of the open block."""
+
+        self.check_markdown(
+            R"""
+            Term
+            :   item
+                //// html | div
+                nested
+            /// html | section
+            text
+            ///
+            """,
+            """
+            <dl>
+            <dt>Term</dt>
+            <dd>
+            <p>item</p>
+            <div>
+            <p>nested</p>
+            <section>
+            <p>text</p>
+            </section>
+            </div>
+            </dd>
+            </dl>
             """,
             True
         )

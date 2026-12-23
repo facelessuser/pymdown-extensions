@@ -192,6 +192,8 @@ class BlocksProcessor(BlockProcessor):
         # so we can quickly retrieve it when running
         self.cached_parent: etree.Element | None = None
         self.cached_block: tuple['Block', str] | None = None
+        # Cached remaining content when the text before a new block left another block open
+        self.cached_content: str | None = None
 
         # Used during the alpha/beta stage
         self.start = RE_START
@@ -240,6 +242,7 @@ class BlocksProcessor(BlockProcessor):
         if m:
 
             pre_text = block[:m.start()] if m.start() > 0 else None
+            content = block[m.start():]
 
             # Create a block object
             name = m.group(2).lower()
@@ -262,11 +265,18 @@ class BlocksProcessor(BlockProcessor):
 
                 # Cache the found Block and any remaining content
                 if status:
-                    self.cached_block = (generic_block, the_rest)
-
-                    # Any text before the block should get handled
+                    # Any text before the block should get handled.
+                    # This can run other Blocks, so do it before we cache anything.
                     if pre_text is not None:
                         self.parser.parseBlocks(parent, [pre_text])
+
+                        # The text opened a Block, such as in a list item, that is still open.
+                        # Everything that follows is content of that Block.
+                        if self.get_parent(parent) is not None:
+                            self.cached_content = content
+                            return True
+
+                    self.cached_block = (generic_block, the_rest)
 
                 return status
         return False
@@ -462,7 +472,12 @@ class BlocksProcessor(BlockProcessor):
 
                 # The Block was opened inside a container of the parent Block, such as a list item:
                 # the rest of the chunk belongs to that container, not to the parent Block.
-                if self.stack and entry.parent is not self.stack[-1].block.on_add(self.stack[-1].el):
+                # Also, if the parent Block is the one actively being parsed, let its parser loop handle
+                # the rest of the chunk instead of recursing deeper for every sibling.
+                if self.stack and (
+                    self.working is self.stack[-1] or
+                    entry.parent is not self.stack[-1].block.on_add(self.stack[-1].el)
+                ):
                     break
 
             # The Block does not or no longer accepts more content
@@ -495,6 +510,11 @@ class BlocksProcessor(BlockProcessor):
         temp = self.get_parent(parent)
         if temp is not None:
             parent = temp
+
+        # Text before the content has already been processed
+        if self.cached_content is not None:
+            blocks[0] = self.cached_content
+            self.cached_content = None
 
         # Did we find a new Block?
         if self.cached_block:

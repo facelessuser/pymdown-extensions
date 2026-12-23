@@ -290,7 +290,8 @@ class SnippetPreprocessor(Preprocessor):
                         continue
                 else:
                     filename = os.path.join(base, path)
-                if os.path.exists(filename):
+                # A directory can't be included as a snippet
+                if os.path.isfile(filename):
                     snippet = filename
                     break
             else:
