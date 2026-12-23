@@ -1,6 +1,10 @@
 """Test cases for Base 64."""
 from .. import util
 import os
+import base64
+import tempfile
+from pathlib import Path
+import markdown
 
 CURRENT_DIR = os.path.abspath(os.path.dirname(__file__))
 
@@ -215,3 +219,80 @@ class TestB64RestrictRoot(util.MdCase):
             '<p><img alt="picture" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAAB4CAMAAAAOusbgAAAAqFBMVEU5eZdll66Yucjd7h7d7h7d7h5ll65ll65ll65ll65ll65ll65ll65ll65ll65ll65ll65ll65ll65ll65ll65ll65ll65ll65ll65ll65ll65ll65ll65ll65ll66YuciYuciYuciYuciYuciYuciYuciYuciYuciYuciYuciYuciYuciYuciYuciYuciYuciYuciYuciYuciYuciYuciYuciYuciYucgXVONTAAABDklEQVRoge3XR3ICQRBE0b/Ce2+FAAnkLeb+N9MRNBvFR0H2vuJFT3dX5VAqV6q1eqPZane6vf5gOBpPprP5YnnD72t1u95s7+53+4fHp+eX17f3j8+v78PxdC5Qi+SWkNwykltBcqtIbg3JrSO5DSS3ieS2kNw2kttBcrtIbg/J7SO5AyR3iOSOkNwxkjtBcqdI7gzJnSO5CyR3WaD0T1xrv3Hjxo0bN27cuHHjxo0bN27c63Sx9ov1nbHOF+teYd1nrHeE9X6x+gZWv8Lqk1j9GWsuYM0jrDmINX+x5j5W3sDKOVj5CivXYeVJrByLlZ+xcnuB0n/5vxA3bty4cePGjRs3bty4cePGvUj3B2JzyvcNRmTGAAAAAElFTkSuQmCC" /></p>',  # noqa: E501
             True
         )
+
+
+class TestB64Paths(util.MdCase):
+    """Test how the source is resolved to a file."""
+
+    def setUp(self):
+        """Create the images, using their path as their content."""
+
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.base = Path(temp.name).resolve() / 'docs'
+        (self.base / 's;x').mkdir(parents=True)
+        (self.base / 'dir.png').mkdir()
+        for name in ('img.png', 'a;b.png', 'both.png', 'both.png;v=1.png', 's;x/img.png', '../out.png'):
+            (self.base / name).write_text(name)
+
+    def embedded(self, src):
+        """Get the content of the embedded image, or `None` if it was not embedded."""
+
+        html = markdown.markdown(
+            f'<img src="{src}">',
+            extensions=['pymdownx.b64'],
+            extension_configs={'pymdownx.b64': {'base_path': str(self.base)}}
+        )
+        _, found, data = html.partition('base64,')
+        return base64.b64decode(data.partition('"')[0]).decode() if found else None
+
+    def test_semicolon(self):
+        """A semicolon is part of the name, unless there is no such file."""
+
+        for src, expected in (
+            ('a;b.png', 'a;b.png'),
+            ('a%3Bb.png', 'a;b.png'),
+            ('both.png;v=1.png', 'both.png;v=1.png'),
+            ('img.png;', 'img.png'),
+            ('img.png;v=1', 'img.png'),
+            ('img.png;v=1?x#y', 'img.png'),
+            ('s;x/img.png;v=1', 's;x/img.png'),
+            ('img.png%3Bv=1', None),
+            ('missing.png;v=1', None),
+            ('../out.png;v=1', None)
+        ):
+            with self.subTest(src=src):
+                self.assertEqual(self.embedded(src), expected)
+
+    def test_surrounding_whitespace(self):
+        """White space around the source is ignored."""
+
+        self.assertEqual(self.embedded(' img.png '), 'img.png')
+
+    def test_restrict_case(self):
+        """The case of a path is ignored by the path restriction only on Windows."""
+
+        path = self.base.as_posix()
+        self.assertEqual(self.embedded(f'{path}/img.png'), 'img.png')
+        if util.is_win():
+            for src in (path.lower(), path.upper()):
+                with self.subTest(src=src):
+                    self.assertEqual(self.embedded(f'{src}/img.png'), 'img.png')
+
+    def test_directory(self):
+        """A directory is not an image."""
+
+        self.assertIsNone(self.embedded('dir.png'))
+
+    def test_url_not_local(self):
+        """URLs are never resolved to a local file."""
+
+        path = '/' + self.base.as_posix().lstrip('/') + '/img.png'
+        self.assertEqual(self.embedded(path if not util.is_win() else path[1:]), 'img.png')
+        for src in (
+            'https:img.png', 'mailto:img.png', 'data:img.png', 'other:img.png',
+            f'https://example.com{path}', f'ftp://example.com{path}', f'//example.com{path}',
+            f'&#47;/example.com{path}', f' //example.com{path}'
+        ):
+            with self.subTest(src=src):
+                self.assertIsNone(self.embedded(src))

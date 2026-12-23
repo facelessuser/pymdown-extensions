@@ -37,9 +37,10 @@ from markdown import Extension
 from markdown.postprocessors import Postprocessor
 from . import util
 import os
+import posixpath
 import re
 from html import escape
-from urllib.parse import urlunparse
+from urllib.parse import unquote, urlunsplit
 
 RE_TAG_HTML = r'''(?xusi)
     (?:
@@ -59,18 +60,65 @@ RE_TAG_HTML = r'''(?xusi)
     '''.format(attr=util.HTML_ATTR)
 
 
+# A `.` or `..` segment, which browsers also recognize if percent-encoded
+RE_DOT_SEGMENT = re.compile(r'(?i)(?<![^/])(?:\.|%2e){1,2}(?![^/])')
+
+
 def is_directory(path):
-    """Check if the decoded path ends with a separator (including a backslash on Windows) or a dot segment."""
+    """Check if the normalized link path ends with a separator or a dot segment."""
 
-    return path.endswith(('/', '\\') if util.is_win() else '/') or os.path.basename(path) in ('.', '..')
+    return path.rpartition('/')[2] in ('', '.', '..')
 
 
-def build_url(original, scheme, netloc, path, params, query, fragment):
+def normalize_link(path):
+    """
+    Normalize the path of a link, but keep it as a URL.
+
+    Links are never decoded to a file path and encoded again as that can change where they point: `a%2Fb` is not `a/b`.
+    """
+
+    if util.is_win():
+        path = path.replace('\\', '/')
+    return RE_DOT_SEGMENT.sub(lambda m: re.sub('(?i)%2e', '.', m.group(0)), util.quote_url_path(path))
+
+
+def join_url(base_path, path):
+    """Join the normalized link path to the base file path. The base's drive, if any, is returned separately."""
+
+    drive, root = os.path.splitdrive(os.path.normpath(base_path))
+    return drive, posixpath.normpath(posixpath.join(util.path2url(root), path))
+
+
+def split_segments(path):
+    """Split the URL path into segments."""
+
+    return [segment for segment in path.split('/') if segment]
+
+
+def relative_url(path, start):
+    """Get the URL path relative to the start, comparing segments the way the file system does."""
+
+    segments = split_segments(path)
+    start_segments = split_segments(start)
+    common = 0
+    for s1, s2 in zip(segments, start_segments, strict=False):
+        if os.path.normcase(unquote(s1)) != os.path.normcase(unquote(s2)):
+            break
+        common += 1
+
+    relative = ['..'] * (len(start_segments) - common) + segments[common:]
+    # Ensure a `:` in the first segment is not mistaken for the end of a scheme
+    if not relative or ':' in relative[0]:
+        relative.insert(0, '.')
+    return '/'.join(relative)
+
+
+def build_url(original, scheme, netloc, path, query, fragment):
     """Build the converted URL, escaped for use in an attribute, from its parts and the original, unescaped URL."""
 
     # An empty query or fragment is dropped when parsing, so check the original to see if there was one.
     start, has_fragment, _ = original.partition('#')
-    url = urlunparse((scheme, netloc, path, params, query, ''))
+    url = urlunsplit((scheme, netloc, path, query, ''))
     if not query and start.endswith('?'):
         url += '?'
     if has_fragment:
@@ -88,27 +136,22 @@ def repl_relative(m, base_path, relative_path):
         path = path[1:-1]
 
     try:
-        original = util.unescape_attribute(path)
-        scheme, netloc, path, params, query, fragment, is_url, is_absolute = util.parse_url(original, unescape=False)
+        original = util.unescape_attribute(path).strip(util.URL_STRIP)
+        scheme, netloc, path, _, query, fragment, is_url, is_absolute = util.parse_url(original, unescape=False)
 
-        if not is_url:
-            # Get the absolute path of the file or return
-            # if we can't resolve the path
-            path = util.url2path(path)
+        if (not is_absolute and not is_url):
+            path = normalize_link(path)
             directory = is_directory(path)
-            if (not is_absolute):
-                # Convert current relative path to absolute
-                path = os.path.relpath(
-                    os.path.normpath(os.path.join(base_path, path)),
-                    os.path.normpath(relative_path)
-                )
-                # Convert the path, URL encode it, and format it as a link
-                path = util.path2url(path)
-                if directory and not path.endswith('/'):
+            drive, path = join_url(os.path.abspath(base_path), path)
+            start_drive, start = join_url(os.path.abspath(relative_path), '')
+            # There is no relative path between different drives
+            if os.path.normcase(drive) == os.path.normcase(start_drive):
+                path = relative_url(path, start)
+                if directory:
                     path += '/'
                 link = '{}"{}"'.format(
                     name,
-                    build_url(original, scheme, netloc, path, params, query, fragment)
+                    build_url(original, scheme, netloc, path, query, fragment)
                 )
     except Exception:  # pragma: no cover
         # Parsing crashed and burned; no need to continue.
@@ -127,14 +170,14 @@ def repl_absolute(m, base_path, file_scheme):
         path = path[1:-1]
 
     try:
-        original = util.unescape_attribute(path)
-        scheme, netloc, path, params, query, fragment, is_url, is_absolute = util.parse_url(original, unescape=False)
+        original = util.unescape_attribute(path).strip(util.URL_STRIP)
+        scheme, netloc, path, _, query, fragment, is_url, is_absolute = util.parse_url(original, unescape=False)
 
         if (not is_absolute and not is_url):
-            path = util.url2path(path)
+            path = normalize_link(path)
             directory = is_directory(path)
-            path = os.path.normpath(os.path.join(base_path, path))
-            path = util.path2url(path)
+            drive, path = join_url(base_path, path)
+            path = util.path2url(drive) + path
             if directory and not path.endswith('/'):
                 path += '/'
             if file_scheme:
@@ -142,14 +185,14 @@ def repl_absolute(m, base_path, file_scheme):
                     path = '/' + path
                 link = '{}"{}"'.format(
                     name,
-                    build_url(original, "file", netloc, path, params, query, fragment)
+                    build_url(original, "file", netloc, path, query, fragment)
                 )
             else:
                 start = '/' if not path.startswith('/') else ''
                 link = '{}"{}{}"'.format(
                     name,
                     start,
-                    build_url(original, scheme, netloc, path, params, query, fragment)
+                    build_url(original, scheme, netloc, path, query, fragment)
                 )
     except Exception:  # pragma: no cover
         # Parsing crashed and burned; no need to continue.

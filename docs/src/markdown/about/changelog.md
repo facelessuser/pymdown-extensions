@@ -18,6 +18,16 @@ icon: lucide/scroll-text
 -   **FIX**: Blocks.HTML, Blocks.Caption: Only lowercase ASCII letters in tag and attribute names, as HTML does.
 -   **FIX**: PathConverter: Links that end with `.` or `..`, such as `..` or `..?lang=en#intro`, are now also treated as
     directories and converted with a trailing slash.
+-   **FIX**: PathConverter: Links are now resolved as URLs instead of being decoded to a file path and encoded again.
+    Encoded characters, such as `%2F`, and semicolons, such as in `page.html;` or `..;v=1`, are kept as they are, and
+    characters that are allowed in a URL, such as `@` and `+`, are no longer encoded.
+-   **FIX**: PathConverter, B64: Ignore white space around a link, as browsers do.
+-   **FIX**: B64: Never embed a local file for a URL, such as `https://example.com/image.png` or `other:image.png`, even
+    if its path matches a local file.
+-   **FIX**: B64: On Windows, ignore case when checking if an image is under the restricted path. In Python 3.14+, images
+    with an absolute path, such as `C:/path/image.png`, were always rejected.
+-   **FIX**: B64: Find images with a semicolon in their name, such as `a;b.png`. If there is no such file, what follows
+    the semicolon is still ignored, so `image.png;v=1` embeds `image.png`.
 -   **FIX**: Blocks: Fix many consecutive blocks nested directly in another block, with no blank lines between them,
     being treated as too deeply nested and left as plain text.
 -   **FIX**: Blocks: Fix an infinite loop, or repeated content, when a block directly follows a blockquote or list that
