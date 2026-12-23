@@ -934,6 +934,19 @@ class TestSnippetsMissing(util.MdCase):
                 True
             )
 
+    def test_directory(self):
+        """Test a path that is a directory."""
+
+        with self.assertRaises(SnippetMissingError):
+            self.check_markdown(
+                R'''
+                --8<-- "nested"
+                ''',
+                '''
+                ''',
+                True
+            )
+
     def test_missing_file_lines(self):
         """Test missing file with line numbers."""
 
@@ -992,6 +1005,18 @@ class TestSnippetsGracefulMissing(util.MdCase):
         self.check_markdown(
             R'''
             --8<-- "missing.txt"
+            ''',
+            '''
+            ''',
+            True
+        )
+
+    def test_directory(self):
+        """Test a path that is a directory."""
+
+        self.check_markdown(
+            R'''
+            --8<-- "nested"
             ''',
             '''
             ''',
@@ -1909,6 +1934,23 @@ class TestSnippetBasePaths(util.MdCase):
             html = md.convert('-8<- "file.md"\n\n-8<- "other.md"')
             self.assertIn('file content', html)
             self.assertNotIn('other content', html)
+
+    def test_directory_does_not_hide_file(self):
+        """Test a directory in an earlier base path does not hide a file in a later one."""
+
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, 'one', 'license'))
+            os.makedirs(os.path.join(d, 'two'))
+            with open(os.path.join(d, 'two', 'license'), 'w', encoding='utf-8') as f:
+                f.write('found\n')
+
+            md = markdown.Markdown(
+                extensions=['pymdownx.snippets'],
+                extension_configs={
+                    'pymdownx.snippets': {'base_path': [os.path.join(d, 'one'), os.path.join(d, 'two')]}
+                }
+            )
+            self.assertIn('found', md.convert('-8<- "license"'))
 
 
 class TestURLFailures(util.MdCase):

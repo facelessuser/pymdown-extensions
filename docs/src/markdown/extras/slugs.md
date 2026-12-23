@@ -24,6 +24,7 @@ Parameter        | Default        | Description
 `case`           | `#!py3 'none'` | Control case normalization of characters. See case options below.
 `percent_encode` | `#!py3 False`  | Percent encode all Unicode characters after case normalization.
 `normalize`      | `#!py3 'NFC'`  | Unicode normalization method. For instance, `NFD` will strip diacritics, but `NFC` does not.
+`keep_marks`     | `#!py3 False`  | Keep combining marks (Unicode category `M`), such as vowel signs and viramas, instead of stripping them.
 
 Case options are described below:
 
@@ -48,3 +49,21 @@ extension_configs = {
 
 If you are using something like [MkDocs][mkdocs], check out our [FAQ](../faq.md#function-references-in-yaml) which gives
 guidance on how to specify configurable functions in the YAML configuration.
+
+## Combining Marks
+
+By default, slugs only keep word characters, `-`, and spaces. Combining marks, such as vowel signs and viramas, are not
+word characters, so they are stripped. In many scripts, such as Devanagari, Bengali, Gujarati, and Tamil, these marks
+are part of almost every word and have no precomposed forms, so stripping them leaves slugs that are hard to read. For
+example, `हिन्दी भाषा` becomes `हनद-भष`.
+
+When `keep_marks` is enabled, combining marks are kept, and `हिन्दी भाषा` becomes `हिन्दी-भाषा`. This is similar to how
+GitHub handles combining marks in its header slugs. Keep in mind that all combining marks are kept, including optional
+ones such as Arabic and Hebrew vowel marks, so a header written with them will get a different slug than the same header
+written without them.
+
+/// warning | Normalization and Combining Marks
+`NFD` and `NFKD` normalization strip diacritics only because they split accented characters into a base character and
+combining marks, and the combining marks are then stripped. If `keep_marks` is enabled, those combining marks are kept,
+so `NFD` and `NFKD` no longer strip diacritics. `NFC` is recommended when using `keep_marks`.
+///

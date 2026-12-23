@@ -57,8 +57,17 @@ HTML_ATTR = _HTML_ATTR.format(name='(?:', value='(?:')
 # or if the value has an opening quote that is never closed.
 RE_HTML_ATTR = re.compile(r'(?x)' + _HTML_ATTR.format(name='(?P<name>', value='(?P<value>'))
 
+# HTML only ignores the case of ASCII letters in tag and attribute names
+ASCII_LOWER = str.maketrans('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz')
+
 # Stop this many levels short of the recursion limit (the same margin Python Markdown uses)
 RECURSION_MARGIN = 100
+
+
+def ascii_lower(string: str) -> str:
+    """Lower ASCII letters only."""
+
+    return string.translate(ASCII_LOWER)
 
 
 def nearing_depth_limit(parser: BlockParser, parent: etree.Element | None = None) -> bool:

@@ -3,12 +3,38 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
-## 14.0.2
+## 14.1.0
 
+-   **NEW**: Slugs: Add the `keep_marks` option to keep combining marks, such as vowel signs and viramas, in slugs.
+-   **NEW**: Blocks.Caption: Add the `link_text` option to generate the text of empty, same-page links to numbered
+    figures, such as `[](#fig-id)` becoming `Figure 1`. Figure types accept a new `link` template for this text.
+-   **FIX**: Blocks.HTML, Blocks.Caption: Resolve CSS escapes in the selector, so `div.md\:flex` gives the class
+    `md:flex` and `[title="say \"hi\""]` gives the value `say "hi"`, instead of keeping the backslashes. A literal
+    backslash, even in a quoted value, must be escaped: `[title="C:\\temp"]`.
+-   **FIX**: Blocks.HTML: Resolve CSS escapes in the tag name as well, so `my\:tag` gives the tag `my:tag`. Tag and
+    attribute names with escaped characters that would break the HTML tag, such as `div\>x`, are now rejected.
+-   **FIX**: Blocks.HTML: Reject tag names that do not start with an ASCII letter, such as `_x`, as HTML does not treat
+    them as tags.
+-   **FIX**: Blocks.HTML, Blocks.Caption: Only lowercase ASCII letters in tag and attribute names, as HTML does.
 -   **FIX**: PathConverter: Links that end with `.` or `..`, such as `..` or `..?lang=en#intro`, are now also treated as
     directories and converted with a trailing slash.
+-   **FIX**: Blocks: Fix many consecutive blocks nested directly in another block, with no blank lines between them,
+    being treated as too deeply nested and left as plain text.
+-   **FIX**: Blocks: Fix an infinite loop, or repeated content, when a block directly follows a blockquote or list that
+    contains another block, with no blank line between them.
 -   **FIX**: Blocks.Caption: Keep the space between an auto-generated caption prefix and a caption that starts with
     inline formatting (such as `*italic*` or `` `code` ``).
+-   **FIX**: Blocks.Caption: Fix a crash when an author sets an attribute, such as `__figure_num`, that the extension
+    used internally for numbering. Such attributes are now treated like any other attribute.
+-   **FIX**: Blocks.Caption: Fix a crash when a numbered caption specifies a dotted nesting depth, such as `^1.2`, or an
+    extremely large number. Nesting depths that are dotted or greater than 99, and numbers longer than 100 characters,
+    are now rejected as invalid. The combined nesting depth of nested captions is also limited to 99.
+-   **FIX**: Snippets: A snippet path that is a directory is now treated as a missing snippet instead of raising an
+    unexpected error, and no longer hides a file with the same name in a later base path.
+-   **FIX**: Blocks.Caption: When a caption starts with block-level raw HTML, such as a fenced code block or a raw
+    `<div>`, the caption prefix is placed in its own paragraph instead of wrapping the HTML in a paragraph.
+-   **FIX**: MagicLink: Do not match a repository shorthand reference from the middle of a path segment, such as linking
+    `ile.py#1` in `path/to/file.py#1` or `c#1` in `aa/bb/cc#1`.
 -   **FIX**: Highlight: Apply `line_spans`, `line_anchors`, and `anchor_linenums` to indented code blocks, not just fenced
     code blocks.
 
