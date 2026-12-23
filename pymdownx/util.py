@@ -16,7 +16,7 @@ import re
 import html
 from html.entities import html5
 from urllib.request import pathname2url, url2pathname
-from urllib.parse import urlparse
+from urllib.parse import quote, urlsplit
 from functools import wraps
 import warnings
 from typing import Sequence, Callable, Any
@@ -161,6 +161,11 @@ RE_WIN_DEFAULT_PROTOCOL = re.compile(r"^///[A-Za-z]:(?:/.*)?$")
 # Windows file URL that uses backslashes: `file://c:\path` or `file://\c:\path`
 RE_WIN_FILE_BACKSLASH = re.compile(r'\s*file://(?=(?:[a-z]:)?\\)[^?#]*', re.IGNORECASE | re.ASCII)
 
+# Browsers ignore C0 control characters and spaces around a URL
+URL_STRIP = ''.join(chr(c) for c in range(0x21))
+# A `%` that is not the start of a percent-encoded character
+RE_STRAY_PERCENT = re.compile(r'%(?![0-9a-fA-F]{2})')
+
 
 def url2path(path: str) -> str:
     """Path to URL."""
@@ -178,6 +183,12 @@ def path2url(url: str) -> str:
     if PY314:
         path = path.replace('///', '/')
     return path
+
+
+def quote_url_path(path: str) -> str:
+    """Quote what is not allowed in the path of a URL. What is already percent-encoded is left alone."""
+
+    return quote(RE_STRAY_PERCENT.sub('%25', path), safe="/%:@!$&'()*+,;=")
 
 
 def get_code_points(s: str) -> list[str]:
@@ -228,11 +239,14 @@ def parse_url(url: str, unescape: bool = True) -> tuple[str, str, str, str, str,
     'nix users really shouldn't be creating weird names like c: for their folder.
 
     Character references are resolved first. Disable `unescape` if this has already been done.
+
+    Browsers do not treat `;` in a path as special, so it is left in the path. The path parameters are always empty and
+    are only returned for compatibility.
     """
 
     is_url = False
     is_absolute = False
-    unescaped = unescape_attribute(url) if unescape else url
+    unescaped = (unescape_attribute(url) if unescape else url).strip(URL_STRIP)
 
     # Python 3.16+ rejects backslashes after a colon in the network location as an invalid port,
     # so normalize them in Windows file URLs before parsing.
@@ -240,7 +254,7 @@ def parse_url(url: str, unescape: bool = True) -> tuple[str, str, str, str, str,
     if win_file:
         unescaped = win_file[0].replace('\\', '/') + unescaped[win_file.end():]
 
-    scheme, netloc, path, params, query, fragment = urlparse(unescaped)
+    scheme, netloc, path, query, fragment = urlsplit(unescaped)
 
     if RE_URL.match(scheme):
         # Clearly a URL
@@ -262,7 +276,7 @@ def parse_url(url: str, unescape: bool = True) -> tuple[str, str, str, str, str,
         scheme = 'file'
         netloc = ''
         is_absolute = True
-    elif scheme == '' and netloc != '' and url.startswith('//'):
+    elif scheme == '' and netloc != '':
         # //file/path
         path = '//' + netloc + path
         scheme = 'file'
@@ -275,7 +289,7 @@ def parse_url(url: str, unescape: bool = True) -> tuple[str, str, str, str, str,
         # /root path
         is_absolute = True
 
-    return (scheme, netloc, path, params, query, fragment, is_url, is_absolute)
+    return (scheme, netloc, path, '', query, fragment, is_url, is_absolute)
 
 
 def deprecated(message: str, stacklevel: int = 2) -> Callable[..., Any]:  # pragma: no cover
