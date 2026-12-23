@@ -7,6 +7,7 @@ icon: lucide/scroll-text
 
 -   **FIX**: PathConverter: Links that end with `.` or `..`, such as `..` or `..?lang=en#intro`, are now also treated as
     directories and converted with a trailing slash.
+-   **FIX**: PathConverter: Preserve a trailing semicolon in a link path before a query or fragment.
 -   **FIX**: Blocks.Caption: Keep the space between an auto-generated caption prefix and a caption that starts with
     inline formatting (such as `*italic*` or `` `code` ``).
 

@@ -50,9 +50,9 @@ class TestRelative(util.MdCase):
                 self.check_markdown(link, f'<p>{link}</p>')
 
     def test_empty_query_fragment(self):
-        """Empty queries and fragments are kept."""
+        """Empty path parameters, queries and fragments are kept."""
 
-        for end in ('?', '#', '?#', '?#part', '?x#'):
+        for end in ('?', '#', '?#', '?#part', '?x#', ';', ';?x#part', ';v=1', '?x=;', '#;'):
             with self.subTest(end=end):
                 self.check_markdown(
                     f'[link](page.html{end})',
@@ -378,9 +378,9 @@ class TestAbsolute(util.MdCase):
         )
 
     def test_empty_query_fragment(self):
-        """Empty queries and fragments are kept."""
+        """Empty path parameters, queries and fragments are kept."""
 
-        for end in ('?', '#', '?#', '?#part', '?x#'):
+        for end in ('?', '#', '?#', '?#part', '?x#', ';', ';?x#part', ';v=1', '?x=;', '#;'):
             with self.subTest(end=end):
                 self.check_markdown(
                     f'[link](page.html{end})',
@@ -608,9 +608,9 @@ class TestAbsoluteFileScheme(TestAbsolute):
         )
 
     def test_empty_query_fragment(self):
-        """Empty queries and fragments are kept."""
+        """Empty path parameters, queries and fragments are kept."""
 
-        for end in ('?', '#', '?#', '?#part', '?x#'):
+        for end in ('?', '#', '?#', '?#part', '?x#', ';', ';?x#part', ';v=1', '?x=;', '#;'):
             with self.subTest(end=end):
                 self.check_markdown(
                     f'[link](page.html{end})',

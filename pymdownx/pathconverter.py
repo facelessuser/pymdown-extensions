@@ -70,6 +70,9 @@ def build_url(original, scheme, netloc, path, params, query, fragment):
 
     # An empty query or fragment is dropped when parsing, so check the original to see if there was one.
     start, has_fragment, _ = original.partition('#')
+    # urlparse drops the delimiter for an empty final path parameter.
+    if not params and start.partition('?')[0].endswith(';'):
+        path += ';'
     url = urlunparse((scheme, netloc, path, params, query, ''))
     if not query and start.endswith('?'):
         url += '?'
