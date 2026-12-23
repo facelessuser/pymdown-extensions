@@ -85,13 +85,13 @@ class TestSmartSymbols(util.MdCase):
 
         self.check_markdown(
             """
-            Good: 1st 2nd 3rd 11th 12th 13th 15th 32nd 103rd
+            Good: 1st 2nd 3rd 11th 12th 13th 15th 21st 32nd 101st 103rd 111th
 
-            Bad: 1th 2th 3th 2rd 1nd 22th 33th 41nd 53nd
+            Bad: 1th 2th 3th 2rd 1nd 11st 12nd 13rd 22th 33th 41nd 53nd 111st 112nd 113rd
             """,
             """
-            <p>Good: 1<sup>st</sup> 2<sup>nd</sup> 3<sup>rd</sup> 11<sup>th</sup> 12<sup>th</sup> 13<sup>th</sup> 15<sup>th</sup> 32<sup>nd</sup> 103<sup>rd</sup></p>
-            <p>Bad: 1th 2th 3th 2rd 1nd 22th 33th 41nd 53nd</p>
+            <p>Good: 1<sup>st</sup> 2<sup>nd</sup> 3<sup>rd</sup> 11<sup>th</sup> 12<sup>th</sup> 13<sup>th</sup> 15<sup>th</sup> 21<sup>st</sup> 32<sup>nd</sup> 101<sup>st</sup> 103<sup>rd</sup> 111<sup>th</sup></p>
+            <p>Bad: 1th 2th 3th 2rd 1nd 11st 12nd 13rd 22th 33th 41nd 53nd 111st 112nd 113rd</p>
             """,  # noqa: E501
             True
         )
