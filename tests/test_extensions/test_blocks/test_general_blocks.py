@@ -1137,6 +1137,408 @@ class TestBlockAfterNestedBlock(util.MdCase):
             True
         )
 
+    def test_list_block_in_list(self):
+        """Test that a block that is a list, in a list, does not lose indentation of its content."""
+
+        self.check_markdown(
+            R"""
+            - item
+
+                //// html | ul
+
+                /// html | li
+                    markdown: block
+
+                text
+
+                    code
+
+                ///
+
+                ////
+
+            after
+            """,
+            """
+            <ul>
+            <li>
+            <p>item</p>
+            <ul>
+            <li>
+            <p>text</p>
+            <pre><code>code
+            </code></pre>
+            </li>
+            </ul>
+            </li>
+            </ul>
+            <p>after</p>
+            """,
+            True
+        )
+
+    def test_list_block_in_def_list(self):
+        """Test that a block that is a list, in a definition, does not lose indentation of its content."""
+
+        self.check_markdown(
+            R"""
+            Term
+            :   item
+
+                //// html | ul
+
+                /// html | li
+                    markdown: block
+
+                text
+
+                    code
+
+                ///
+
+                ////
+
+            after
+            """,
+            """
+            <dl>
+            <dt>Term</dt>
+            <dd>
+            <p>item</p>
+            <ul>
+            <li>
+            <p>text</p>
+            <pre><code>code
+            </code></pre>
+            </li>
+            </ul>
+            </dd>
+            </dl>
+            <p>after</p>
+            """,
+            True
+        )
+
+    def test_raw_in_list_block_in_list(self):
+        """Test that raw content, in a block that is a list, in a list, keeps its indentation."""
+
+        self.check_markdown(
+            R"""
+            - item
+
+                //// html | ul
+
+                /// html | pre
+
+                a
+
+                    b
+
+                ///
+
+                ////
+
+            after
+            """,
+            """
+            <ul>
+            <li>
+            <p>item</p>
+            <ul>
+            <pre>a
+
+                b</pre>
+            </ul>
+            </li>
+            </ul>
+            <p>after</p>
+            """,
+            True
+        )
+
+    def test_raw_in_list_item_block(self):
+        """Test that raw content, in a block that is a list item, keeps its indentation."""
+
+        self.check_markdown(
+            R"""
+            //// html | li
+                markdown: block
+
+            /// html | pre
+
+                a
+
+                    b
+
+            ///
+
+            ////
+            """,
+            """
+            <li>
+            <pre>a
+
+                b</pre>
+            </li>
+            """,
+            True
+        )
+
+    def test_list_in_list_block(self):
+        """Test that content of a list item, in a block that is a list, stays in the list item."""
+
+        self.check_markdown(
+            R"""
+            /// html | ul
+
+            - a
+
+                b
+
+                    code
+
+            - c
+
+            ///
+            """,
+            """
+            <ul>
+            <li>
+            <p>a</p>
+            <p>b</p>
+            <pre><code>code
+            </code></pre>
+            </li>
+            <li>c</li>
+            </ul>
+            """,
+            True
+        )
+
+    def test_list_in_list_item_block(self):
+        """Test that content of a list item, in a block that is a list item, stays in the list item."""
+
+        self.check_markdown(
+            R"""
+            /// html | li
+                markdown: block
+
+            - a
+
+                b
+
+            text
+
+            ///
+            """,
+            """
+            <li>
+            <ul>
+            <li>
+            <p>a</p>
+            <p>b</p>
+            </li>
+            </ul>
+            <p>text</p>
+            </li>
+            """,
+            True
+        )
+
+    def test_def_list_in_list_item_block(self):
+        """Test that content of a definition, in a block that is a list item, stays in the definition."""
+
+        self.check_markdown(
+            R"""
+            /// html | li
+                markdown: block
+
+            Term
+            :   a
+
+                b
+
+            text
+
+            ///
+            """,
+            """
+            <li>
+            <dl>
+            <dt>Term</dt>
+            <dd>
+            <p>a</p>
+            <p>b</p>
+            </dd>
+            </dl>
+            <p>text</p>
+            </li>
+            """,
+            True
+        )
+
+    def test_nested_block_ends_together(self):
+        """Test that nested blocks, at different list levels, can end together with no blank lines."""
+
+        self.check_markdown(
+            R"""
+            - a
+
+                //// html | section
+
+                - b
+
+                    /// html | div
+
+                    text
+
+                        code
+                    ///
+                ////
+
+            after
+            """,
+            """
+            <ul>
+            <li>
+            <p>a</p>
+            <section>
+            <ul>
+            <li>
+            <p>b</p>
+            <div>
+            <p>text</p>
+            <pre><code>code
+            </code></pre>
+            </div>
+            </li>
+            </ul>
+            </section>
+            </li>
+            </ul>
+            <p>after</p>
+            """,
+            True
+        )
+
+    def test_deeply_nested_lists(self):
+        """Test that content is properly parsed when there are multiple lists between nested blocks."""
+
+        self.check_markdown(
+            R"""
+            - a
+
+                //// html | section
+
+                - b
+
+                    - c
+
+                        /// html | div
+
+                        text
+
+                        more
+
+                        ///
+
+                ////
+
+            after
+            """,
+            """
+            <ul>
+            <li>
+            <p>a</p>
+            <section>
+            <ul>
+            <li>
+            <p>b</p>
+            <ul>
+            <li>
+            <p>c</p>
+            <div>
+            <p>text</p>
+            <p>more</p>
+            </div>
+            </li>
+            </ul>
+            </li>
+            </ul>
+            </section>
+            </li>
+            </ul>
+            <p>after</p>
+            """,
+            True
+        )
+
+    def test_list_after_multiple_block_ends(self):
+        """Test that a block in a list is parsed properly when it follows the end of multiple blocks."""
+
+        self.check_markdown(
+            R"""
+            ////// html | section
+
+            ///// html | dl
+
+            //// html | dd
+                markdown: block
+
+            /// html | ul
+
+            - a
+
+                b
+
+            ///
+
+            ////
+
+            /////
+
+            - c
+
+                ///// html | div
+
+                text
+
+                    code
+
+                /////
+
+            //////
+
+            after
+            """,
+            """
+            <section>
+            <dl>
+            <dd>
+            <ul>
+            <li>
+            <p>a</p>
+            <p>b</p>
+            </li>
+            </ul>
+            </dd>
+            </dl>
+            <ul>
+            <li>
+            <p>c</p>
+            <div>
+            <p>text</p>
+            <pre><code>code
+            </code></pre>
+            </div>
+            </li>
+            </ul>
+            </section>
+            <p>after</p>
+            """,
+            True
+        )
+
     def test_after_block_in_def_list(self):
         """Test a block after a definition list with a closed block."""
 
