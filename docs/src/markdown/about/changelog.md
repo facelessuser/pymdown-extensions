@@ -28,6 +28,7 @@ icon: lucide/scroll-text
     with an absolute path, such as `C:/path/image.png`, were always rejected.
 -   **FIX**: B64: Find images with a semicolon in their name, such as `a;b.png`. If there is no such file, what follows
     the semicolon is still ignored, so `image.png;v=1` embeds `image.png`.
+-   **FIX**: Blocks: Fix an infinite loop with certain malformed, nested blocks where a block could be moved into itself.
 -   **FIX**: Blocks: Fix many consecutive blocks nested directly in another block, with no blank lines between them,
     being treated as too deeply nested and left as plain text.
 -   **FIX**: Blocks: Fix an infinite loop, or repeated content, when a block directly follows a blockquote or list that
