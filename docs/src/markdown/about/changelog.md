@@ -50,6 +50,8 @@ icon: lucide/scroll-text
 -   **FIX**: Highlight: Fix issue where text directly following an indented code block in a tight list could be lost.
 -   **FIX**: Blocks: Fix issue where a block with blank lines in a `def_list` definition rendered its content as code and
     did not end.
+-   **FIX**: Blocks: Fix issue where content could lose indentation when in a block that creates a list or list item, such
+    as `/// html | ul`, or in multiple levels of lists. In some cases, this could also cause an infinite loop.
 
 ## 14.0.1
 
