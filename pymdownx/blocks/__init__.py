@@ -233,7 +233,13 @@ class BlocksProcessor(BlockProcessor):
         if target is not None:
             # Unlike normal lists, `def_list` removes the indentation of its content after us, not before.
             # Let it do so first, it will then send the content back to us.
-            if target is not parent and 'defindent' in self.parser.blockprocessors:
+            # It cannot tell its own lists from an open Block that is a `dl` or `dd`, so never defer for those.
+            container = parent if parent.tag == 'dd' else self.lastChild(parent)
+            if (
+                target is not parent and
+                'defindent' in self.parser.blockprocessors and
+                not any(entry.el is container for entry in self.stack)
+            ):
                 if self.parser.blockprocessors['defindent'].test(parent, block):
                     self.cached_parent = None
                     return False

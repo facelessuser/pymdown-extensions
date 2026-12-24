@@ -1083,6 +1083,60 @@ class TestBlockAfterNestedBlock(util.MdCase):
             True
         )
 
+    def test_blank_lines_in_nested_dl_blocks(self):
+        """Test that `def_list` does not take the content of open blocks that are themselves a `dl`."""
+
+        self.check_markdown(
+            R"""
+            ///// html | dl
+
+            - a
+
+                //// html | dl
+
+                - b
+
+                    /// html | div
+
+                    first
+
+                    second
+
+                    ///
+
+                ////
+
+                tail
+
+            /////
+
+            after
+            """,
+            """
+            <dl>
+            <ul>
+            <li>
+            <p>a</p>
+            <dl>
+            <ul>
+            <li>
+            <p>b</p>
+            <div>
+            <p>first</p>
+            <p>second</p>
+            </div>
+            </li>
+            </ul>
+            </dl>
+            <p>tail</p>
+            </li>
+            </ul>
+            </dl>
+            <p>after</p>
+            """,
+            True
+        )
+
     def test_after_block_in_def_list(self):
         """Test a block after a definition list with a closed block."""
 
