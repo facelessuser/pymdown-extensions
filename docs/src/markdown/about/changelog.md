@@ -57,6 +57,7 @@ icon: lucide/scroll-text
     as `/// html | ul`, or in multiple levels of lists. In some cases, this could also cause an infinite loop.
 -   **FIX**: MagicLink: Fix Bitbucket commit and compare links that led to a 404 page. Bitbucket links of the form
     `/commits/<hash>` and `/branches/compare/<newer>..<older>#diff` are now also shortened.
+-   **FIX**: Quotes: Preserve a leading `>` in custom callout titles.
 
 ## 14.0.1
 
