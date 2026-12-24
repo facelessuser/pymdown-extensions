@@ -229,7 +229,20 @@ class BlocksProcessor(BlockProcessor):
         """Test to see if we should process the block."""
 
         # Are we hungry for more?
-        if self.get_parent(parent) is not None:
+        target = self.get_parent(parent)
+        if target is not None:
+            # Unlike normal lists, `def_list` removes the indentation of its content after us, not before.
+            # Let it do so first, it will then send the content back to us.
+            # It cannot tell its own lists from an open Block that is a `dl` or `dd`, so never defer for those.
+            container = parent if parent.tag == 'dd' else self.lastChild(parent)
+            if (
+                target is not parent and
+                'defindent' in self.parser.blockprocessors and
+                not any(entry.el is container for entry in self.stack)
+            ):
+                if self.parser.blockprocessors['defindent'].test(parent, block):
+                    self.cached_parent = None
+                    return False
             return True
 
         # Is this the start of a new block?
