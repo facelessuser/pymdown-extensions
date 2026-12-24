@@ -1003,6 +1003,86 @@ class TestBlockAfterNestedBlock(util.MdCase):
             True
         )
 
+    def test_blank_lines_in_block_in_def_list(self):
+        """Test that a block in a definition can contain blank lines."""
+
+        self.check_markdown(
+            R"""
+            Term
+            :   item
+
+                /// html | section
+
+                first
+
+                - list
+
+                    more
+
+                ///
+
+            after
+            """,
+            """
+            <dl>
+            <dt>Term</dt>
+            <dd>
+            <p>item</p>
+            <section>
+            <p>first</p>
+            <ul>
+            <li>
+            <p>list</p>
+            <p>more</p>
+            </li>
+            </ul>
+            </section>
+            </dd>
+            </dl>
+            <p>after</p>
+            """,
+            True
+        )
+
+    def test_blank_lines_in_nested_blocks_in_def_list(self):
+        """Test that blocks in a block, that starts with the definition, can contain blank lines."""
+
+        self.check_markdown(
+            R"""
+            Term
+            :   //// html | section
+                /// html | div
+
+                first
+
+                second
+
+                ///
+
+                third
+
+                ////
+
+            after
+            """,
+            """
+            <dl>
+            <dt>Term</dt>
+            <dd>
+            <section>
+            <div>
+            <p>first</p>
+            <p>second</p>
+            </div>
+            <p>third</p>
+            </section>
+            </dd>
+            </dl>
+            <p>after</p>
+            """,
+            True
+        )
+
     def test_after_block_in_def_list(self):
         """Test a block after a definition list with a closed block."""
 
