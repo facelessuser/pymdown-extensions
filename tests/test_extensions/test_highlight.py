@@ -911,6 +911,35 @@ class TestIndentedLineOptions(util.MdCase):
         )
 
 
+class TestIndentedFollowingText(util.MdCase):
+    """Test text that directly follows an indented code block."""
+
+    extension = ['pymdownx.highlight', 'pymdownx.details']
+
+    def test_text_in_list(self):
+        """Test that text after the code is kept when it is not wrapped in a paragraph."""
+
+        self.check_markdown(
+            """
+            - ??? note "Title"
+                    code
+                text *after*
+            """,
+            """
+            <ul>
+            <li>
+            <details class="note">
+            <summary>Title</summary>
+            <div class="highlight"><pre><span></span><code>code
+            </code></pre></div>
+            text <em>after</em></details>
+            </li>
+            </ul>
+            """,
+            True
+        )
+
+
 class TestHighlightedAnchorQuotedAttributes(util.MdCase):
     """Preserve quoted fence attributes."""
 
