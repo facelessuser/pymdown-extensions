@@ -543,3 +543,149 @@ class TestTabSlugsGroupDetection(util.MdCase):
             ''',  # noqa: E501
             True
         )
+
+
+class TestTabSlugsOnlyBlocks(util.MdCase):
+    """Test slugs of default style Blocks tabs when the other tab extension is enabled with a different style."""
+
+    # The extension that is not used must be last to interfere
+    extension = ['pymdownx.blocks.tab', 'pymdownx.tabbed']
+    extension_configs = {
+        'pymdownx.blocks.tab': {'slugify': slugify(case='lower')},
+        'pymdownx.tabbed': {'slugify': slugify(case='lower'), 'alternate_style': True}
+    }
+
+    def test_slugs(self):
+        """Test that slugs are assigned."""
+
+        self.check_markdown(
+            R'''
+            /// tab | One
+            A
+            ///
+
+            /// tab | Two
+            B
+            ///
+            ''',
+            R'''
+            <div class="tabbed-set" data-tabs="1:2"><input checked="checked" id="one" name="__tabbed_1" type="radio" /><label for="one">One</label><div class="tabbed-content">
+            <p>A</p>
+            </div>
+            <input id="two" name="__tabbed_1" type="radio" /><label for="two">Two</label><div class="tabbed-content">
+            <p>B</p>
+            </div>
+            </div>
+            ''',  # noqa: E501
+            True
+        )
+
+
+class TestTabSlugsOnlyBlocksAlternate(util.MdCase):
+    """Test slugs of alternate style Blocks tabs when the other tab extension is enabled with a different style."""
+
+    # The extension that is not used must be last to interfere
+    extension = ['pymdownx.blocks.tab', 'pymdownx.tabbed']
+    extension_configs = {
+        'pymdownx.blocks.tab': {'slugify': slugify(case='lower'), 'alternate_style': True},
+        'pymdownx.tabbed': {'slugify': slugify(case='lower')}
+    }
+
+    def test_slugs(self):
+        """Test that slugs are assigned."""
+
+        self.check_markdown(
+            R'''
+            /// tab | One
+            A
+            ///
+
+            /// tab | Two
+            B
+            ///
+            ''',
+            R'''
+            <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="one" name="__tabbed_1" type="radio" /><input id="two" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="one">One</label><label for="two">Two</label></div>
+            <div class="tabbed-content">
+            <div class="tabbed-block">
+            <p>A</p>
+            </div>
+            <div class="tabbed-block">
+            <p>B</p>
+            </div>
+            </div>
+            </div>
+            ''',  # noqa: E501
+            True
+        )
+
+
+class TestTabSlugsOnlyLegacy(util.MdCase):
+    """Test slugs of default style legacy tabs when the other tab extension is enabled with a different style."""
+
+    # The extension that is not used must be last to interfere
+    extension = ['pymdownx.tabbed', 'pymdownx.blocks.tab']
+    extension_configs = {
+        'pymdownx.blocks.tab': {'slugify': slugify(case='lower'), 'alternate_style': True},
+        'pymdownx.tabbed': {'slugify': slugify(case='lower')}
+    }
+
+    def test_slugs(self):
+        """Test that slugs are assigned."""
+
+        self.check_markdown(
+            R'''
+            === "One"
+                A
+
+            === "Two"
+                B
+            ''',
+            R'''
+            <div class="tabbed-set" data-tabs="1:2"><input checked="checked" id="one" name="__tabbed_1" type="radio" /><label for="one">One</label><div class="tabbed-content">
+            <p>A</p>
+            </div>
+            <input id="two" name="__tabbed_1" type="radio" /><label for="two">Two</label><div class="tabbed-content">
+            <p>B</p>
+            </div>
+            </div>
+            ''',  # noqa: E501
+            True
+        )
+
+
+class TestTabSlugsOnlyLegacyAlternate(util.MdCase):
+    """Test slugs of alternate style legacy tabs when the other tab extension is enabled with a different style."""
+
+    # The extension that is not used must be last to interfere
+    extension = ['pymdownx.tabbed', 'pymdownx.blocks.tab']
+    extension_configs = {
+        'pymdownx.blocks.tab': {'slugify': slugify(case='lower')},
+        'pymdownx.tabbed': {'slugify': slugify(case='lower'), 'alternate_style': True}
+    }
+
+    def test_slugs(self):
+        """Test that slugs are assigned."""
+
+        self.check_markdown(
+            R'''
+            === "One"
+                A
+
+            === "Two"
+                B
+            ''',
+            R'''
+            <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="one" name="__tabbed_1" type="radio" /><input id="two" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="one">One</label><label for="two">Two</label></div>
+            <div class="tabbed-content">
+            <div class="tabbed-block">
+            <p>A</p>
+            </div>
+            <div class="tabbed-block">
+            <p>B</p>
+            </div>
+            </div>
+            </div>
+            ''',  # noqa: E501
+            True
+        )
