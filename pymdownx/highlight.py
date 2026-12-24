@@ -567,8 +567,10 @@ class HighlightTreeprocessor(Treeprocessor):
                     )
                 )
 
-                # Clear code block in `etree` instance
+                # Clear code block in `etree` instance, but keep any text that follows it
+                tail = block.tail
                 block.clear()
+                block.tail = tail
                 # Change to `p` element which will later
                 # be removed when inserting raw HTML
                 block.tag = 'p'
