@@ -48,6 +48,8 @@ icon: lucide/scroll-text
 -   **FIX**: Highlight: Apply `line_spans`, `line_anchors`, and `anchor_linenums` to indented code blocks, not just fenced
     code blocks.
 -   **FIX**: Highlight: Fix issue where text directly following an indented code block in a tight list could be lost.
+-   **FIX**: Blocks.Tab, Tabbed (legacy): Fix an exception, tabs missing their IDs, or tabs of different styles being
+    merged into one group when both extensions are enabled but only one of them uses `alternate_style`.
 
 ## 14.0.1
 

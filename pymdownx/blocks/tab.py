@@ -17,7 +17,6 @@ class TabbedTreeprocessor(Treeprocessor):
 
         super().__init__(md)
 
-        self.alternate = config['alternate_style']
         self.slugify = config['slugify']
         self.combine_header_slug = config['combine_header_slug']
         self.sep = config["separator"]
@@ -65,10 +64,12 @@ class TabbedTreeprocessor(Treeprocessor):
         for el in doc.iter():
             if isinstance(el.tag, str) and el.tag.lower() == 'div' and 'data-tabs' in el.attrib:
                 classes = el.attrib.get('class', '').split()
-                if 'tabbed-set' in classes and (not self.alternate or 'tabbed-alternate' in classes):
+                if 'tabbed-set' in classes:
+                    # Tabs from the other tab extension may use a different style
+                    alternate = 'tabbed-alternate' in classes
                     inputs = []
                     labels = []
-                    if self.alternate:
+                    if alternate:
                         for i in list(el):
                             if i.tag == 'input':
                                 inputs.append(i)
@@ -172,7 +173,8 @@ class Tab(Block):
         if (
             sibling is not None and sibling.tag.lower() == 'div' and
             'data-tabs' in sibling.attrib and
-            set(tabbed_set.split()).issubset(sibling.attrib.get('class', '').split()) and
+            'tabbed-set' in (classes := sibling.attrib.get('class', '').split()) and
+            self.alternate_style == ('tabbed-alternate' in classes) and
             not new_group
         ):
             first = False

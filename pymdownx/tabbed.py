@@ -58,7 +58,7 @@ class TabbedProcessor(BlockProcessor):
             return False
 
         classes = el.attrib.get('class', '').split()
-        return 'tabbed-set' in classes and (not self.alternate_style or 'tabbed-alternate' in classes)
+        return 'tabbed-set' in classes and self.alternate_style == ('tabbed-alternate' in classes)
 
     def detab_by_length(self, text, length):
         """Remove a tab from the front of each line of the given text."""
@@ -315,7 +315,6 @@ class TabbedTreeprocessor(Treeprocessor):
         super().__init__(md)
 
         self.slugify = config["slugify"]
-        self.alternate = config["alternate_style"]
         self.sep = config["separator"]
         self.combine_header_slug = config["combine_header_slug"]
 
@@ -362,10 +361,12 @@ class TabbedTreeprocessor(Treeprocessor):
         for el in doc.iter():
             if isinstance(el.tag, str) and el.tag.lower() == 'div' and 'data-tabs' in el.attrib:
                 classes = el.attrib.get('class', '').split()
-                if 'tabbed-set' in classes and (not self.alternate or 'tabbed-alternate' in classes):
+                if 'tabbed-set' in classes:
+                    # Tabs from the other tab extension may use a different style
+                    alternate = 'tabbed-alternate' in classes
                     inputs = []
                     labels = []
-                    if self.alternate:
+                    if alternate:
                         for i in list(el):
                             if i.tag == 'input':
                                 inputs.append(i)

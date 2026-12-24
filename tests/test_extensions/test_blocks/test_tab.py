@@ -543,3 +543,74 @@ class TestTabSlugsGroupDetection(util.MdCase):
             ''',  # noqa: E501
             True
         )
+
+
+class TestTabSlugsMixedStyles(util.MdCase):
+    """Test slugs when Blocks.Tab and legacy Tabbed use different styles."""
+
+    extension = ['pymdownx.blocks.tab', 'pymdownx.tabbed']
+    extension_configs = {
+        'pymdownx.blocks.tab': {'slugify': slugify(case='lower')},
+        'pymdownx.tabbed': {'alternate_style': True}
+    }
+
+    MD = R'''
+        /// tab | One
+        A
+        ///
+
+        === "Two"
+            B
+        '''
+
+    def test_legacy_alternate(self):
+        """Test default style blocks with alternate style legacy tabs."""
+
+        self.check_markdown(
+            self.MD,
+            R'''
+            <div class="tabbed-set" data-tabs="1:1"><input checked="checked" id="one" name="__tabbed_1" type="radio" /><label for="one">One</label><div class="tabbed-content">
+            <p>A</p>
+            </div>
+            </div>
+            <div class="tabbed-set tabbed-alternate" data-tabs="1:1"><input checked="checked" id="two" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="two">Two</label></div>
+            <div class="tabbed-content">
+            <div class="tabbed-block">
+            <p>B</p>
+            </div>
+            </div>
+            </div>
+            ''',  # noqa: E501
+            True
+        )
+
+
+class TestTabSlugsMixedStylesBlocksAlternate(util.MdCase):
+    """Test slugs when Blocks.Tab uses the alternate style and legacy Tabbed does not."""
+
+    extension = ['pymdownx.blocks.tab', 'pymdownx.tabbed']
+    extension_configs = {
+        'pymdownx.blocks.tab': {'slugify': slugify(case='lower'), 'alternate_style': True},
+        'pymdownx.tabbed': {'slugify': slugify(case='lower')}
+    }
+
+    def test_blocks_alternate(self):
+        """Test alternate style blocks with default style legacy tabs."""
+
+        self.check_markdown(
+            TestTabSlugsMixedStyles.MD,
+            R'''
+            <div class="tabbed-set tabbed-alternate" data-tabs="1:1"><input checked="checked" id="one" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="one">One</label></div>
+            <div class="tabbed-content">
+            <div class="tabbed-block">
+            <p>A</p>
+            </div>
+            </div>
+            </div>
+            <div class="tabbed-set" data-tabs="1:1"><input checked="checked" id="two" name="__tabbed_1" type="radio" /><label for="two">Two</label><div class="tabbed-content">
+            <p>B</p>
+            </div>
+            </div>
+            ''',  # noqa: E501
+            True
+        )
