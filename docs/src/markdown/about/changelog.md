@@ -47,8 +47,7 @@ icon: lucide/scroll-text
     `ile.py#1` in `path/to/file.py#1` or `c#1` in `aa/bb/cc#1`.
 -   **FIX**: Highlight: Apply `line_spans`, `line_anchors`, and `anchor_linenums` to indented code blocks, not just fenced
     code blocks.
--   **FIX**: Highlight: Keep text that directly follows an indented code block in a list, such as in a Details block that
-    starts a list item, instead of removing it.
+-   **FIX**: Highlight: Fix issue where text directly following an indented code block in a tight list could be lost.
 
 ## 14.0.1
 
