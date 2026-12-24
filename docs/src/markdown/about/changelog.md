@@ -55,6 +55,8 @@ icon: lucide/scroll-text
     did not end.
 -   **FIX**: Blocks: Fix issue where content could lose indentation when in a block that creates a list or list item, such
     as `/// html | ul`, or in multiple levels of lists. In some cases, this could also cause an infinite loop.
+-   **FIX**: MagicLink: Fix Bitbucket commit and compare links that led to a 404 page. Bitbucket links of the form
+    `/commits/<hash>` and `/branches/compare/<newer>..<older>#diff` are now also shortened.
 
 ## 14.0.1
 
