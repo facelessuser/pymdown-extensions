@@ -360,7 +360,7 @@ class TabbedTreeprocessor(Treeprocessor):
                             header_map[el] = [child]
 
         for el in doc.iter():
-            if isinstance(el.tag, str) and el.tag.lower() == 'div':
+            if isinstance(el.tag, str) and el.tag.lower() == 'div' and 'data-tabs' in el.attrib:
                 classes = el.attrib.get('class', '').split()
                 if 'tabbed-set' in classes and (not self.alternate or 'tabbed-alternate' in classes):
                     inputs = []
