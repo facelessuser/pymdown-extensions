@@ -122,6 +122,23 @@ class TestQuotes(util.MdCase):
             True
         )
 
+    def test_callout_title_starting_with_greater_than(self):
+        """Keep a leading greater-than sign in a custom callout title."""
+
+        self.check_markdown(
+            """
+            > [!warning]+ > 95% CPU
+            > Check the dashboard.
+            """,
+            """
+            <details class="warning" open="open">
+            <summary>&gt; 95% CPU</summary>
+            <p>Check the dashboard.</p>
+            </details>
+            """,
+            True
+        )
+
     def test_callout_open(self):
         """Test callout open."""
 

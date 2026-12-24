@@ -61,6 +61,9 @@ class QuotesProcessor(BlockProcessor):
                     title = m2.group(3).strip() if m2.group(3) else ''
                     if not title:
                         title = alert[0].title()
+                    elif title.startswith('>'):
+                        # The title's leading greater-than sign is text, not a quote marker.
+                        title = '\\' + title
                     lines[index] = ''
                     lines.insert(index, title)
                 if alert:
