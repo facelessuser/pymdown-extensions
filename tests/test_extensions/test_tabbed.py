@@ -789,3 +789,29 @@ class TestTabSlugsGroupDetection(util.MdCase):
             ''',  # noqa: E501
             True
         )
+
+    def test_html_ids_preserved(self):
+        """Test that the IDs of HTML using the tab classes are not replaced."""
+
+        self.check_markdown(
+            R'''
+            ///// html | div.tabbed-set
+            /// html | input#mine[type=radio]
+            ///
+            /// html | label[for=mine]
+            Manual choice
+            ///
+            /////
+
+            === "Automatic"
+                Content
+            ''',
+            R'''
+            <div class="tabbed-set"><input id="mine" type="radio" /><label for="mine">Manual choice</label></div>
+            <div class="tabbed-set" data-tabs="1:1"><input checked="checked" id="automatic" name="__tabbed_1" type="radio" /><label for="automatic">Automatic</label><div class="tabbed-content">
+            <p>Content</p>
+            </div>
+            </div>
+            ''',  # noqa: E501
+            True
+        )

@@ -129,6 +129,8 @@ icon: lucide/scroll-text
 -   **FIX**: Blocks: Do not add duplicate classes when applying `attrs`.
 -   **FIX**: Tabbed (legacy): Fix an exception when a tab follows an HTML element that uses the same classes as a tab
     group.
+-   **FIX**: Blocks.Tab, Tabbed (legacy): When `slugify` is enabled, only assign slugs to generated tab groups. An HTML
+    element that uses the same classes as a tab group could cause an exception or have its IDs replaced.
 -   **FIX**: SuperFences: Fix exponential processing time in fence headers with many quoted options followed by invalid
     content.
 -   **FIX**: SuperFences: Fix excessive time and memory use with many overlapping `hl_lines` ranges.

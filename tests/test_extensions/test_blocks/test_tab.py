@@ -468,3 +468,78 @@ class TestBlocksTab(util.MdCase):
             ''',
             True
         )
+
+
+class TestTabSlugsGroupDetection(util.MdCase):
+    """Test that only generated tab groups are assigned slugs."""
+
+    extension = ['pymdownx.blocks.tab', 'pymdownx.blocks.html', 'toc']
+    extension_configs = {
+        'pymdownx.blocks.tab': {'slugify': slugify(case='lower'), 'alternate_style': True}
+    }
+
+    def test_mismatched_html(self):
+        """Test HTML using the tab classes with mismatched inputs and labels."""
+
+        self.check_markdown(
+            R'''
+            ///// html | div.tabbed-set.tabbed-alternate
+            /// html | input#mine[type=radio]
+            ///
+            /// html | div.tabbed-content
+            Manual choice
+            ///
+            /////
+
+            /// tab | Automatic
+            Content
+            ///
+            ''',
+            R'''
+            <div class="tabbed-alternate tabbed-set"><input id="mine" type="radio" /><div class="tabbed-content">
+            <p>Manual choice</p>
+            </div>
+            </div>
+            <div class="tabbed-set tabbed-alternate" data-tabs="1:1"><input checked="checked" id="automatic" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="automatic">Automatic</label></div>
+            <div class="tabbed-content">
+            <div class="tabbed-block">
+            <p>Content</p>
+            </div>
+            </div>
+            </div>
+            ''',  # noqa: E501
+            True
+        )
+
+    def test_html_ids_preserved(self):
+        """Test that the IDs of HTML using the tab classes are not replaced."""
+
+        self.check_markdown(
+            R'''
+            ///// html | div.tabbed-set.tabbed-alternate
+            /// html | input#mine[type=radio]
+            ///
+            //// html | div.tabbed-labels
+            /// html | label[for=mine]
+            Manual choice
+            ///
+            ////
+            /////
+
+            /// tab | Automatic
+            Content
+            ///
+            ''',
+            R'''
+            <div class="tabbed-alternate tabbed-set"><input id="mine" type="radio" /><div class="tabbed-labels"><label for="mine">Manual choice</label></div>
+            </div>
+            <div class="tabbed-set tabbed-alternate" data-tabs="1:1"><input checked="checked" id="automatic" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="automatic">Automatic</label></div>
+            <div class="tabbed-content">
+            <div class="tabbed-block">
+            <p>Content</p>
+            </div>
+            </div>
+            </div>
+            ''',  # noqa: E501
+            True
+        )

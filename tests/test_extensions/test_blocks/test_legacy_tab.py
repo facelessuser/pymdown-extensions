@@ -280,3 +280,64 @@ class TestBlocksLegacyTab(util.MdCase):
             ''',  # noqa: E501
             True
         )
+
+
+class TestLegacyTabSlugsGroupDetection(util.MdCase):
+    """Test that only generated tab groups are assigned slugs."""
+
+    extension = ['pymdownx.blocks.tab', 'pymdownx.blocks.html', 'toc']
+    extension_configs = {
+        'pymdownx.blocks.tab': {'slugify': slugify(case='lower')}
+    }
+
+    def test_mismatched_html(self):
+        """Test HTML using the tab classes with mismatched inputs and labels."""
+
+        self.check_markdown(
+            R'''
+            ///// html | div.tabbed-set
+            /// html | label
+            Manual choice
+            ///
+            /////
+
+            /// tab | Automatic
+            Content
+            ///
+            ''',
+            R'''
+            <div class="tabbed-set"><label>Manual choice</label></div>
+            <div class="tabbed-set" data-tabs="1:1"><input checked="checked" id="automatic" name="__tabbed_1" type="radio" /><label for="automatic">Automatic</label><div class="tabbed-content">
+            <p>Content</p>
+            </div>
+            </div>
+            ''',  # noqa: E501
+            True
+        )
+
+    def test_html_ids_preserved(self):
+        """Test that the IDs of HTML using the tab classes are not replaced."""
+
+        self.check_markdown(
+            R'''
+            ///// html | div.tabbed-set
+            /// html | input#mine[type=radio]
+            ///
+            /// html | label[for=mine]
+            Manual choice
+            ///
+            /////
+
+            /// tab | Automatic
+            Content
+            ///
+            ''',
+            R'''
+            <div class="tabbed-set"><input id="mine" type="radio" /><label for="mine">Manual choice</label></div>
+            <div class="tabbed-set" data-tabs="1:1"><input checked="checked" id="automatic" name="__tabbed_1" type="radio" /><label for="automatic">Automatic</label><div class="tabbed-content">
+            <p>Content</p>
+            </div>
+            </div>
+            ''',  # noqa: E501
+            True
+        )
