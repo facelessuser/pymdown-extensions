@@ -58,7 +58,7 @@ class TabbedProcessor(BlockProcessor):
             return False
 
         classes = el.attrib.get('class', '').split()
-        return 'tabbed-set' in classes and self.alternate_style == ('tabbed-alternate' in classes)
+        return 'tabbed-set' in classes and (not self.alternate_style or 'tabbed-alternate' in classes)
 
     def detab_by_length(self, text, length):
         """Remove a tab from the front of each line of the given text."""

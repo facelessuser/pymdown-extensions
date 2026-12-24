@@ -173,8 +173,7 @@ class Tab(Block):
         if (
             sibling is not None and sibling.tag.lower() == 'div' and
             'data-tabs' in sibling.attrib and
-            'tabbed-set' in (classes := sibling.attrib.get('class', '').split()) and
-            self.alternate_style == ('tabbed-alternate' in classes) and
+            set(tabbed_set.split()).issubset(sibling.attrib.get('class', '').split()) and
             not new_group
         ):
             first = False

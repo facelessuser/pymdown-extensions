@@ -45,11 +45,12 @@ icon: lucide/scroll-text
     `<div>`, the caption prefix is placed in its own paragraph instead of wrapping the HTML in a paragraph.
 -   **FIX**: MagicLink: Do not match a repository shorthand reference from the middle of a path segment, such as linking
     `ile.py#1` in `path/to/file.py#1` or `c#1` in `aa/bb/cc#1`.
+-   **FIX**: Blocks.Tab, Tabbed (legacy): Fix an exception, or tabs missing their IDs, when slugs are enabled and both
+    extensions are enabled with a different `alternate_style`, even if only one syntax is used. Using both extensions
+    together is still not recommended.
 -   **FIX**: Highlight: Apply `line_spans`, `line_anchors`, and `anchor_linenums` to indented code blocks, not just fenced
     code blocks.
 -   **FIX**: Highlight: Fix issue where text directly following an indented code block in a tight list could be lost.
--   **FIX**: Blocks.Tab, Tabbed (legacy): Fix an exception, tabs missing their IDs, or tabs of different styles being
-    merged into one group when both extensions are enabled but only one of them uses `alternate_style`.
 
 ## 14.0.1
 
