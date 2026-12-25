@@ -156,6 +156,23 @@ class TestSmartSymbols(util.MdCase):
             True
         )
 
+    def test_fractions_in_dotted_numbers(self):
+        """Keep dots in decimal operands and CIDR addresses intact."""
+
+        self.check_markdown(
+            """
+            Subnet 10.0.0.1/8
+            Ratios 1.5/8, .5/8, and 1/2.5
+            Fractions 1/2. Then (3/4).
+            """,
+            """
+            <p>Subnet 10.0.0.1/8
+            Ratios 1.5/8, .5/8, and 1/2.5
+            Fractions &frac12;. Then (&frac34;).</p>
+            """,
+            True
+        )
+
     def test_toc_tokens(self):
         """Ensure smart symbols end up correctly in table of content tokens."""
 
