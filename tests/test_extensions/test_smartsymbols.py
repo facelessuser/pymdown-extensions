@@ -202,6 +202,49 @@ class TestSmartSymbols(util.MdCase):
                     f'<p>{source}</p>'
                 )
 
+    def test_adjacent_symbols(self):
+        """Test symbols with nothing, or very little, between them."""
+
+        for source, expected in (
+            ('(c)(tm)(r)(c)', '&copy;&trade;&reg;&copy;'),
+            ('+/-+/-1/2', '&plusmn;&plusmn;&frac12;'),
+            ('=/==/=', '&ne;&ne;'),
+            ('a -->--> b', 'a &rarr;&rarr; b'),
+            ('a -->(c)1/2 b', 'a &rarr;&copy;&frac12; b'),
+            ('1/2-1/2-1/2', '&frac12;-&frac12;-&frac12;'),
+            ('1st-2nd 1st', '1<sup>st</sup>-2<sup>nd</sup> 1<sup>st</sup>')
+        ):
+            with self.subTest(source=source):
+                self.assertEqual(
+                    markdown.markdown(source, extensions=['pymdownx.smartsymbols']),
+                    f'<p>{expected}</p>'
+                )
+
+    def test_symbols_with_other_syntax(self):
+        """Test symbols are replaced in and after inline elements, but not in code, link targets, or automatic links."""
+
+        self.check_markdown(
+            """
+            (c) **(tm) *1/2* (r)** --> `(c) 1/2` [1/2](/x-1/2) <http://example.com/?p=1/2> =/=
+            """,
+            """
+            <p>&copy; <strong>&trade; <em>&frac12;</em> &reg;</strong> &rarr; <code>(c) 1/2</code> <a href="/x-1/2">&frac12;</a> <a href="http://example.com/?p=1/2">http://example.com/?p=1/2</a> &ne;</p>
+            """,  # noqa: E501
+            True
+        )
+
+    def test_disabled_symbols(self):
+        """Test that disabled symbols are left alone."""
+
+        self.assertEqual(
+            markdown.markdown(
+                '1/2 (c) 1st',
+                extensions=['pymdownx.smartsymbols'],
+                extension_configs={'pymdownx.smartsymbols': {'fractions': False, 'ordinal_numbers': False}}
+            ),
+            '<p>1/2 &copy; 1st</p>'
+        )
+
     def test_toc_tokens(self):
         """Ensure smart symbols end up correctly in table of content tokens."""
 
