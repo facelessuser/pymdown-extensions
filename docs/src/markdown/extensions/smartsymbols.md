@@ -32,6 +32,31 @@ import markdown
 md = markdown.Markdown(extensions=['pymdownx.smartsymbols'])
 ```
 
+## Fractions
+
+A fraction is only converted when it stands alone, not when it is part of a larger number, path, or identifier. A
+fraction is left as is if either of the following is true:
+
+1.  It directly touches an ASCII letter, digit, `_`, or `/`.
+2.  It is joined to something by `.`, `,`, or `:`. This means one of them comes directly before the fraction, or directly
+    after it and is followed by an ASCII letter, digit, or `_`.
+
+Anything else, such as white space, dashes, brackets, quotes, currency, and math signs, can be next to a fraction.
+
+Result     | Examples
+---------- | --------
+Converted  | `1/2.`, `(3/4)`, `"1/2"`, `1-1/2`, `1/2-inch`, `$1/2`, `x=1/2`
+Left as is | `10.0.0.1/8`, `1.5/8`, `1/2.5`, `1,5/8`, `12:1/2`, `1/2.html`, `v1/2`, `1/2cup`, `1/2/2025`
+
+If a fraction is converted when it is not desired, such as in `feature-1/2`, use a code span or write the slash as
+`&#47;`. If [EscapeAll](./escapeall.md) is enabled, the slash can also be escaped: `1\/2`. Fractions can be turned off
+entirely with the [`fractions`](#options) option.
+
+/// new | New 14.1
+Fractions joined to other text by `.`, `,`, or `:`, or that directly touch an ASCII letter or `_`, are no longer
+converted.
+///
+
 ## Options
 
 Option            | Type | Default     | Description

@@ -8,6 +8,7 @@ icon: lucide/scroll-text
 -   **NEW**: Slugs: Add the `keep_marks` option to keep combining marks, such as vowel signs and viramas, in slugs.
 -   **NEW**: Blocks.Caption: Add the `link_text` option to generate the text of empty, same-page links to numbered
     figures, such as `[](#fig-id)` becoming `Figure 1`. Figure types accept a new `link` template for this text.
+-   **ENHANCE**: SmartSymbols: Greatly improve speed when a paragraph contains a large number of symbols.
 -   **FIX**: Blocks.HTML, Blocks.Caption: Resolve CSS escapes in the selector, so `div.md\:flex` gives the class
     `md:flex` and `[title="say \"hi\""]` gives the value `say "hi"`, instead of keeping the backslashes. A literal
     backslash, even in a quoted value, must be escaped: `[title="C:\\temp"]`.
@@ -57,6 +58,8 @@ icon: lucide/scroll-text
     as `/// html | ul`, or in multiple levels of lists. In some cases, this could also cause an infinite loop.
 -   **FIX**: MagicLink: Fix Bitbucket commit and compare links that led to a 404 page. Bitbucket links of the form
     `/commits/<hash>` and `/branches/compare/<newer>..<older>#diff` are now also shortened.
+-   **FIX**: SmartSymbols: Only convert fractions that stand alone. Fractions that touch an ASCII letter or `_`, or that
+    are joined to other text by `.`, `,`, or `:`, such as in `10.0.0.1/8`, `1.5/8`, or `1/2.html`, are now left as is.
 -   **FIX**: Quotes: Preserve a leading `>` in custom callout titles.
 
 ## 14.0.1
