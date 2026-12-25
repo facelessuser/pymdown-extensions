@@ -131,6 +131,19 @@ one on the same line as the class specifier. If one is not provided, a title is 
 > Use a custom title!
 ///
 
+Titles are parsed as Markdown, so a title that starts with block syntax, such as `>`, `-`, or `1.`, will be treated as a
+blockquote or list instead of a normal title. If such characters are meant to be text, escape them.
+
+```text title="Escaping in Titles"
+> [!warning] \> 95% CPU
+> Check the dashboard.
+```
+
+/// html | div.result
+> [!warning] \> 95% CPU
+> Check the dashboard.
+///
+
 To make a collapsible callout, just add `+` (open) or `-` (closed) immediately after the class specifier.
 
 ```text title="Collapsible Callout"

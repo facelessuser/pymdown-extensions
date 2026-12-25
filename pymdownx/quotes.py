@@ -62,10 +62,13 @@ class QuotesProcessor(BlockProcessor):
                     if not title:
                         title = alert[0].title()
                     lines[index] = ''
-                    lines.insert(index, title)
                 if alert:
                     alert[0] = alert[0].lower()
-            block = '\n'.join([self.clean(l) for l in lines])
+            lines = [self.clean(l) for l in lines]
+            if alert:
+                # Insert the title after cleaning as its quote marker has already been removed.
+                lines.insert(index, title)
+            block = '\n'.join(lines)
 
         # This is a new blockquote. Create a new parent element.
         attrs = {'data-alert': ' '.join(alert), 'data-alert-collapse': details} if alert else {}

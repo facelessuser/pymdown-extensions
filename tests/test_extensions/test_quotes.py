@@ -122,6 +122,75 @@ class TestQuotes(util.MdCase):
             True
         )
 
+    def test_callout_title_escaped_quote(self):
+        """Test that an escaped `>` at the start of a title is treated as text."""
+
+        self.check_markdown(
+            R"""
+            > [!warning] \> 95% CPU
+            > Content
+
+            > [!warning]+ \>> 95% CPU
+            > Content
+            """,
+            """
+            <div class="admonition warning">
+            <p class="admonition-title">&gt; 95% CPU</p>
+            <p>Content</p>
+            </div>
+            <details class="warning" open="open">
+            <summary>&gt;&gt; 95% CPU</summary>
+            <p>Content</p>
+            </details>
+            """,
+            True
+        )
+
+    def test_callout_title_blockquote(self):
+        """Test that an unescaped `>` at the start of a title is parsed as a blockquote and not dropped."""
+
+        self.check_markdown(
+            """
+            > [!warning] > Quote
+            > Content
+
+            > [!warning]+ > Quote
+            > Content
+            """,
+            """
+            <div class="admonition warning">
+            <blockquote>
+            <p>Quote</p>
+            </blockquote>
+            <p>Content</p>
+            </div>
+            <details class="warning" open="open">
+            <blockquote>
+            <p>Quote</p>
+            </blockquote>
+            <p>Content</p>
+            </details>
+            """,
+            True
+        )
+
+    def test_callout_title_only_quote(self):
+        """Test that content is not used as the title when the title is only `>`."""
+
+        self.check_markdown(
+            """
+            > [!warning] >
+            > Content
+            """,
+            """
+            <div class="admonition warning">
+            <blockquote></blockquote>
+            <p>Content</p>
+            </div>
+            """,
+            True
+        )
+
     def test_callout_open(self):
         """Test callout open."""
 
