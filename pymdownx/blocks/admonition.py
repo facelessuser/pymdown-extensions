@@ -2,11 +2,10 @@
 import xml.etree.ElementTree as etree
 from .block import Block, type_html_identifier
 from .. blocks import BlocksExtension
-from ..saneheaders import RE_HEADER, SaneHeadersProcessor
+from ..saneheaders import RE_HEADER, RE_NORMAL_HEADING, SaneHeadersProcessor
 import re
 
 RE_SEP = re.compile(r'[_-]+')
-RE_NORMAL_HEADING = re.compile(r'^(?P<level>#{1,6})(?P<header>(?:\\.|[^\\]|#+(?=[^#\n]))*?)#*$')
 
 
 class Admonition(Block):

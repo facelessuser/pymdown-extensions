@@ -443,6 +443,15 @@ class TestDetails(util.MdCase):
             True
         )
 
+    def test_many_hashes_trailing_backslash(self):
+        """Test a heading-like title that cannot match, which took exponential time."""
+
+        title = '# ' + '#a' * 5000 + '\\'
+        self.check_markdown(
+            f'??? note "{title}"\n    Content.',
+            f'<details class="note">\n<summary>{title}</summary>\n<p>Content.</p>\n</details>'
+        )
+
 
 class TestDetailsSaneHeaders(util.MdCase):
     """Test Details."""
