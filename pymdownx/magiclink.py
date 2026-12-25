@@ -167,9 +167,11 @@ REPO_LINK_TEMPLATES = {
         (?P<bitbucket_user_repo>(?P<bitbucket_user>{})/[^/]+))/
             (?:issues/(?P<bitbucket_issue>\d+)(?:/[^/]+)?/?|
                 pull-requests/(?P<bitbucket_pull>\d+)(?:/[^/]+(?:/diff)?)?/?|
-                commits/commit/(?P<bitbucket_commit>[\da-f]{{7,40}})/?|
+                commits/(?:commit/)?(?P<bitbucket_commit>[\da-f]{{7,40}})/?|
                 branches/commits/(?P<bitbucket_diff1>[\da-f]{{7,40}})
-                    (?:\.{{2}}|%0d)(?P<bitbucket_diff2>[\da-f]{{7,40}})\#diff))''',
+                    (?:\.{{2}}|%0d)(?P<bitbucket_diff2>[\da-f]{{7,40}})\#diff|
+                branches/compare/(?P<bitbucket_newer>[\da-f]{{7,40}})
+                    (?:\.{{2}}|%0d)(?P<bitbucket_older>[\da-f]{{7,40}})\#diff))''',
         RE_BITBUCKET_USER
     ),
     'gitlab': (
@@ -286,8 +288,9 @@ PROVIDER_TEMPLATES = {
         "user_pattern": RE_BITBUCKET_USER,
         "issue": "{}/{{}}/{{}}/issues/{{}}",
         "pull": "{}/{{}}/{{}}/pull-requests/{{}}",
-        "commit": "{}/{{}}/{{}}/commits/commit/{{}}",
-        "compare": "{}/{{}}/{{}}/branches/commits/{{}}..{{}}#diff",
+        "commit": "{}/{{}}/{{}}/commits/{{}}",
+        # Bitbucket expects the newer commit first, so the two commits are swapped
+        "compare": "{}/{{0}}/{{1}}/branches/compare/{{3}}..{{2}}#diff",
         "hash_size": 7
     },
     "github": {
@@ -675,6 +678,9 @@ class MagicShortenerTreeprocessor(Treeprocessor):
             # Gather info about link type
             if match.group(provider + '_diff1') is not None:
                 value = (match.group(provider + '_diff1'), match.group(provider + '_diff2'))
+                link_type = self.DIFF
+            elif provider == "bitbucket" and match.group(provider + '_newer') is not None:
+                value = (match.group(provider + '_older'), match.group(provider + '_newer'))
                 link_type = self.DIFF
             elif match.group(provider + '_commit') is not None:
                 value = match.group(provider + '_commit')

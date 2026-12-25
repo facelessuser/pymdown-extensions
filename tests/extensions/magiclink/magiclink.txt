@@ -265,6 +265,12 @@ https://bitbucket.org/fake-user/fake-repository/commits/commit/594b25d53798c3073
 
 https://bitbucket.org/fake-user/fake-repository/branches/commits/e2ed7e0b3973f3f9eb7a26b8ef7ae514eebfe0d2..90b6fb8711e75732f987982cc024e9bb0111beac#diff
 
+https://bitbucket.org/fake-user/fake-repository/commits/594b25d53798c30735da5a9be19c06cc94052a16
+
+https://bitbucket.org/fake-user/fake-repository/branches/compare/90b6fb8711e75732f987982cc024e9bb0111beac..e2ed7e0b3973f3f9eb7a26b8ef7ae514eebfe0d2#diff
+
+https://bitbucket.org/fake-user/fake-repository/branches/compare/90b6fb8711e75732f987982cc024e9bb0111beac%0De2ed7e0b3973f3f9eb7a26b8ef7ae514eebfe0d2#diff
+
 <https://github.com/facelessuser/pymdown-extensions/issues/49>
 
 https://github.com/facelessuser/fake-repository/issues/87
