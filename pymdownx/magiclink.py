@@ -188,7 +188,7 @@ REPO_LINK_TEMPLATES = {
 }
 
 
-def create_repo_link_pattern(provider, host, www=True):
+def create_repo_link_pattern(provider, host, www=True, optional_scheme=False):
     """Create repository link provider."""
 
     template = REPO_LINK_TEMPLATES[provider]
@@ -197,15 +197,18 @@ def create_repo_link_pattern(provider, host, www=True):
         m = RE_WWW.match(host_pat)
         if m:
             host_pat = m.group(1) + r'(?:w{3}\.)?' + m.group(2)
+    # The built-in providers are listed with `https`, but `http` links to them are links too.
+    if optional_scheme and host_pat.startswith('https://'):
+        host_pat = 'https?://' + host_pat[len('https://'):]
     return template[0].format(host_pat, template[1])
 
 
 # Repository link shortening pattern
 RE_REPO_LINK = re.compile(
     r'''(?xi)^(?:{}|{}|{})/?$'''.format(
-        create_repo_link_pattern('github', "https://github.com"),
-        create_repo_link_pattern('bitbucket', "https://bitbucket.org"),
-        create_repo_link_pattern('gitlab', 'https://gitlab.com'),
+        create_repo_link_pattern('github', "https://github.com", optional_scheme=True),
+        create_repo_link_pattern('bitbucket', "https://bitbucket.org", optional_scheme=True),
+        create_repo_link_pattern('gitlab', 'https://gitlab.com', optional_scheme=True),
     )
 )
 
@@ -235,7 +238,7 @@ USER_LINK_TEMPLATES = {
 }
 
 
-def create_user_link_pattern(provider, host, www=True):
+def create_user_link_pattern(provider, host, www=True, optional_scheme=False):
     """Create repository link provider."""
 
     template = USER_LINK_TEMPLATES[provider]
@@ -244,23 +247,26 @@ def create_user_link_pattern(provider, host, www=True):
         m = RE_WWW.match(host_pat)
         if m:
             host_pat = m.group(1) + r'(?:w{3}\.)?' + m.group(2)
+    # The built-in providers are listed with `https`, but `http` links to them are links too.
+    if optional_scheme and host_pat.startswith('https://'):
+        host_pat = 'https?://' + host_pat[len('https://'):]
     return template[0].format(host_pat, template[1])
 
 
 # Repository link shortening pattern
 RE_USER_REPO_LINK = re.compile(
     r'''(?xi)^(?:{}|{}|{})/?$'''.format(
-        create_user_link_pattern('github', 'https://github.com'),
-        create_user_link_pattern('bitbucket', 'https://bitbucket.org'),
-        create_user_link_pattern('gitlab', 'https://gitlab.com')
+        create_user_link_pattern('github', 'https://github.com', optional_scheme=True),
+        create_user_link_pattern('bitbucket', 'https://bitbucket.org', optional_scheme=True),
+        create_user_link_pattern('gitlab', 'https://gitlab.com', optional_scheme=True)
     )
 )
 
 RE_SOCIAL_LINK = re.compile(
     r'''(?xi)
     ^(?:
-        (?P<twitter>(?P<twitter_base>https://(?:w{{3}}\.)?twitter\.com/(?P<twitter_user>{}))) |
-        (?P<x>(?P<x_base>https://(?:w{{3}}\.)?x\.com/(?P<x_user>{})))
+        (?P<twitter>(?P<twitter_base>https?://(?:w{{3}}\.)?twitter\.com/(?P<twitter_user>{}))) |
+        (?P<x>(?P<x_base>https?://(?:w{{3}}\.)?x\.com/(?P<x_user>{})))
     )/?$
     '''.format(RE_TWITTER_USER, RE_X_USER)
 )
@@ -748,7 +754,11 @@ class MagicShortenerTreeprocessor(Treeprocessor):
 
             # Make sure the text matches the `href`.  If needed, add back protocol to be sure.
             # Not all links will pass through MagicLink, so we try both with and without protocol.
-            if (text == href or (is_magic and self.hide_protocol and ('https://' + text) == href)):
+            if (
+                text == href or (
+                    is_magic and self.hide_protocol and href in ('https://' + text, 'http://' + text)
+                )
+            ):
                 if self.repo_shortner:
                     m = RE_REPO_LINK.match(href)
                     if m:
