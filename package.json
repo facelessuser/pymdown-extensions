@@ -21,7 +21,7 @@
     "@babel/preset-env": "^8.1.5",
     "@eslint/js": "^10.0.1",
     "@mdi/svg": "^7.4.47",
-    "@primer/octicons": "^19.43.0",
+    "@primer/octicons": "^19.44.0",
     "@rollup/plugin-terser": "^1.1.0",
     "@stylistic/eslint-plugin": "^6.1.0",
     "autoprefixer": "^10.7.1",
