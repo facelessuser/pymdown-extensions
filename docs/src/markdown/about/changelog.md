@@ -57,6 +57,8 @@ icon: lucide/scroll-text
     as `/// html | ul`, or in multiple levels of lists. In some cases, this could also cause an infinite loop.
 -   **FIX**: MagicLink: Fix Bitbucket commit and compare links that led to a 404 page. Bitbucket links of the form
     `/commits/<hash>` and `/branches/compare/<newer>..<older>#diff` are now also shortened.
+-   **FIX**: SmartSymbols: Only convert fractions that stand alone. Fractions that touch an ASCII letter or `_`, or that
+    are joined to other text by `.`, `,`, or `:`, such as in `10.0.0.1/8`, `1.5/8`, or `1/2.html`, are now left as is.
 
 ## 14.0.1
 

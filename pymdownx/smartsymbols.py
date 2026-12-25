@@ -68,9 +68,18 @@ RE_ARROWS = (
     r'(?P<arrows>\<-{2}\>|(?<!-)-{2}\>|\<-{2}(?!-))',
     lambda m: ARR[m.group('arrows')]
 )
+# Fractions must stand alone and not be part of a larger number, path, or identifier:
+# - They cannot touch an ASCII letter, digit, `_`, or `/`. Only ASCII letters are considered as some languages, such as
+#   Chinese and Japanese, do not put spaces between words.
+# - They cannot be joined to something by `.`, `,`, or `:`. After the fraction, these only join if followed by an ASCII
+#   letter, digit, or `_`, otherwise they are just normal punctuation.
 RE_FRACTIONS = (
     "smart-fractions",
-    r'(?<![\d/])(?P<fractions>1/4|1/2|3/4|1/3|2/3|1/5|2/5|3/5|4/5|1/6|5/6|1/8|3/8|5/8|7/8)(?![\d/])',
+    r'''(?x)
+    (?<![\dA-Za-z_/.,:])
+    (?P<fractions>1/4|1/2|3/4|1/3|2/3|1/5|2/5|3/5|4/5|1/6|5/6|1/8|3/8|5/8|7/8)
+    (?![\dA-Za-z_/]|[.,:][\dA-Za-z_])
+    ''',
     lambda m: FRAC[m.group('fractions')]
 )
 

@@ -156,6 +156,52 @@ class TestSmartSymbols(util.MdCase):
             True
         )
 
+    def test_fractions_standalone(self):
+        """Test that fractions are matched when next to white space, punctuation, or symbols that do not join."""
+
+        for source, expected in (
+            ('1/2.', '&frac12;.'),
+            ('1/2...', '&frac12;...'),
+            ('1/2, 3/4: 1/4', '&frac12;, &frac34;: &frac14;'),
+            ('(3/4).', '(&frac34;).'),
+            ('[1/2]', '[&frac12;]'),
+            ('"1/2"', '"&frac12;"'),
+            ('1 1/2', '1 &frac12;'),
+            ('1-1/2', '1-&frac12;'),
+            ('1/2-inch', '&frac12;-inch'),
+            ('1/2-3/4', '&frac12;-&frac34;'),
+            ('+/-1/2', '&plusmn;&frac12;'),
+            ('$1/2', '$&frac12;'),
+            ('1/2%', '&frac12;%'),
+            ('x=1/2', 'x=&frac12;'),
+            ('**1/2**', '<strong>&frac12;</strong>'),
+            ('\u7d041/2\u306e', '\u7d04&frac12;\u306e')
+        ):
+            with self.subTest(source=source):
+                self.assertEqual(
+                    markdown.markdown(source, extensions=['pymdownx.smartsymbols']),
+                    f'<p>{expected}</p>'
+                )
+
+    def test_fractions_not_standalone(self):
+        """Test that fractions are not matched as part of larger numbers, paths, or identifiers."""
+
+        for source in (
+            # Directly touching
+            'v1/2', '1/2cup', '_1/2', '1/2_', '11/2', '1/25', '/1/2', '1/2/', '1/2/2025',
+            # Joined by `.`
+            '10.0.0.1/8', '1.5/8', '.5/8', '1/2.5', '1/2.html', '1/2._a',
+            # Joined by `,`
+            '1,5/8', '1/2,5', '(1/2,1/2)',
+            # Joined by `:`
+            '2001:db8::1/8', '::1/8', '12:1/2', '1/2:30'
+        ):
+            with self.subTest(source=source):
+                self.assertEqual(
+                    markdown.markdown(source, extensions=['pymdownx.smartsymbols']),
+                    f'<p>{source}</p>'
+                )
+
     def test_toc_tokens(self):
         """Ensure smart symbols end up correctly in table of content tokens."""
 
