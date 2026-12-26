@@ -122,7 +122,8 @@ class KeysPattern(InlineProcessor):
         self.ksep = config['separator']
         self.strict = config['strict']
         self.classes = config['class'].split(' ')
-        self.map = self.merge(keymap.keymap, config['key_map'])
+        self.key_map = config['key_map']
+        self.map = self.merge(keymap.keymap, self.key_map)
         self.aliases = keymap.aliases
         self.camel = config['camel_case']
         self.early = early
@@ -162,7 +163,8 @@ class KeysPattern(InlineProcessor):
         else:
             norm_key = self.normalize(key)
             canonical_key = self.aliases.get(norm_key, norm_key)
-            name = self.map.get(canonical_key, None)
+            # Text the user gave for the alias itself takes priority over the text of the key it maps to
+            name = self.key_map.get(norm_key) or self.map.get(canonical_key, None)
             value = (canonical_key, name) if name else None
         return value
 

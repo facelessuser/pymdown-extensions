@@ -131,6 +131,9 @@ in the HTML output.
 So if you wanted to add a custom key, you could do this: `#!py3 {"custom": "Custom Key"}`.  If you wanted to override
 the output of the `option` key and change it from `Option` to `Opt`, you could do this: `#!py3 {"option": "Opt"}`.
 
+Aliases can be overridden as well. `#!py3 {"cmd": "⌘"}` changes the text of `++cmd++`, but not of `++command++`. The key
+keeps the class of the key that the alias maps to, `key-command` in this case.
+
 ### Alphanumeric and Space Keys
 
 Name    | Display   | Aliases
