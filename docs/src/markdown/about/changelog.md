@@ -62,6 +62,8 @@ icon: lucide/scroll-text
     are joined to other text by `.`, `,`, or `:`, such as in `10.0.0.1/8`, `1.5/8`, or `1/2.html`, are now left as is.
 -   **FIX**: Quotes: Fix a leading `>` in a custom callout title being silently removed. It is now parsed as a blockquote,
     and can be escaped (`\>`) to be used as text.
+-   **FIX**: FancyLists: Keep a forced Roman numeral list together when the first marker has two letters in the
+    opposite case, such as `ii.` followed by `III.` with `type=I`.
 
 ## 14.0.1
 

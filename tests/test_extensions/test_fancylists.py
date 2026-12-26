@@ -970,6 +970,25 @@ class TestFancyLists(util.MdCase):
             True
         )
 
+    def test_force_two_letter_roman(self):
+        """Apply the forced case to a two-letter Roman marker before grouping the next item."""
+
+        self.check_markdown(
+            R'''
+            /// fancylists | type=I
+            ii. Second
+            III. Third
+            ///
+            ''',
+            R'''
+            <ol start="2" type="I">
+            <li>Second</li>
+            <li>Third</li>
+            </ol>
+            ''',
+            True
+        )
+
     def test_mitigation_no_force_alpha(self):
         """Test case that can't be forced."""
 

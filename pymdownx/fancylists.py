@@ -288,7 +288,7 @@ class FancyOListProcessor(BlockProcessor):
                     ltype.lower() == 'roman' and
                     self.roman_enabled and
                     value.isalpha() and
-                    (len(value) > 2 or value.lower() in 'ivxlcdm')
+                    (len(value) > 1 or value.lower() in 'ivxlcdm')
                 ) or
                 (ltype.lower() == 'alpha' and self.alpha_enabled and len(value) == 1 and value.isalpha())
             ):
