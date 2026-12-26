@@ -135,7 +135,8 @@ class BracketSpanProcessor(InlineProcessor):
         end = len(data)
 
         # Search for brackets
-        for i in range(start, end):
+        i = start
+        while i < end:
             if data[i] == '[':
                 self.stack.append((i, []))
             elif data[i] == ']':
@@ -146,14 +147,15 @@ class BracketSpanProcessor(InlineProcessor):
                     current = self.stack.pop()
                     span, r_offset = self.build_element(data, i, current, m2.group(1) or '')
 
-                    # Store the span
+                    # Skip the parsed attributes so brackets in their values cannot open another span.
+                    i = m2.end() - r_offset
                     if self.stack:
-                        self.stack[-1][1].append((span, current[0], m2.end(0) - r_offset))
-                    else:
-                        self.span = (span, current[0], m2.end(0) - r_offset)
+                        self.stack[-1][1].append((span, current[0], i))
+                        continue
 
-                    if not self.stack:
-                        break
+                    self.span = (span, current[0], i)
+                    break
+            i += 1
 
         # Everything not contained in a single element, find the first valid element
         if self.span is None:

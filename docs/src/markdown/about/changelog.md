@@ -62,6 +62,8 @@ icon: lucide/scroll-text
     are joined to other text by `.`, `,`, or `:`, such as in `10.0.0.1/8`, `1.5/8`, or `1/2.html`, are now left as is.
 -   **FIX**: Quotes: Fix a leading `>` in a custom callout title being silently removed. It is now parsed as a blockquote,
     and can be escaped (`\>`) to be used as text.
+-   **FIX**: BracketSpan: Fix brackets in a nested span's attributes, such as `title="Shortcut [Ctrl+S]"`, breaking
+    the outer span and replacing text in a following span.
 
 ## 14.0.1
 

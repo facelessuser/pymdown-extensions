@@ -66,6 +66,22 @@ class TestBracketSpan(util.MdCase):
             True
         )
 
+    def test_brackets_in_nested_span_attributes(self):
+        """Test that brackets in an attribute do not affect the outer span or the next span."""
+
+        self.check_markdown(
+            """
+            [Press [Save]{title="Shortcut [Ctrl+S]"} to finish]{.tip}.
+
+            See [help]{.link} for instructions.
+            """,
+            """
+            <p><span class="tip">Press <span title="Shortcut [Ctrl+S]">Save</span> to finish</span>.</p>
+            <p>See <span class="link">help</span> for instructions.</p>
+            """,
+            True
+        )
+
     def test_bracketspan_unpaired_open_before_cached_span(self):
         """Test that an unpaired opening bracket before a cached span does not corrupt the span's position."""
 
