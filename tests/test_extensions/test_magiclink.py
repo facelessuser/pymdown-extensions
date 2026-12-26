@@ -743,3 +743,105 @@ class TestMagicLinkHttpShortenerHideProtocol(util.MdCase):
             r'http://github.com/facelessuser/pymdown-extensions/issues/1',
             r'<p><a class="magiclink magiclink-github magiclink-issue" href="http://github.com/facelessuser/pymdown-extensions/issues/1" title="GitHub Issue: facelessuser/pymdown-extensions #1">facelessuser/pymdown-extensions#1</a></p>'  # noqa: E501
         )
+
+    def test_http_www_hide_protocol(self):
+        """Test shortening an explicit `http://www.` link with `hide_protocol`."""
+
+        self.check_markdown(
+            r'http://www.github.com/facelessuser/pymdown-extensions/issues/1',
+            r'<p><a class="magiclink magiclink-github magiclink-issue" href="http://www.github.com/facelessuser/pymdown-extensions/issues/1" title="GitHub Issue: facelessuser/pymdown-extensions #1">facelessuser/pymdown-extensions#1</a></p>'  # noqa: E501
+        )
+
+    def test_bare_www_hide_protocol(self):
+        """Test that a bare `www.` link is not shortened with `hide_protocol`."""
+
+        self.check_markdown(
+            r'www.github.com/facelessuser/pymdown-extensions/issues/1',
+            r'<p><a href="http://www.github.com/facelessuser/pymdown-extensions/issues/1">www.github.com/facelessuser/pymdown-extensions/issues/1</a></p>'
+        )
+
+
+class TestMagicLinkHttpShortenerInternal(util.MdCase):
+    """Test that links to the specified user and repository are internal regardless of `http` and `www.`."""
+
+    extension = [
+        'pymdownx.magiclink',
+    ]
+
+    extension_configs = {
+        'pymdownx.magiclink': {
+            'repo_url_shortener': True,
+            'user': 'facelessuser',
+            'repo': 'pymdown-extensions'
+        }
+    }
+
+    def test_my_repo(self):
+        """Test links to the specified repository."""
+
+        for base in ('https://', 'http://', 'https://www.', 'http://www.'):
+            with self.subTest(base=base):
+                self.check_markdown(
+                    f'{base}github.com/facelessuser/pymdown-extensions/issues/1',
+                    f'<p><a class="magiclink magiclink-github magiclink-issue" href="{base}github.com/facelessuser/pymdown-extensions/issues/1" title="GitHub Issue: facelessuser/pymdown-extensions #1">#1</a></p>'  # noqa: E501
+                )
+
+    def test_my_user(self):
+        """Test links to another repository of the specified user."""
+
+        for base in ('https://', 'http://', 'https://www.', 'http://www.'):
+            with self.subTest(base=base):
+                self.check_markdown(
+                    f'{base}github.com/facelessuser/Rummage/issues/1',
+                    f'<p><a class="magiclink magiclink-github magiclink-issue" href="{base}github.com/facelessuser/Rummage/issues/1" title="GitHub Issue: facelessuser/Rummage #1">Rummage#1</a></p>'  # noqa: E501
+                )
+
+    def test_other_user(self):
+        """Test that links to other users and providers are not internal."""
+
+        self.check_markdown(
+            r'http://github.com/facelessuser2/pymdown-extensions/issues/1',
+            r'<p><a class="magiclink magiclink-github magiclink-issue" href="http://github.com/facelessuser2/pymdown-extensions/issues/1" title="GitHub Issue: facelessuser2/pymdown-extensions #1">facelessuser2/pymdown-extensions#1</a></p>'  # noqa: E501
+        )
+        self.check_markdown(
+            r'http://gitlab.com/facelessuser/pymdown-extensions/-/issues/1',
+            r'<p><a class="magiclink magiclink-gitlab magiclink-issue" href="http://gitlab.com/facelessuser/pymdown-extensions/-/issues/1" title="GitLab Issue: facelessuser/pymdown-extensions #1">facelessuser/pymdown-extensions#1</a></p>'  # noqa: E501
+        )
+
+    def test_bare_www(self):
+        """Test that a bare `www.` link is not shortened."""
+
+        self.check_markdown(
+            r'www.github.com/facelessuser/pymdown-extensions/issues/1',
+            r'<p><a href="http://www.github.com/facelessuser/pymdown-extensions/issues/1">www.github.com/facelessuser/pymdown-extensions/issues/1</a></p>'
+        )
+
+
+class TestMagicLinkHttpCustomHideProtocol(util.MdCase):
+    """Test `http` custom provider shortening when the protocol is hidden."""
+
+    extension = [
+        'pymdownx.magiclink',
+    ]
+
+    extension_configs = {
+        'pymdownx.magiclink': {
+            'repo_url_shortener': True,
+            'hide_protocol': True,
+            'custom': {
+                'test': {
+                    'host': 'http://test.com',
+                    'label': 'Test',
+                    'type': 'github'
+                }
+            }
+        }
+    }
+
+    def test_custom_http(self):
+        """Test shortening an `http` custom provider link with `hide_protocol`."""
+
+        self.check_markdown(
+            r'http://test.com/user/repo/issues/1',
+            r'<p><a class="magiclink magiclink-test magiclink-issue" href="http://test.com/user/repo/issues/1" title="Test Issue: user/repo #1">user/repo#1</a></p>'  # noqa: E501
+        )

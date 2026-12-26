@@ -148,6 +148,9 @@ RE_GIT_INT_MICRO_REFS = r'''(?x)
 
 RE_WWW = re.compile(r'(https?://)(?:www\\\.)?(.*)')
 
+# The part of a URL that is ignored when checking if a link is from the specified user or repository
+RE_BASE_PREFIX = re.compile(r'(?i)^https?://(?:www\.)?')
+
 REPO_LINK_TEMPLATES = {
     'github': (
         r'''
@@ -490,11 +493,11 @@ class MagicShortenerTreeprocessor(Treeprocessor):
     ):
         """Initialize."""
 
-        self.base = base_url
+        self.base = RE_BASE_PREFIX.sub('', base_url)
         self.repo_shortner = repo_shortner
         self.social_shortener = social_shortener
         self.custom_shortners = custom_shortners
-        self.base_user = base_user_url
+        self.base_user = RE_BASE_PREFIX.sub('', base_user_url)
         self.repo_labels = labels
         self.normalize = normalize
         self.provider = provider
@@ -715,16 +718,21 @@ class MagicShortenerTreeprocessor(Treeprocessor):
                 link_type = self.USER
         return value, link_type
 
+    def get_link_base(self, provider_type, match):
+        """Get the base of the link without the protocol and `www.`."""
+
+        return RE_BASE_PREFIX.sub('', match.group(provider_type + '_base'))
+
     def is_my_repo(self, provider_type, match):
         """Check if link is from our specified user and repo."""
 
         # See if these links are from the specified repo.
-        return self.base and match.group(provider_type + '_base') + '/' == self.base
+        return self.base and self.get_link_base(provider_type, match) + '/' == self.base
 
     def is_my_user(self, provider_type, match):
         """Check if link is from our specified user."""
 
-        return self.base_user and match.group(provider_type + '_base').startswith(self.base_user)
+        return self.base_user and self.get_link_base(provider_type, match).startswith(self.base_user)
 
     def excluded(self, provider_type, provider, match):
         """Check if user has been excluded."""
@@ -915,7 +923,8 @@ class MagiclinkPattern(LinkInlineProcessor):
                 el.text = md_util.AtomicString(el.text[el.text.find("://") + 3:])
         el.set("href", self.unescape(href.strip()))
 
-        if self.config.get('repo_url_shortener', False):
+        # Bare `www.` links are never shortened, even if hiding the protocol makes `http://www.` links look the same.
+        if not m.group('www') and self.config.get('repo_url_shortener', False):
             el.set('magiclink', str(MAGIC_LINK))
 
         return el, start, end

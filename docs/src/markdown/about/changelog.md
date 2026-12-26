@@ -5,7 +5,6 @@ icon: lucide/scroll-text
 
 ## 14.1.0
 
--   **FIX**: MagicLink: Shorten `http` links to GitHub, GitLab, Bitbucket, and X the same way as `https` links.
 -   **NEW**: Slugs: Add the `keep_marks` option to keep combining marks, such as vowel signs and viramas, in slugs.
 -   **NEW**: Blocks.Caption: Add the `link_text` option to generate the text of empty, same-page links to numbered
     figures, such as `[](#fig-id)` becoming `Figure 1`. Figure types accept a new `link` template for this text.
@@ -59,6 +58,10 @@ icon: lucide/scroll-text
     as `/// html | ul`, or in multiple levels of lists. In some cases, this could also cause an infinite loop.
 -   **FIX**: MagicLink: Fix Bitbucket commit and compare links that led to a 404 page. Bitbucket links of the form
     `/commits/<hash>` and `/branches/compare/<newer>..<older>#diff` are now also shortened.
+-   **FIX**: MagicLink: Shorten `http` links to GitHub, GitLab, Bitbucket, and X the same way as `https` links.
+-   **FIX**: MagicLink: Links to the configured `user` and `repo` that use `www.` are now shortened as internal links, such
+    as `#1` instead of `user/repo#1`.
+-   **FIX**: MagicLink: Shorten `http` links to custom providers when `hide_protocol` is enabled.
 -   **FIX**: SmartSymbols: Only convert fractions that stand alone. Fractions that touch an ASCII letter or `_`, or that
     are joined to other text by `.`, `,`, or `:`, such as in `10.0.0.1/8`, `1.5/8`, or `1/2.html`, are now left as is.
 -   **FIX**: Quotes: Fix a leading `>` in a custom callout title being silently removed. It is now parsed as a blockquote,
