@@ -148,6 +148,9 @@ RE_GIT_INT_MICRO_REFS = r'''(?x)
 
 RE_WWW = re.compile(r'(https?://)(?:www\\\.)?(.*)')
 
+# The part of a URL that is ignored when checking if a link is from the specified user or repository
+RE_BASE_PREFIX = re.compile(r'(?i)^https?://(?:www\.)?')
+
 REPO_LINK_TEMPLATES = {
     'github': (
         r'''
@@ -188,7 +191,7 @@ REPO_LINK_TEMPLATES = {
 }
 
 
-def create_repo_link_pattern(provider, host, www=True):
+def create_repo_link_pattern(provider, host, www=True, optional_scheme=False):
     """Create repository link provider."""
 
     template = REPO_LINK_TEMPLATES[provider]
@@ -197,15 +200,18 @@ def create_repo_link_pattern(provider, host, www=True):
         m = RE_WWW.match(host_pat)
         if m:
             host_pat = m.group(1) + r'(?:w{3}\.)?' + m.group(2)
+    # The built-in providers are listed with `https`, but `http` links to them are links too.
+    if optional_scheme and host_pat.startswith('https://'):
+        host_pat = 'https?://' + host_pat[len('https://'):]
     return template[0].format(host_pat, template[1])
 
 
 # Repository link shortening pattern
 RE_REPO_LINK = re.compile(
     r'''(?xi)^(?:{}|{}|{})/?$'''.format(
-        create_repo_link_pattern('github', "https://github.com"),
-        create_repo_link_pattern('bitbucket', "https://bitbucket.org"),
-        create_repo_link_pattern('gitlab', 'https://gitlab.com'),
+        create_repo_link_pattern('github', "https://github.com", optional_scheme=True),
+        create_repo_link_pattern('bitbucket', "https://bitbucket.org", optional_scheme=True),
+        create_repo_link_pattern('gitlab', 'https://gitlab.com', optional_scheme=True),
     )
 )
 
@@ -235,7 +241,7 @@ USER_LINK_TEMPLATES = {
 }
 
 
-def create_user_link_pattern(provider, host, www=True):
+def create_user_link_pattern(provider, host, www=True, optional_scheme=False):
     """Create repository link provider."""
 
     template = USER_LINK_TEMPLATES[provider]
@@ -244,23 +250,26 @@ def create_user_link_pattern(provider, host, www=True):
         m = RE_WWW.match(host_pat)
         if m:
             host_pat = m.group(1) + r'(?:w{3}\.)?' + m.group(2)
+    # The built-in providers are listed with `https`, but `http` links to them are links too.
+    if optional_scheme and host_pat.startswith('https://'):
+        host_pat = 'https?://' + host_pat[len('https://'):]
     return template[0].format(host_pat, template[1])
 
 
 # Repository link shortening pattern
 RE_USER_REPO_LINK = re.compile(
     r'''(?xi)^(?:{}|{}|{})/?$'''.format(
-        create_user_link_pattern('github', 'https://github.com'),
-        create_user_link_pattern('bitbucket', 'https://bitbucket.org'),
-        create_user_link_pattern('gitlab', 'https://gitlab.com')
+        create_user_link_pattern('github', 'https://github.com', optional_scheme=True),
+        create_user_link_pattern('bitbucket', 'https://bitbucket.org', optional_scheme=True),
+        create_user_link_pattern('gitlab', 'https://gitlab.com', optional_scheme=True)
     )
 )
 
 RE_SOCIAL_LINK = re.compile(
     r'''(?xi)
     ^(?:
-        (?P<twitter>(?P<twitter_base>https://(?:w{{3}}\.)?twitter\.com/(?P<twitter_user>{}))) |
-        (?P<x>(?P<x_base>https://(?:w{{3}}\.)?x\.com/(?P<x_user>{})))
+        (?P<twitter>(?P<twitter_base>https?://(?:w{{3}}\.)?twitter\.com/(?P<twitter_user>{}))) |
+        (?P<x>(?P<x_base>https?://(?:w{{3}}\.)?x\.com/(?P<x_user>{})))
     )/?$
     '''.format(RE_TWITTER_USER, RE_X_USER)
 )
@@ -484,11 +493,11 @@ class MagicShortenerTreeprocessor(Treeprocessor):
     ):
         """Initialize."""
 
-        self.base = base_url
+        self.base = RE_BASE_PREFIX.sub('', base_url)
         self.repo_shortner = repo_shortner
         self.social_shortener = social_shortener
         self.custom_shortners = custom_shortners
-        self.base_user = base_user_url
+        self.base_user = RE_BASE_PREFIX.sub('', base_user_url)
         self.repo_labels = labels
         self.normalize = normalize
         self.provider = provider
@@ -709,16 +718,21 @@ class MagicShortenerTreeprocessor(Treeprocessor):
                 link_type = self.USER
         return value, link_type
 
+    def get_link_base(self, provider_type, match):
+        """Get the base of the link without the protocol and `www.`."""
+
+        return RE_BASE_PREFIX.sub('', match.group(provider_type + '_base'))
+
     def is_my_repo(self, provider_type, match):
         """Check if link is from our specified user and repo."""
 
         # See if these links are from the specified repo.
-        return self.base and match.group(provider_type + '_base') + '/' == self.base
+        return self.base and self.get_link_base(provider_type, match) + '/' == self.base
 
     def is_my_user(self, provider_type, match):
         """Check if link is from our specified user."""
 
-        return self.base_user and match.group(provider_type + '_base').startswith(self.base_user)
+        return self.base_user and self.get_link_base(provider_type, match).startswith(self.base_user)
 
     def excluded(self, provider_type, provider, match):
         """Check if user has been excluded."""
@@ -748,7 +762,11 @@ class MagicShortenerTreeprocessor(Treeprocessor):
 
             # Make sure the text matches the `href`.  If needed, add back protocol to be sure.
             # Not all links will pass through MagicLink, so we try both with and without protocol.
-            if (text == href or (is_magic and self.hide_protocol and ('https://' + text) == href)):
+            if (
+                text == href or (
+                    is_magic and self.hide_protocol and href in ('https://' + text, 'http://' + text)
+                )
+            ):
                 if self.repo_shortner:
                     m = RE_REPO_LINK.match(href)
                     if m:
@@ -905,7 +923,8 @@ class MagiclinkPattern(LinkInlineProcessor):
                 el.text = md_util.AtomicString(el.text[el.text.find("://") + 3:])
         el.set("href", self.unescape(href.strip()))
 
-        if self.config.get('repo_url_shortener', False):
+        # Bare `www.` links are never shortened, even if hiding the protocol makes `http://www.` links look the same.
+        if not m.group('www') and self.config.get('repo_url_shortener', False):
             el.set('magiclink', str(MAGIC_LINK))
 
         return el, start, end
