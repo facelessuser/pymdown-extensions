@@ -44,3 +44,42 @@ class TestKeys(util.MdCase):
             r'''++"a\\+b"++ ++"a\\\+b"++''',
             '<p><span class="keys"><kbd>a\\+b</kbd></span> <span class="keys"><kbd>a\\+b</kbd></span></p>'
         )
+
+
+class TestKeysAliasMap(util.MdCase):
+    """Test overriding the text of aliases."""
+
+    extension = [
+        'pymdownx.keys'
+    ]
+    extension_configs = {
+        'pymdownx.keys': {
+            'camel_case': True,
+            'key_map': {'cmd': '\u2318', 'pg-up': 'PgUp', 'control': 'Control'}
+        }
+    }
+
+    def test_alias(self):
+        """Test that only the alias has its text changed and that it keeps its class."""
+
+        self.check_markdown(
+            '++cmd+c++ ++command+c++',
+            '<p><span class="keys"><kbd class="key-command">\u2318</kbd><span>+</span><kbd class="key-c">C</kbd></span>'
+            ' <span class="keys"><kbd class="key-command">Cmd</kbd><span>+</span><kbd class="key-c">C</kbd></span></p>'
+        )
+
+    def test_camel_case_alias(self):
+        """Test that camel case names are matched with overridden aliases."""
+
+        self.check_markdown(
+            '++PgUp++',
+            '<p><span class="keys"><kbd class="key-page-up">PgUp</kbd></span></p>'
+        )
+
+    def test_alias_of_overridden_key(self):
+        """Test that an alias still uses the text of an overridden key."""
+
+        self.check_markdown(
+            '++ctrl++',
+            '<p><span class="keys"><kbd class="key-control">Control</kbd></span></p>'
+        )
