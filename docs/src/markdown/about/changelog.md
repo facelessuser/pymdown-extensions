@@ -9,6 +9,7 @@ icon: lucide/scroll-text
 -   **NEW**: Blocks.Caption: Add the `link_text` option to generate the text of empty, same-page links to numbered
     figures, such as `[](#fig-id)` becoming `Figure 1`. Figure types accept a new `link` template for this text.
 -   **ENHANCE**: SmartSymbols: Greatly improve speed when a paragraph contains a large number of symbols.
+-   **ENHANCE**: FancyLists: Greatly improve speed when the list type changes many times with no blank lines in between.
 -   **FIX**: Blocks.HTML, Blocks.Caption: Resolve CSS escapes in the selector, so `div.md\:flex` gives the class
     `md:flex` and `[title="say \"hi\""]` gives the value `say "hi"`, instead of keeping the backslashes. A literal
     backslash, even in a quoted value, must be escaped: `[title="C:\\temp"]`.

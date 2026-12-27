@@ -1,5 +1,6 @@
 """Test cases for Details."""
 from .. import util
+import markdown
 
 
 class TestFancyLists(util.MdCase):
@@ -1425,3 +1426,173 @@ class TestFancyListsDisableRoman(util.MdCase):
             ''',
             True
         )
+
+
+class TestFancyListsConsecutive(util.MdCase):
+    """Test many lists, of different types, in one block."""
+
+    extension = [
+        'pymdownx.fancylists',
+        'pymdownx.saneheaders',
+        'pymdownx.superfences',
+        'pymdownx.blocks.html',
+        'markdown.extensions.tables',
+        'markdown.extensions.md_in_html'
+    ]
+
+    def test_type_changes(self):
+        """Test ordered and unordered lists changing type on every line."""
+
+        self.check_markdown(
+            R'''
+            1. a
+            - b
+            1) c
+            ii. d
+            II. e
+            * f
+            ''',
+            R'''
+            <ol type="1">
+            <li>a</li>
+            </ol>
+            <ul>
+            <li>b</li>
+            </ul>
+            <ol type="1">
+            <li>c</li>
+            </ol>
+            <ol start="2" type="i">
+            <li>d</li>
+            </ol>
+            <ol start="2" type="I">
+            <li>e</li>
+            </ol>
+            <ul>
+            <li>f</li>
+            </ul>
+            ''',
+            True
+        )
+
+    def test_header_after_type_change(self):
+        """Test that an underlined header is still recognized where a new list would start."""
+
+        self.check_markdown(
+            R'''
+            - a
+            1. b
+            ===
+            1. c
+            ''',
+            R'''
+            <ul>
+            <li>a</li>
+            </ul>
+            <h1>1. b</h1>
+            <ol type="1">
+            <li>c</li>
+            </ol>
+            ''',
+            True
+        )
+
+    def test_table_after_type_change(self):
+        """Test that a table is still recognized where a new list would start."""
+
+        self.check_markdown(
+            R'''
+            - a
+            1. b | c
+            --- | ---
+            d | e
+            ''',
+            R'''
+            <ul>
+            <li>a</li>
+            </ul>
+            <table>
+            <thead>
+            <tr>
+            <th>1. b</th>
+            <th>c</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td>d</td>
+            <td>e</td>
+            </tr>
+            </tbody>
+            </table>
+            ''',
+            True
+        )
+
+    def test_open_block_before_type_change(self):
+        """Test that a list still goes under the Block that the previous list item opened."""
+
+        self.check_markdown(
+            R'''
+            1. /// html | div
+            - a
+            ''',
+            R'''
+            <ol type="1">
+            <li>
+            <div>
+            <ul>
+            <li>a</li>
+            </ul>
+            </div>
+            </li>
+            </ol>
+            ''',
+            True
+        )
+
+    def test_block_after_invalid_block(self):
+        """Test that a Block is still recognized when an earlier list contains an invalid Block."""
+
+        self.check_markdown(
+            R'''
+            - a
+            /// invalid
+            1. b
+            /// html | div
+            c
+            ///
+            ''',
+            R'''
+            <ul>
+            <li>a
+            /// invalid</li>
+            </ul>
+            <ol type="1">
+            <li>b</li>
+            </ol>
+            <div>
+            <p>c</p>
+            </div>
+            ''',
+            True
+        )
+
+    def test_remaining_lines_not_rescanned(self):
+        """Test that changing the list type does not cause all the remaining lines to be scanned again."""
+
+        md = markdown.Markdown(extensions=self.extension)
+        hr = md.parser.blockprocessors['hr']
+        original = hr.test
+        scanned = []
+
+        def test(parent, block):
+            """Track how much text is scanned."""
+
+            scanned.append(len(block))
+            return original(parent, block)
+
+        hr.test = test
+        source = '- a\n1. b\n' * 200
+        self.assertEqual(md.convert(source).count('<li>'), 400)
+        self.assertLess(sum(scanned), len(source) * 4)
