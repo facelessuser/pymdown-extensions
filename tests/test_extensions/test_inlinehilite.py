@@ -73,7 +73,7 @@ class TestInlineHilite(util.MdCase):
         )
 
     def test_multiple_lines(self):
-        """Test that lines are not joined together when code spans more than one line."""
+        """Test that line endings, and the spaces around them, are converted to a single space."""
 
         self.check_markdown(
             """
@@ -81,8 +81,7 @@ class TestInlineHilite(util.MdCase):
               two`
             """,
             """
-            <p><code class="inlinehilite">one
-              two</code></p>
+            <p><code class="inlinehilite">one two</code></p>
             """,
             True
         )
@@ -90,11 +89,10 @@ class TestInlineHilite(util.MdCase):
         self.check_markdown(
             """
             `#!python not
-            x`
+              x`
             """,
             """
-            <p><code class="inlinehilite"><span class="ow">not</span>
-            <span class="n">x</span></code></p>
+            <p><code class="inlinehilite"><span class="ow">not</span> <span class="n">x</span></code></p>
             """,
             True
         )
@@ -167,6 +165,20 @@ class TestInlineHilitePlainText(util.MdCase):
             'style_plain_text': False
         }
     }
+
+    def test_multiple_lines(self):
+        """Test that line endings are converted to a space when the code is not highlighted."""
+
+        self.check_markdown(
+            """
+            `one
+              two`
+            """,
+            """
+            <p><code>one two</code></p>
+            """,
+            True
+        )
 
     def test_unstyled_plaintext(self):
         """Test unstyled plain text."""
