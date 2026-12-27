@@ -66,6 +66,22 @@ class TestBracketSpan(util.MdCase):
             True
         )
 
+    def test_brackets_in_nested_span_attributes(self):
+        """Test that brackets in an attribute do not affect the outer span or the next span."""
+
+        self.check_markdown(
+            """
+            [Press [Save]{title="Shortcut [Ctrl+S]"} to finish]{.tip}.
+
+            See [help]{.link} for instructions.
+            """,
+            """
+            <p><span class="tip">Press <span title="Shortcut [Ctrl+S]">Save</span> to finish</span>.</p>
+            <p>See <span class="link">help</span> for instructions.</p>
+            """,
+            True
+        )
+
     def test_bracketspan_unpaired_open_before_cached_span(self):
         """Test that an unpaired opening bracket before a cached span does not corrupt the span's position."""
 
@@ -78,6 +94,41 @@ class TestBracketSpan(util.MdCase):
             """
             <p>[<span id="a"></span>[b<span id="c"></span></p>
             <p>[<span class="a"></span>[b<span class="c"></span> and [more <span id="d">text</span></p>
+            """,
+            True
+        )
+
+
+class TestBracketSpanTables(util.MdCase):
+    """Test BracketSpan in tables."""
+
+    extension = ['pymdownx.bracketspan', 'attr_list', 'tables']
+    extension_configs = {}
+
+    def test_brackets_in_nested_span_attributes_table(self):
+        """Test that brackets in an attribute do not affect a span in the next table cell."""
+
+        self.check_markdown(
+            """
+            A | B
+            - | -
+            [Press [Save]{title="Shortcut [Ctrl+S]"} to finish]{.tip} | See [help]{.link} for instructions
+            """,
+            """
+            <table>
+            <thead>
+            <tr>
+            <th>A</th>
+            <th>B</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td><span class="tip">Press <span title="Shortcut [Ctrl+S]">Save</span> to finish</span></td>
+            <td>See <span class="link">help</span> for instructions</td>
+            </tr>
+            </tbody>
+            </table>
             """,
             True
         )
