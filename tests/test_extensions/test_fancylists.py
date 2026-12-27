@@ -970,6 +970,143 @@ class TestFancyLists(util.MdCase):
             True
         )
 
+    def test_mitigation_roman(self):
+        """Test that ambiguous Roman numerals of the matching case are forced."""
+
+        self.check_markdown(
+            R'''
+            /// fancylists | type=I
+            V.  item 5
+            VI. item 6
+            ///
+
+            /// fancylists | type=i
+            x. item 10
+            xi. item 11
+            ///
+            ''',
+            R'''
+            <ol start="5" type="I">
+            <li>item 5</li>
+            <li>item 6</li>
+            </ol>
+            <ol start="10" type="i">
+            <li>item 10</li>
+            <li>item 11</li>
+            </ol>
+            ''',
+            True
+        )
+
+    def test_mitigation_wrong_case_roman(self):
+        """Test that a list is not forced, or relabeled, when the Roman numeral case does not match."""
+
+        self.check_markdown(
+            R'''
+            /// fancylists | type=I
+            i. item 1
+            ii. item 2
+            iii. item 3
+            ///
+
+            /// fancylists | type=I
+            ii. item 2
+            iii. item 3
+            ///
+
+            /// fancylists | type=i
+            II. item 2
+            III. item 3
+            ///
+            ''',
+            R'''
+            <ol type="i">
+            <li>item 1</li>
+            <li>item 2</li>
+            <li>item 3</li>
+            </ol>
+            <ol start="2" type="i">
+            <li>item 2</li>
+            <li>item 3</li>
+            </ol>
+            <ol start="2" type="I">
+            <li>item 2</li>
+            <li>item 3</li>
+            </ol>
+            ''',
+            True
+        )
+
+    def test_mitigation_wrong_case_first_item(self):
+        """Test that a mismatched first item is not joined with later items that match the forced type."""
+
+        self.check_markdown(
+            R'''
+            /// fancylists | type=I
+            i. item 1
+            II. item 2
+            ///
+
+            /// fancylists | type=I
+            ii. item 2
+            III. item 3
+            ///
+            ''',
+            R'''
+            <ol type="i">
+            <li>item 1</li>
+            </ol>
+            <ol start="2" type="I">
+            <li>item 2</li>
+            </ol>
+            <ol start="2" type="i">
+            <li>item 2</li>
+            </ol>
+            <ol start="3" type="I">
+            <li>item 3</li>
+            </ol>
+            ''',
+            True
+        )
+
+    def test_mitigation_wrong_case_alpha(self):
+        """Test that a list is not forced when the alphabetical case does not match."""
+
+        self.check_markdown(
+            R'''
+            /// fancylists | type=a
+            B.  item 2
+            C.  item 3
+            ///
+            ''',
+            R'''
+            <ol start="2" type="A">
+            <li>item 2</li>
+            <li>item 3</li>
+            </ol>
+            ''',
+            True
+        )
+
+    def test_mitigation_wrong_type_keep_start(self):
+        """Test that an explicit start is kept when the type cannot be forced."""
+
+        self.check_markdown(
+            R'''
+            /// fancylists | start=5 type=I
+            ii. item 5
+            iii. item 6
+            ///
+            ''',
+            R'''
+            <ol start="5" type="i">
+            <li>item 5</li>
+            <li>item 6</li>
+            </ol>
+            ''',
+            True
+        )
+
     def test_mitigation_no_force_alpha(self):
         """Test case that can't be forced."""
 
@@ -980,7 +1117,7 @@ class TestFancyLists(util.MdCase):
             ///
             ''',
             R'''
-            <ol type="a">
+            <ol type="1">
             <li>Can't force</li>
             </ol>
             ''',
@@ -1038,7 +1175,7 @@ class TestFancyLists(util.MdCase):
             ///
             ''',
             R'''
-            <ol start="5" type="1">
+            <ol start="5" type="a">
             <li>item 5</li>
             </ol>
             ''',
@@ -1055,6 +1192,25 @@ class TestFancyListsStyle(util.MdCase):
             'inject_style': True
         }
     }
+
+    def test_inject_style_not_forced(self):
+        """Test that the injected style represents the actual type when it cannot be forced."""
+
+        self.check_markdown(
+            R'''
+            /// fancylists | type=I
+            ii. item 2
+            iii. item 3
+            ///
+            ''',
+            R'''
+            <ol start="2" style="list-style-type: lower-roman;" type="i">
+            <li>item 2</li>
+            <li>item 3</li>
+            </ol>
+            ''',
+            True
+        )
 
     def test_inject_style(self):
         """Test injecting styles."""
@@ -1098,6 +1254,25 @@ class TestFancyListsClass(util.MdCase):
             'inject_class': True
         }
     }
+
+    def test_inject_class_not_forced(self):
+        """Test that the injected class represents the actual type when it cannot be forced."""
+
+        self.check_markdown(
+            R'''
+            /// fancylists | type=I
+            ii. item 2
+            iii. item 3
+            ///
+            ''',
+            R'''
+            <ol class="fancylists-lower-roman" start="2" type="i">
+            <li>item 2</li>
+            <li>item 3</li>
+            </ol>
+            ''',
+            True
+        )
 
     def test_inject_class(self):
         """Test injecting class."""

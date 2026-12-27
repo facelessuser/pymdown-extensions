@@ -385,9 +385,8 @@ DCCCCC. Roman numeral M
 
 The reverse case, where alphabetical lists cannot start with `I` (or `i`), cannot be mitigated in the aforementioned
 manner, but we can wrap it in a special [Block](./blocks/index.md) and specify the `start` and/or `type` manually. By
-setting the `type` to `a`, we will force the creation of a lowercase alphabetic list and the first list item will be
-included under it, parsing it under the assumption of a lowercase alphabetical list (if possible). If a `start` is
-given, the actual value of the first list item will be ignored.
+setting the `type` to `a`, the first list item will be parsed under the assumption of a lowercase alphabetical list. If
+a `start` is given, the actual value of the first list item will be ignored.
 
 ```
 /// fancylists | type=a
@@ -435,6 +434,11 @@ V.   item V
 VI.  item VI
 ///
 ////
+
+The `type` only resolves how an ambiguous first list item is interpreted, it does not convert a list from one type to
+another. The first list item must be a valid marker for the specified `type`, including its case. If it is not, the
+`type` is ignored and the list uses the type of its first list item, though a specified `start` will still apply. All
+list items that follow are handled using the normal [rules](#ordered-list-rules).
 
 ## Styling
 
