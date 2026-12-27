@@ -9,6 +9,7 @@ icon: lucide/scroll-text
 -   **NEW**: Blocks.Caption: Add the `link_text` option to generate the text of empty, same-page links to numbered
     figures, such as `[](#fig-id)` becoming `Figure 1`. Figure types accept a new `link` template for this text.
 -   **ENHANCE**: SmartSymbols: Greatly improve speed when a paragraph contains a large number of symbols.
+-   **ENHANCE**: FancyLists: Greatly improve speed when the list type changes many times with no blank lines in between.
 -   **FIX**: Blocks.HTML, Blocks.Caption: Resolve CSS escapes in the selector, so `div.md\:flex` gives the class
     `md:flex` and `[title="say \"hi\""]` gives the value `say "hi"`, instead of keeping the backslashes. A literal
     backslash, even in a quoted value, must be escaped: `[title="C:\\temp"]`.
@@ -33,6 +34,9 @@ icon: lucide/scroll-text
     being treated as too deeply nested and left as plain text.
 -   **FIX**: Blocks: Fix an infinite loop, or repeated content, when a block directly follows a blockquote or list that
     contains another block, with no blank line between them.
+-   **FIX**: Blocks: When an end fence closes a nested block instead of the outer block, such as when both use the same
+    fence length, properly end the nested block. Previously, the outer block was ended twice, which could cause incorrect
+    output, an exception, or an infinite loop.
 -   **FIX**: Blocks.Caption: Keep the space between an auto-generated caption prefix and a caption that starts with
     inline formatting (such as `*italic*` or `` `code` ``).
 -   **FIX**: Blocks.Caption: Fix a crash when an author sets an attribute, such as `__figure_num`, that the extension
@@ -44,6 +48,8 @@ icon: lucide/scroll-text
     unexpected error, and no longer hides a file with the same name in a later base path.
 -   **FIX**: Blocks.Caption: When a caption starts with block-level raw HTML, such as a fenced code block or a raw
     `<div>`, the caption prefix is placed in its own paragraph instead of wrapping the HTML in a paragraph.
+-   **FIX**: InlineHilite: Fix lines being joined together, with nothing between them, when inline code that is
+    highlighted with Pygments spans more than one line. Line endings in inline code are now always converted to a space.
 -   **FIX**: MagicLink: Do not match a repository shorthand reference from the middle of a path segment, such as linking
     `ile.py#1` in `path/to/file.py#1` or `c#1` in `aa/bb/cc#1`.
 -   **FIX**: Blocks.Tab, Tabbed (legacy): Fix an exception, or tabs missing their IDs, when slugs are enabled and both
@@ -66,6 +72,12 @@ icon: lucide/scroll-text
     are joined to other text by `.`, `,`, or `:`, such as in `10.0.0.1/8`, `1.5/8`, or `1/2.html`, are now left as is.
 -   **FIX**: Quotes: Fix a leading `>` in a custom callout title being silently removed. It is now parsed as a blockquote,
     and can be escaped (`\>`) to be used as text.
+-   **FIX**: BracketSpan: Fix brackets in a nested span's attributes, such as `title="Shortcut [Ctrl+S]"`, breaking
+    the outer span and replacing text in a following span.
+-   **FIX**: FancyLists: The `type` of a `fancylists` block is only meant to resolve ambiguous list markers and is now
+    ignored if the first list item is not valid for that type, including its case. For example, `ii.` with `type=I` now
+    creates a lowercase Roman numeral list instead of being labeled as uppercase. A specified `start` still applies.
+-   **FIX**: FancyLists: Fix an exception when a caption is the first thing in a `fancylists` block.
 
 ## 14.0.1
 

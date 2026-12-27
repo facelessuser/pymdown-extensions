@@ -24,9 +24,12 @@ from markdown.blockprocessors import BlockProcessor
 from .util import nearing_depth_limit
 from markdown.treeprocessors import Treeprocessor
 from .blocks.block import Block
-from .blocks import BlocksExtension
+from .blocks import BlocksExtension, RE_START
 import xml.etree.ElementTree as etree
 import re
+
+# A line that can turn the line before it into something else, such as an underlined header or a table header.
+RE_SEPARATOR = re.compile(r'[ ]*[-=|:+][-=|:+ ]*$')
 
 ROMAN_MAP = {'I': 1, 'V': 5, 'X': 10, 'L': 50, 'C': 100, 'D': 500, 'M': 1000}
 
@@ -69,6 +72,9 @@ class FancyOListProcessor(BlockProcessor):
 
     TAG = 'ol'
     SIBLING_TAGS = ['ol']
+    # Processors that may claim, in their test, to handle everything, but will never handle a line with a list marker:
+    # indented code and `md_in_html`.
+    IGNORE = ('code', 'markdown_block')
     OL_TYPES = {
         'dot-decimal': '1',
         'paren-decimal': '1',
@@ -148,19 +154,73 @@ class FancyOListProcessor(BlockProcessor):
 
         self.startswith = "1"
 
+    def set_type(self, lst, fancy_type):
+        """Set the type, and any injected styling, on the ordered list."""
+
+        ltype = self.OL_TYPES[fancy_type]
+        lst.attrib['type'] = ltype
+        lst.attrib['__fancylist'] = fancy_type
+        if self.inject_style:
+            lst.attrib['style'] = f"list-style-type: {OL_STYLE[ltype]};"
+        if self.inject_class:
+            lst.attrib['class'] = f"fancylists-{OL_STYLE[ltype]}"
+
     def test(self, parent, block):
         """Test to see if block starts with a list."""
 
         # Stop short of the recursion limit and let the content be handled by other processors.
         return bool(self.list_re.match(block)) and not nearing_depth_limit(self.parser, parent)
 
+    def get_processor(self, parent, lines, start, index):
+        """
+        Get the list processor that can directly handle the lines that remain after parsing the list at `start`.
+
+        `None` is returned if the lines must be sent back to the parser as something else will handle them.
+        """
+
+        # Anything that can start on any line was already ruled out when the entire block was tested,
+        # but things that must start the block, and are identified by the second line, were not.
+        if index + 1 < len(lines) and RE_SEPARATOR.match(lines[index + 1]):
+            return None
+
+        # Only the first potential Block is tested. If it was not valid, and is now part of the list, test for others.
+        if any(RE_START.match(line) for line in lines[start:index]):
+            return None
+
+        # What was just parsed can also affect what handles the next line, such as a list item that opened a Block.
+        # Only test the one line as testing all of them, for every list, is slow. Additionally, some tests have side
+        # effects and must not see a partial view of something that starts on a later line.
+        registry = self.parser.blockprocessors
+        ignore = [registry[name] for name in self.IGNORE if name in registry]
+        processor = next((p for p in registry if p not in ignore and p.test(parent, lines[index])), None)
+        return processor if isinstance(processor, FancyOListProcessor) else None
+
     def run(self, parent, blocks):
-        """Process list items."""
+        """Process all the lists in the block."""
+
+        lines = blocks.pop(0).split('\n')
+        index = 0
+        processor = self
+
+        # Each change in list type starts a new list. Handle them all here, if possible, as sending the remaining lines
+        # back to the parser causes them to be scanned again for every list.
+        while processor is not None:
+            start = index
+            index = processor.parse_list(parent, lines, start)
+            if index >= len(lines):
+                return
+            processor = self.get_processor(parent, lines, start, index)
+
+        # Insert the remaining lines back into the blocks to be parsed later
+        blocks.insert(0, '\n'.join(lines[index:]))
+
+    def parse_list(self, parent, lines, index):
+        """Parse the list starting at the given line and return the index of the first line after it."""
 
         sibling = self.lastChild(parent)
 
-        # Check for multiple items in one block and get the ordered list fancy type.
-        items, fancy_type = self.get_items(sibling, blocks.pop(0), blocks)
+        # Check for multiple items and get the ordered list fancy type.
+        items, fancy_type, index = self.get_items(sibling, lines, index)
 
         # Append list items that are under the sibling list if the list type matches
         if (
@@ -209,21 +269,13 @@ class FancyOListProcessor(BlockProcessor):
         # This is a new, unique list so create parent with appropriate tag.
         else:
             if self.TAG == 'ol':
-                # Correct the metadata of a forced list to now represent the actual content
+                # Reuse the forced list, but ensure it represents the actual content.
+                # If the type could not be forced, the type of the first item is used.
                 if sibling is not None and sibling.attrib.get('__fancylist', '').startswith('force'):
-                    sibling.attrib['__fancylist'] = fancy_type
                     lst = sibling
                 else:
-                    attrib = {'type': self.OL_TYPES[fancy_type], '__fancylist': fancy_type}
-                    if self.inject_style:
-                        attrib['style'] = f"list-style-type: {OL_STYLE[attrib['type']]};"
-                    if self.inject_class:
-                        attrib['class'] = f"fancylists-{OL_STYLE[attrib['type']]}"
-                    lst = etree.SubElement(
-                        parent,
-                        self.TAG,
-                        attrib
-                    )
+                    lst = etree.SubElement(parent, self.TAG)
+                self.set_type(lst, fancy_type)
             else:
                 lst = etree.SubElement(parent, self.TAG)
 
@@ -246,6 +298,8 @@ class FancyOListProcessor(BlockProcessor):
 
         # Reset the parse state
         self.parser.state.reset()
+
+        return index
 
     def get_start(self, fancy_type, m):
         """Translate list convention into a logical start."""
@@ -280,7 +334,7 @@ class FancyOListProcessor(BlockProcessor):
         # The first item will be forced to assume the sibling list's type
         if fancy_type.startswith('force'):
             ltype = fancy_type.split('-', 1)[1]
-            # Make sure we aren't forcing an impossible scenario.
+            # Make sure we aren't forcing an impossible scenario: the marker must be valid for the type, including case.
             # If everything looks sound, return the types
             if value == '#' or (
                 (ltype.lower() == 'decimal' and value.isdigit()) or
@@ -288,9 +342,16 @@ class FancyOListProcessor(BlockProcessor):
                     ltype.lower() == 'roman' and
                     self.roman_enabled and
                     value.isalpha() and
-                    (len(value) > 2 or value.lower() in 'ivxlcdm')
+                    value.islower() == ltype.islower() and
+                    (len(value) > 1 or value.lower() in 'ivxlcdm')
                 ) or
-                (ltype.lower() == 'alpha' and self.alpha_enabled and len(value) == 1 and value.isalpha())
+                (
+                    ltype.lower() == 'alpha' and
+                    self.alpha_enabled and
+                    len(value) == 1 and
+                    value.isalpha() and
+                    value.islower() == ltype.islower()
+                )
             ):
                 fancy_type = list_type + fancy_type.split('-', 1)[1] if list_type else list_type
                 return fancy_type, fancy_type
@@ -345,8 +406,8 @@ class FancyOListProcessor(BlockProcessor):
 
         return list_type, fancy_type
 
-    def get_items(self, sibling, block, blocks):
-        """Break a block into list items."""
+    def get_items(self, sibling, lines, index):
+        """Get the list items, starting at the given line, and the index of the first line after the list."""
 
         # Get ordered list fancy type
         fancy_type = ''
@@ -356,14 +417,8 @@ class FancyOListProcessor(BlockProcessor):
         fancy = fancy_type
 
         items = []
-        rest = []
-        for line in block.split('\n'):
-
-            # We've found a list type that differs form the our current,
-            # so gather the rest to be processed separately.
-            if rest:
-                rest.append(line)
-                continue
+        while index < len(lines):
+            line = lines[index]
 
             # Child list items
             m = self.child_re.match(line)
@@ -374,8 +429,7 @@ class FancyOListProcessor(BlockProcessor):
 
                 # We found a different fancy type, so handle these separately
                 if items and fancy != fancy_type:
-                    rest.append(line)
-                    continue
+                    break
 
                 # Detect the integer value of first list item.
                 # If we are already in a list, just grab that.
@@ -399,11 +453,9 @@ class FancyOListProcessor(BlockProcessor):
             else:
                 items[-1] = '{}\n{}'.format(items[-1], line)
 
-        # Insert non-list items back into the blocks to be parsed later
-        if rest:
-            blocks.insert(0, '\n'.join(rest))
+            index += 1
 
-        return items, fancy_type
+        return items, fancy_type, index
 
 
 class FancyListBlock(Block):
@@ -472,9 +524,12 @@ class FancyListBlock(Block):
     def on_end(self, block):
         """On end."""
 
-        # Remove the ordered list if empty.
+        # Remove the ordered list if empty. It may have been moved, such as a caption wrapping it in a figure.
         if not list(self.ol):
-            self.parent.remove(self.ol)
+            for parent in self.parent.iter():
+                if self.ol in list(parent):
+                    parent.remove(self.ol)
+                    break
 
 
 class FancyUListProcessor(FancyOListProcessor):
