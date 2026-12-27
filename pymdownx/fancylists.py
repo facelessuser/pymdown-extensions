@@ -148,6 +148,17 @@ class FancyOListProcessor(BlockProcessor):
 
         self.startswith = "1"
 
+    def set_type(self, lst, fancy_type):
+        """Set the type, and any injected styling, on the ordered list."""
+
+        ltype = self.OL_TYPES[fancy_type]
+        lst.attrib['type'] = ltype
+        lst.attrib['__fancylist'] = fancy_type
+        if self.inject_style:
+            lst.attrib['style'] = f"list-style-type: {OL_STYLE[ltype]};"
+        if self.inject_class:
+            lst.attrib['class'] = f"fancylists-{OL_STYLE[ltype]}"
+
     def test(self, parent, block):
         """Test to see if block starts with a list."""
 
@@ -209,21 +220,13 @@ class FancyOListProcessor(BlockProcessor):
         # This is a new, unique list so create parent with appropriate tag.
         else:
             if self.TAG == 'ol':
-                # Correct the metadata of a forced list to now represent the actual content
+                # Reuse the forced list, but ensure it represents the actual content.
+                # If the type could not be forced, the type of the first item is used.
                 if sibling is not None and sibling.attrib.get('__fancylist', '').startswith('force'):
-                    sibling.attrib['__fancylist'] = fancy_type
                     lst = sibling
                 else:
-                    attrib = {'type': self.OL_TYPES[fancy_type], '__fancylist': fancy_type}
-                    if self.inject_style:
-                        attrib['style'] = f"list-style-type: {OL_STYLE[attrib['type']]};"
-                    if self.inject_class:
-                        attrib['class'] = f"fancylists-{OL_STYLE[attrib['type']]}"
-                    lst = etree.SubElement(
-                        parent,
-                        self.TAG,
-                        attrib
-                    )
+                    lst = etree.SubElement(parent, self.TAG)
+                self.set_type(lst, fancy_type)
             else:
                 lst = etree.SubElement(parent, self.TAG)
 
@@ -280,7 +283,7 @@ class FancyOListProcessor(BlockProcessor):
         # The first item will be forced to assume the sibling list's type
         if fancy_type.startswith('force'):
             ltype = fancy_type.split('-', 1)[1]
-            # Make sure we aren't forcing an impossible scenario.
+            # Make sure we aren't forcing an impossible scenario: the marker must be valid for the type, including case.
             # If everything looks sound, return the types
             if value == '#' or (
                 (ltype.lower() == 'decimal' and value.isdigit()) or
@@ -288,9 +291,16 @@ class FancyOListProcessor(BlockProcessor):
                     ltype.lower() == 'roman' and
                     self.roman_enabled and
                     value.isalpha() and
-                    (len(value) > 2 or value.lower() in 'ivxlcdm')
+                    value.islower() == ltype.islower() and
+                    (len(value) > 1 or value.lower() in 'ivxlcdm')
                 ) or
-                (ltype.lower() == 'alpha' and self.alpha_enabled and len(value) == 1 and value.isalpha())
+                (
+                    ltype.lower() == 'alpha' and
+                    self.alpha_enabled and
+                    len(value) == 1 and
+                    value.isalpha() and
+                    value.islower() == ltype.islower()
+                )
             ):
                 fancy_type = list_type + fancy_type.split('-', 1)[1] if list_type else list_type
                 return fancy_type, fancy_type
