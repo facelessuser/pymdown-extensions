@@ -53,3 +53,8 @@
    special content.  For instance, *right here* it should still continue
    working.  And using `preformatted` or some
    other type of content should work too.
+ * [x]
+   Checked on the next line
+ * [ ]
+   Unchecked with **formatting**
+ * [x]No separator

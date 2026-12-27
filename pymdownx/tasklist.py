@@ -27,7 +27,7 @@ from markdown import Extension
 from markdown.treeprocessors import Treeprocessor
 import re
 
-RE_CHECKBOX = re.compile(r"^(?P<checkbox> *\[(?P<state>(?:x|X| ){1})\] +)(?P<line>.*)", re.DOTALL)
+RE_CHECKBOX = re.compile(r"^(?P<checkbox> *\[(?P<state>(?:x|X| ){1})\][ \t\n\r\v\f]+)(?P<line>.*)", re.DOTALL)
 
 
 def get_checkbox(state, custom_checkbox=False, clickable_checkbox=False):
