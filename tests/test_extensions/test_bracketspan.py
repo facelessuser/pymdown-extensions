@@ -99,6 +99,41 @@ class TestBracketSpan(util.MdCase):
         )
 
 
+class TestBracketSpanTables(util.MdCase):
+    """Test BracketSpan in tables."""
+
+    extension = ['pymdownx.bracketspan', 'attr_list', 'tables']
+    extension_configs = {}
+
+    def test_brackets_in_nested_span_attributes_table(self):
+        """Test that brackets in an attribute do not affect a span in the next table cell."""
+
+        self.check_markdown(
+            """
+            A | B
+            - | -
+            [Press [Save]{title="Shortcut [Ctrl+S]"} to finish]{.tip} | See [help]{.link} for instructions
+            """,
+            """
+            <table>
+            <thead>
+            <tr>
+            <th>A</th>
+            <th>B</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+            <td><span class="tip">Press <span title="Shortcut [Ctrl+S]">Save</span> to finish</span></td>
+            <td>See <span class="link">help</span> for instructions</td>
+            </tr>
+            </tbody>
+            </table>
+            """,
+            True
+        )
+
+
 class TestBracketSpanNoAttrList(util.MdCase):
     """Test BracketSpan with no `attr_list`."""
 
