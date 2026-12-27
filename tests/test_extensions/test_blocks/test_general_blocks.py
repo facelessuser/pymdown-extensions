@@ -1,8 +1,9 @@
 """Using the "tab" Blocks extension, test general cases for Blocks."""
 from ... import util
 import unittest
-from pymdownx.blocks import block
+from pymdownx.blocks import block, BlocksExtension
 import markdown
+import xml.etree.ElementTree as etree
 
 
 class TestTypeFunctions(unittest.TestCase):
@@ -2108,5 +2109,104 @@ class TestBlocksTab(util.MdCase):
             </div>
             </div>
             ''',  # noqa: E501
+            True
+        )
+
+
+class TestInnermostEnd(util.MdCase):
+    """Test that the end fence always ends the innermost Block, even if the fence was meant for the outer Block."""
+
+    extension = ['pymdownx.blocks.html', 'pymdownx.blocks.definition']
+
+    def test_hooks(self):
+        """Test that every Block is ended only once, and in the right order."""
+
+        events = []
+
+        class TrackBlock(block.Block):
+            """Block that tracks its events."""
+
+            NAME = 'track'
+            ARGUMENT = True
+
+            def on_create(self, parent):
+                """Create."""
+
+                events.append(f'create {self.argument}')
+                return etree.SubElement(parent, 'div')
+
+            def on_end(self, el):
+                """End."""
+
+                events.append(f'end {self.argument}')
+
+            def on_inline_end(self, el):
+                """Inline end."""
+
+                events.append(f'inline {self.argument}')
+
+        class TrackExtension(BlocksExtension):
+            """Extension to register the Block."""
+
+            def extendMarkdownBlocks(self, md, block_mgr):
+                """Register."""
+
+                block_mgr.register(TrackBlock, self.getConfigs())
+
+        for nested in ('///', '////'):
+            with self.subTest(nested=nested):
+                events.clear()
+                markdown.markdown(
+                    f'/// track | a\n{nested} track | b\ntext\n///\ntext\n///',
+                    extensions=[TrackExtension()]
+                )
+                self.assertEqual(events, ['create a', 'create b', 'end b', 'end a', 'inline b', 'inline a'])
+
+    def test_nested_definition(self):
+        """Test that a nested definition list is properly converted when it ends."""
+
+        self.check_markdown(
+            R'''
+            /// html | div
+            /// define
+            term
+            ///
+            ///
+            ''',
+            R'''
+            <div>
+            <dl>
+            <dt>term</dt>
+            </dl>
+            </div>
+            ''',
+            True
+        )
+
+    def test_unclosed_in_definition(self):
+        """Test that a definition list is only converted once when a Block nested in it is still open."""
+
+        self.check_markdown(
+            R'''
+            /// define
+            /// html | div
+            1. //// html | p
+            ///
+            ///
+            ///
+            ''',
+            R'''
+            <dl>
+            <dt>
+            <div>
+            <ol>
+            <li>
+            <p></p>
+            </li>
+            </ol>
+            </div>
+            </dt>
+            </dl>
+            ''',
             True
         )

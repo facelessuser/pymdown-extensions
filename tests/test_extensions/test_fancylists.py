@@ -1596,3 +1596,50 @@ class TestFancyListsConsecutive(util.MdCase):
         source = '- a\n1. b\n' * 200
         self.assertEqual(md.convert(source).count('<li>'), 400)
         self.assertLess(sum(scanned), len(source) * 4)
+
+
+class TestFancyListsNestedBlocks(util.MdCase):
+    """Test Blocks nested in the FancyLists Block when there is no ordered list to force."""
+
+    extension = ['pymdownx.fancylists', 'pymdownx.blocks.html', 'pymdownx.blocks.caption']
+
+    def test_same_length_fences(self):
+        """Test a nested Block with the same fence length."""
+
+        self.check_markdown(
+            R'''
+            /// fancylists | type=A
+            - /// html | div
+            ///
+            ///
+            ''',
+            R'''
+            <ul>
+            <li>
+            <div></div>
+            </li>
+            </ul>
+            ''',
+            True
+        )
+
+    def test_caption(self):
+        """Test a caption, which moves the element that is before it."""
+
+        self.check_markdown(
+            R'''
+            //// fancylists | type=A
+            /// caption
+            text
+            ///
+            ////
+            ''',
+            R'''
+            <figure>
+            <figcaption>
+            <p>text</p>
+            </figcaption>
+            </figure>
+            ''',
+            True
+        )

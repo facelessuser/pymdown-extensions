@@ -34,6 +34,9 @@ icon: lucide/scroll-text
     being treated as too deeply nested and left as plain text.
 -   **FIX**: Blocks: Fix an infinite loop, or repeated content, when a block directly follows a blockquote or list that
     contains another block, with no blank line between them.
+-   **FIX**: Blocks: When an end fence closes a nested block instead of the outer block, such as when both use the same
+    fence length, properly end the nested block. Previously, the outer block was ended twice, which could cause incorrect
+    output, an exception, or an infinite loop.
 -   **FIX**: Blocks.Caption: Keep the space between an auto-generated caption prefix and a caption that starts with
     inline formatting (such as `*italic*` or `` `code` ``).
 -   **FIX**: Blocks.Caption: Fix a crash when an author sets an attribute, such as `__figure_num`, that the extension
@@ -66,6 +69,7 @@ icon: lucide/scroll-text
 -   **FIX**: FancyLists: The `type` of a `fancylists` block is only meant to resolve ambiguous list markers and is now
     ignored if the first list item is not valid for that type, including its case. For example, `ii.` with `type=I` now
     creates a lowercase Roman numeral list instead of being labeled as uppercase. A specified `start` still applies.
+-   **FIX**: FancyLists: Fix an exception when a caption is the first thing in a `fancylists` block.
 
 ## 14.0.1
 

@@ -524,9 +524,12 @@ class FancyListBlock(Block):
     def on_end(self, block):
         """On end."""
 
-        # Remove the ordered list if empty.
+        # Remove the ordered list if empty. It may have been moved, such as a caption wrapping it in a figure.
         if not list(self.ol):
-            self.parent.remove(self.ol)
+            for parent in self.parent.iter():
+                if self.ol in list(parent):
+                    parent.remove(self.ol)
+                    break
 
 
 class FancyUListProcessor(FancyOListProcessor):
