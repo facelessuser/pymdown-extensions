@@ -72,6 +72,31 @@ class TestInlineHilite(util.MdCase):
             r'<p><code class="inlinehilite">import module</code>.</p>'
         )
 
+    def test_multiple_lines(self):
+        """Test that line endings, and the spaces around them, are converted to a single space."""
+
+        self.check_markdown(
+            """
+            `one
+              two`
+            """,
+            """
+            <p><code class="inlinehilite">one two</code></p>
+            """,
+            True
+        )
+
+        self.check_markdown(
+            """
+            `#!python not
+              x`
+            """,
+            """
+            <p><code class="inlinehilite"><span class="ow">not</span> <span class="n">x</span></code></p>
+            """,
+            True
+        )
+
     def test_escape(self):
         """Test backtick escape logic."""
 
@@ -140,6 +165,20 @@ class TestInlineHilitePlainText(util.MdCase):
             'style_plain_text': False
         }
     }
+
+    def test_multiple_lines(self):
+        """Test that line endings are converted to a space when the code is not highlighted."""
+
+        self.check_markdown(
+            """
+            `one
+              two`
+            """,
+            """
+            <p><code>one two</code></p>
+            """,
+            True
+        )
 
     def test_unstyled_plaintext(self):
         """Test unstyled plain text."""

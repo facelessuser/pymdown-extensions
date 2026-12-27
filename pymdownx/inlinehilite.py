@@ -132,6 +132,9 @@ class InlineHilitePattern(InlineProcessor):
     def highlight_code(self, src='', language='', classname=None, md=None):
         """Syntax highlight the inline code block."""
 
+        # Inline code is a single line, so treat line endings, and any spaces around them, as a single space
+        src = ' '.join(line.strip(' ') for line in src.split('\n'))
+
         process_text = self.style_plain_text or language or self.guess_lang
         default_lang = self.style_plain_text if isinstance(self.style_plain_text, str) else ''
 
