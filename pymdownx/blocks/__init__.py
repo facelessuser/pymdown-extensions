@@ -614,8 +614,11 @@ class BlocksProcessor(BlockProcessor):
 
             # Run "on end" event when we finish a block
             if end:
-                entry.block._end(entry.el)
-                self.inline_stack.append(entry)
+                # The content may have opened a nested Block that is still open.
+                # An end always closes the innermost Block.
+                innermost = self.stack[-1]
+                innermost.block._end(innermost.el)
+                self.inline_stack.append(innermost)
                 del self.stack[-1]
 
                 # We are no longer in the Block, so what remains is relative to the parent of the Block.
