@@ -1476,7 +1476,7 @@ class TestFancyListsConsecutive(util.MdCase):
         )
 
     def test_header_after_type_change(self):
-        """Test that a Setext header is still recognized where a new list would start."""
+        """Test that an underlined header is still recognized where a new list would start."""
 
         self.check_markdown(
             R'''

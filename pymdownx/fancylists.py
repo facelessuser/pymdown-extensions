@@ -28,7 +28,7 @@ from .blocks import BlocksExtension, RE_START
 import xml.etree.ElementTree as etree
 import re
 
-# A line that can turn the line before it into something else, such as a Setext header or a table header.
+# A line that can turn the line before it into something else, such as an underlined header or a table header.
 RE_SEPARATOR = re.compile(r'[ ]*[-=|:+][-=|:+ ]*$')
 
 ROMAN_MAP = {'I': 1, 'V': 5, 'X': 10, 'L': 50, 'C': 100, 'D': 500, 'M': 1000}
@@ -192,10 +192,8 @@ class FancyOListProcessor(BlockProcessor):
         # effects and must not see a partial view of something that starts on a later line.
         registry = self.parser.blockprocessors
         ignore = [registry[name] for name in self.IGNORE if name in registry]
-        for processor in registry:
-            if processor not in ignore and processor.test(parent, lines[index]):
-                return processor if isinstance(processor, FancyOListProcessor) else None
-        return None
+        processor = next((p for p in registry if p not in ignore and p.test(parent, lines[index])), None)
+        return processor if isinstance(processor, FancyOListProcessor) else None
 
     def run(self, parent, blocks):
         """Process all the lists in the block."""
