@@ -166,8 +166,7 @@ if pygments:
             """Return source, but do not wrap in inline <code> block."""
 
             yield 0, ''
-            for i, t in source:
-                yield i, t.strip()
+            yield from source
             yield 0, ''
 
     class BlockHtmlFormatter(HtmlFormatter):
@@ -447,6 +446,7 @@ class Highlight:
             # Convert
             code = highlight(src, lexer, formatter)
             if inline:
+                code = code.strip()
                 class_str = css_class
                 attr_str = ''
             else:

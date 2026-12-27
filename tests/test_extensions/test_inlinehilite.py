@@ -72,6 +72,33 @@ class TestInlineHilite(util.MdCase):
             r'<p><code class="inlinehilite">import module</code>.</p>'
         )
 
+    def test_multiple_lines(self):
+        """Test that lines are not joined together when code spans more than one line."""
+
+        self.check_markdown(
+            """
+            `one
+              two`
+            """,
+            """
+            <p><code class="inlinehilite">one
+              two</code></p>
+            """,
+            True
+        )
+
+        self.check_markdown(
+            """
+            `#!python not
+            x`
+            """,
+            """
+            <p><code class="inlinehilite"><span class="ow">not</span>
+            <span class="n">x</span></code></p>
+            """,
+            True
+        )
+
     def test_escape(self):
         """Test backtick escape logic."""
 

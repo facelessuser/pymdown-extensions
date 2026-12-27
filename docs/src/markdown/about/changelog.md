@@ -44,6 +44,8 @@ icon: lucide/scroll-text
     unexpected error, and no longer hides a file with the same name in a later base path.
 -   **FIX**: Blocks.Caption: When a caption starts with block-level raw HTML, such as a fenced code block or a raw
     `<div>`, the caption prefix is placed in its own paragraph instead of wrapping the HTML in a paragraph.
+-   **FIX**: InlineHilite: Fix lines being joined together, with nothing between them, when inline code that is
+    highlighted with Pygments spans more than one line.
 -   **FIX**: MagicLink: Do not match a repository shorthand reference from the middle of a path segment, such as linking
     `ile.py#1` in `path/to/file.py#1` or `c#1` in `aa/bb/cc#1`.
 -   **FIX**: Blocks.Tab, Tabbed (legacy): Fix an exception, or tabs missing their IDs, when slugs are enabled and both
