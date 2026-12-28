@@ -1952,6 +1952,53 @@ class TestSnippetBasePaths(util.MdCase):
             )
             self.assertIn('found', md.convert('-8<- "license"'))
 
+    def test_restrict_base_path_normcase(self):
+        """Test restricted base path comparison uses `os.path.normcase`."""
+
+        base = os.path.join(os.sep, 'Root', 'Docs')
+        inside = os.path.join(os.sep, 'root', 'docs', 'sub', 'inc.txt')
+        sibling = os.path.join(os.sep, 'root', 'docs_evil', 'secret.txt')
+        md = markdown.Markdown(
+            extensions=['pymdownx.snippets'],
+            extension_configs={'pymdownx.snippets': {'base_path': [base], 'restrict_base_path': True}}
+        )
+        preprocessor = md.preprocessors['snippet']
+        with (
+            patch.object(preprocessor, 'get_bases', return_value=[(base, True)]),
+            patch('pymdownx.snippets.os.path.normcase', side_effect=str.lower),
+            patch('pymdownx.snippets.os.path.abspath', side_effect=lambda p: p),
+            patch('pymdownx.snippets.os.path.isfile', return_value=True)
+        ):
+            self.assertEqual(preprocessor.get_snippet_path(inside), inside)
+            self.assertIsNone(preprocessor.get_snippet_path(sibling))
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows case-insensitive paths')
+    def test_restrict_base_path_windows_case(self):
+        """Test Windows drive-letter casing does not reject snippets under `base_path`."""
+
+        with tempfile.TemporaryDirectory() as d:
+            base = os.path.join(d, 'docs')
+            sibling = os.path.join(d, 'docs_evil')
+            os.makedirs(os.path.join(base, 'sub'))
+            os.makedirs(sibling)
+            inside = os.path.join(base, 'sub', 'inc.txt')
+            outside = os.path.join(sibling, 'secret.txt')
+            with open(inside, 'w', encoding='utf-8') as f:
+                f.write('allowed\n')
+            with open(outside, 'w', encoding='utf-8') as f:
+                f.write('blocked\n')
+
+            base_upper = base[0].upper() + base[1:]
+            inside_lower = inside[0].lower() + inside[1:]
+            outside_lower = outside[0].lower() + outside[1:]
+            md = markdown.Markdown(
+                extensions=['pymdownx.snippets'],
+                extension_configs={'pymdownx.snippets': {'base_path': [base_upper], 'restrict_base_path': True}}
+            )
+            html = md.convert(f'-8<- "{inside_lower}"\n\n-8<- "{outside_lower}"')
+            self.assertIn('allowed', html)
+            self.assertNotIn('blocked', html)
+
 
 class TestURLFailures(util.MdCase):
     """Test that a URL that fails is only requested once per run."""

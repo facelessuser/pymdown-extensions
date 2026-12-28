@@ -283,10 +283,14 @@ class SnippetPreprocessor(Preprocessor):
             if is_dir:
                 if self.restrict_base_path:
                     filename = os.path.abspath(os.path.join(base, path))
+                    # Compare paths the way the file system does, as Windows ignores case (e.g. `c:` and `C:`).
+                    norm_filename = os.path.normcase(filename)
+                    norm_base = os.path.normcase(base)
+                    prefix = norm_base + os.sep if not norm_base.endswith(os.sep) else norm_base
                     # If the absolute path is no longer under the specified base path, reject the file
                     # Append `os.sep` so a sibling directory whose name shares a prefix
                     # (e.g. `/x/docs` vs `/x/docs_evil`) cannot satisfy the check.
-                    if not filename.startswith(base + os.sep if not base.endswith(os.sep) else base):
+                    if not norm_filename.startswith(prefix):
                         continue
                 else:
                     filename = os.path.join(base, path)
