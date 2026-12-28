@@ -13,7 +13,8 @@ class TestBlocksDetails(util.MdCase):
                 {'name': 'custom2'},
                 {'name': 'custom3', 'class': 'different'},
                 {'name': 'custom4', 'class': 'different', 'title': 'Default'},
-                {'name': 'custom5', 'title': 'Default'}
+                {'name': 'custom5', 'title': 'Default'},
+                {'name': 'custom6', 'class': 'different', 'title': ''}
             ]
         }
     }
@@ -216,6 +217,41 @@ class TestBlocksDetails(util.MdCase):
             r'''
             <details class="different">
             <summary>Default</summary>
+            <p>Some <em>content</em></p>
+            </details>
+            ''',
+            True
+        )
+
+    def test_custom_with_class_and_empty_title(self):
+        """Test custom type with configured custom class and empty default title."""
+
+        self.check_markdown(
+            R'''
+            /// custom6
+            Some *content*
+            ///
+            ''',
+            r'''
+            <details class="different">
+            <p>Some <em>content</em></p>
+            </details>
+            ''',
+            True
+        )
+
+    def test_custom_with_class_and_empty_default_title_override(self):
+        """Test custom type with empty default title when an explicit title is given."""
+
+        self.check_markdown(
+            R'''
+            /// custom6 | Explicit
+            Some *content*
+            ///
+            ''',
+            r'''
+            <details class="different">
+            <summary>Explicit</summary>
             <p>Some <em>content</em></p>
             </details>
             ''',

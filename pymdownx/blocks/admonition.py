@@ -50,9 +50,9 @@ class Admonition(Block):
 
         if self.NAME != 'admonition':
             self.options['type'] = {'name': self.NAME}
-            if self.DEF_TITLE:
+            if self.DEF_TITLE is not None:
                 self.options['type']['title'] = self.DEF_TITLE
-            if self.DEF_TITLE:
+            if self.DEF_CLASS:
                 self.options['type']['class'] = self.DEF_CLASS
         return True
 
@@ -81,7 +81,7 @@ class Admonition(Block):
         # Create the title
         title = None
         if self.argument is None:
-            if atype:
+            if atype and def_title:
                 title = def_title
         elif self.argument:
             title = self.argument

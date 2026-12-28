@@ -14,7 +14,8 @@ class TestBlocksAdmonitions(util.MdCase):
                 {'name': 'custom2'},
                 {'name': 'custom3', 'class': 'different'},
                 {'name': 'custom4', 'class': 'different', 'title': 'Default'},
-                {'name': 'custom5', 'title': 'Default'}
+                {'name': 'custom5', 'title': 'Default'},
+                {'name': 'custom6', 'class': 'different', 'title': ''}
             ]
         }
     }
@@ -233,6 +234,41 @@ class TestBlocksAdmonitions(util.MdCase):
             r'''
             <div class="admonition different">
             <p class="admonition-title">Default</p>
+            <p>Some <em>content</em></p>
+            </div>
+            ''',
+            True
+        )
+
+    def test_custom_with_class_and_empty_title(self):
+        """Test custom type with configured custom class and empty default title."""
+
+        self.check_markdown(
+            R'''
+            /// custom6
+            Some *content*
+            ///
+            ''',
+            r'''
+            <div class="admonition different">
+            <p>Some <em>content</em></p>
+            </div>
+            ''',
+            True
+        )
+
+    def test_custom_with_class_and_empty_default_title_override(self):
+        """Test custom type with empty default title when an explicit title is given."""
+
+        self.check_markdown(
+            R'''
+            /// custom6 | Explicit
+            Some *content*
+            ///
+            ''',
+            r'''
+            <div class="admonition different">
+            <p class="admonition-title">Explicit</p>
             <p>Some <em>content</em></p>
             </div>
             ''',
