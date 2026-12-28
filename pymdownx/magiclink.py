@@ -151,6 +151,9 @@ RE_WWW = re.compile(r'(https?://)(?:www\\\.)?(.*)')
 # The part of a URL that is ignored when checking if a link is from the specified user or repository
 RE_BASE_PREFIX = re.compile(r'(?i)^https?://(?:www\.)?')
 
+# Protocol that is removed when comparing a link with its text
+RE_PROTOCOL = re.compile(r'(?i)^https?://')
+
 REPO_LINK_TEMPLATES = {
     'github': (
         r'''
@@ -764,7 +767,7 @@ class MagicShortenerTreeprocessor(Treeprocessor):
             # Not all links will pass through MagicLink, so we try both with and without protocol.
             if (
                 text == href or (
-                    is_magic and self.hide_protocol and re.sub(r'(?i)^https?://', '', href) == text
+                    is_magic and self.hide_protocol and RE_PROTOCOL.sub('', href) == text
                 )
             ):
                 if self.repo_shortner:
