@@ -10,6 +10,8 @@ icon: lucide/scroll-text
     figures, such as `[](#fig-id)` becoming `Figure 1`. Figure types accept a new `link` template for this text.
 -   **ENHANCE**: SmartSymbols: Greatly improve speed when a paragraph contains a large number of symbols.
 -   **ENHANCE**: FancyLists: Greatly improve speed when the list type changes many times with no blank lines in between.
+-   **ENHANCE**: Blocks, Details, Tabbed, FancyLists: Greatly improve speed when there are many consecutive headers or
+    horizontal rules with no blank lines in between, especially when followed by a block with invalid options.
 -   **FIX**: Blocks.HTML, Blocks.Caption: Resolve CSS escapes in the selector, so `div.md\:flex` gives the class
     `md:flex` and `[title="say \"hi\""]` gives the value `say "hi"`, instead of keeping the backslashes. A literal
     backslash, even in a quoted value, must be escaped: `[title="C:\\temp"]`.
@@ -30,6 +32,8 @@ icon: lucide/scroll-text
     with an absolute path, such as `C:/path/image.png`, were always rejected.
 -   **FIX**: B64: Find images with a semicolon in their name, such as `a;b.png`. If there is no such file, what follows
     the semicolon is still ignored, so `image.png;v=1` embeds `image.png`.
+-   **FIX**: Blocks: Fix an exception when an option name is not a string, such as `1`, or is `self`, `parent`, or `arg`.
+    Such blocks are now rejected like any other block with an unknown option.
 -   **FIX**: Blocks: Fix many consecutive blocks nested directly in another block, with no blank lines between them,
     being treated as too deeply nested and left as plain text.
 -   **FIX**: Blocks: Fix an infinite loop, or repeated content, when a block directly follows a blockquote or list that

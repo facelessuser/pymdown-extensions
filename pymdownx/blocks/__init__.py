@@ -8,6 +8,7 @@ from markdown import util as mutil
 from .. import util
 import xml.etree.ElementTree as etree
 import re
+import copy
 import yaml
 import textwrap
 from typing import cast, Any, TYPE_CHECKING
@@ -326,9 +327,12 @@ class BlocksProcessor(BlockProcessor):
         self.cached_block: tuple['Block', str] | None = None
         # Cached remaining content when the text before a new block left another block open
         self.cached_content: str | None = None
+        # Cache the last parsed header as a rejected Block is tested again for every line removed before it
+        self.cached_header: tuple[str, int, dict[str, Any] | None, str] | None = None
 
         # Used during the alpha/beta stage
         self.start = RE_START
+        self.start_search = util.BlockSearch(self.start)
         self.end = RE_END
         self.yaml_line = RE_INDENT_YAML_LINE
 
@@ -365,7 +369,7 @@ class BlocksProcessor(BlockProcessor):
             return True
 
         # Is this the start of a new block?
-        m = self.start.search(block)
+        m, offset = self.start_search.search(block)
 
         # Stop short of the recursion limit and let the content be handled by other processors.
         if m and util.nearing_depth_limit(self.parser, parent):
@@ -373,8 +377,9 @@ class BlocksProcessor(BlockProcessor):
 
         if m:
 
-            pre_text = block[:m.start()] if m.start() > 0 else None
-            content = block[m.start():]
+            start = m.start() - offset
+            pre_text = block[:start] if start > 0 else None
+            content = block[start:]
 
             # Create a block object
             name = m.group(2).lower()
@@ -382,17 +387,19 @@ class BlocksProcessor(BlockProcessor):
                 generic_block = self.blocks[name](len(m.group(1)), self.trackers[name], self, self.config[name])
 
                 # Remove first line
-                block = block[m.end():]
+                block = block[m.end() - offset:]
 
                 # Get frontmatter and argument(s)
-                options, the_rest = self.split_header(block, generic_block.length)
+                options, the_rest = self.get_header(block, generic_block.length)
                 arguments = m.group(3)
 
-                # Options must be valid
-                status = options is not None
+                # Options must be valid and known
+                status = options is not None and all(k in generic_block.option_spec for k in options)
 
-                # Update the config for the Block
+                # Update the config for the Block. Validation can depend on more than the text, so never cache the
+                # result, and it can alter the options, so always provide a copy.
                 if status:
+                    options = copy.deepcopy(options)
                     status = generic_block._validate(parent, arguments, **options)  # type: ignore[arg-type]
 
                 # Cache the found Block and any remaining content
@@ -419,6 +426,8 @@ class BlocksProcessor(BlockProcessor):
         self.stack.clear()
         self.inline_stack.clear()
         self.working = None
+        self.start_search.reset()
+        self.cached_header = None
         self.trackers = {d: {} for d in self.blocks.keys()}
 
     def split_end(self, block: str, length: int) -> tuple[str | None, str | None, bool]:
@@ -452,6 +461,13 @@ class BlocksProcessor(BlockProcessor):
 
         # Send back the new list of blocks to parse and note whether we found our end
         return good, bad, end
+
+    def get_header(self, block: str, length: int) -> tuple[dict[str, Any] | None, str]:
+        """Get the header, only parsing it if it is not the one that was last parsed. Options must not be altered."""
+
+        if self.cached_header is None or self.cached_header[:2] != (block, length):
+            self.cached_header = (block, length, *self.split_header(block, length))
+        return self.cached_header[2:]
 
     def split_header(self, block: str, length: int) -> tuple[dict[str, Any] | None, str]:
         """Split, YAML-ish header out."""

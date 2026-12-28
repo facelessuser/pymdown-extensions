@@ -1,7 +1,8 @@
 """Using the "tab" Blocks extension, test general cases for Blocks."""
 from ... import util
 import unittest
-from pymdownx.blocks import block, BlocksExtension
+from unittest import mock
+from pymdownx.blocks import block, BlocksExtension, get_frontmatter
 import markdown
 import xml.etree.ElementTree as etree
 
@@ -2210,3 +2211,97 @@ class TestInnermostEnd(util.MdCase):
             ''',
             True
         )
+
+
+class TestRepeatedTests(unittest.TestCase):
+    """Test blocks of text that are tested again for every line that is removed from the start."""
+
+    LINES = 200
+
+    def count(self, text, extensions=('pymdownx.blocks.admonition',)):
+        """Return the output and how often the text was searched and options were parsed."""
+
+        md = markdown.Markdown(extensions=list(extensions))
+        search = md.parser.blockprocessors['blocks'].start_search
+        search.pattern = mock.Mock(wraps=search.pattern)
+        with mock.patch('pymdownx.blocks.get_frontmatter', wraps=get_frontmatter) as parse:
+            html = md.convert(text)
+        return html, search.pattern.search.call_count, parse.call_count
+
+    def test_lines(self):
+        """Test that the remaining lines are not searched again."""
+
+        for extension in ('pymdownx.blocks.admonition', 'pymdownx.fancylists'):
+            for line in ('# a\n', '***\n', '---\n'):
+                for end in ('', 'x ///'):
+                    with self.subTest(extension=extension, line=line, end=end):
+                        self.assertLess(self.count(line * self.LINES + end, [extension])[1], 10)
+
+    def test_rejected(self):
+        """Test that a rejected block is not searched for, or its options parsed, for every line before it."""
+
+        for header in (
+            '/// unknown',
+            '/// admonition\n    bad: option',
+            '/// admonition\n    type: [}',
+            '/// admonition\n    type: [1, 2]'
+        ):
+            with self.subTest(header=header):
+                html, searches, parses = self.count('# a\n' * self.LINES + header + '\n\ntext\n\n///')
+                self.assertEqual(html.count('<h1>a</h1>'), self.LINES)
+                self.assertNotIn('<div', html)
+                self.assertLess(searches, 10)
+                self.assertLess(parses, 10)
+
+    def test_valid_after_rejected(self):
+        """Test that a valid block is still found after a rejected one."""
+
+        html = self.count('# a\n# b\n/// unknown\n# c\n/// admonition | Title\ntext\n///')[0]
+        self.assertEqual(
+            html,
+            '<h1>a</h1>\n<h1>b</h1>\n<p>/// unknown</p>\n<h1>c</h1>\n'
+            '<div class="admonition">\n<p class="admonition-title">Title</p>\n<p>text</p>\n</div>'
+        )
+
+    def test_validation_is_repeated(self):
+        """Test that a rejected block is validated again, with unaltered options."""
+
+        seen = []
+
+        class Picky(block.Block):
+            NAME = 'picky'
+            OPTIONS = {'values': [[], block.type_any]}
+
+            def on_validate(self, parent):
+                """Only accept the block the third time."""
+
+                seen.append(list(self.options['values']))
+                self.options['values'].append('altered')
+                return len(seen) == 3
+
+            def on_create(self, parent):
+                """Create the element."""
+
+                return etree.SubElement(parent, 'section')
+
+        class PickyExtension(BlocksExtension):
+            def extendMarkdownBlocks(self, md, block_mgr):
+                """Register the block."""
+
+                block_mgr.register(Picky, self.getConfigs())
+
+        html = markdown.markdown(
+            '# a\n# b\n# c\n/// picky\n    values: [1]\n\ntext\n///',
+            extensions=[PickyExtension()]
+        )
+        self.assertEqual(seen, [[1]] * 3)
+        self.assertEqual(html, '<h1>a</h1>\n<h1>b</h1>\n<h1>c</h1>\n<section>\n<p>text</p>\n</section>')
+
+    def test_reserved_option_names(self):
+        """Test that option names that cannot be passed as keywords are rejected."""
+
+        for name in ('self', 'parent', 'arg', '1'):
+            with self.subTest(name=name):
+                html = self.count(f'/// admonition\n    {name}: x\n\ntext\n///')[0]
+                self.assertNotIn('<div', html)
+                self.assertIn('/// admonition', html)
