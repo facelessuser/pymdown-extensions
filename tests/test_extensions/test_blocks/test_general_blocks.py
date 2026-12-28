@@ -2349,6 +2349,52 @@ class TestRepeatedTests(unittest.TestCase):
             md.convert('# a\n' * 10 + '/// html | div[\n\ntext\n\n///')
         self.assertEqual(validate.call_count, 11)
 
+    def test_text_only(self):
+        """Test that a custom `on_validate` is only repeated for every line if it is not marked with `text_only`."""
+
+        calls = []
+
+        class Plain(block.Block):
+            NAME = 'plain'
+            ARGUMENT = True
+
+            def on_validate(self, parent):
+                """Only accept a specific argument."""
+
+                calls.append(self.argument)
+                return self.argument == 'good'
+
+            def on_create(self, parent):
+                """Create the element."""
+
+                return etree.SubElement(parent, 'section')
+
+        class Marked(Plain):
+            NAME = 'marked'
+
+            @block.text_only
+            def on_validate(self, parent):
+                """Mark validation."""
+
+                return super().on_validate(parent)
+
+        class CustomExtension(BlocksExtension):
+            def extendMarkdownBlocks(self, md, block_mgr):
+                """Register the blocks."""
+
+                block_mgr.register(Plain, self.getConfigs())
+                block_mgr.register(Marked, self.getConfigs())
+
+        for name, count in (('plain', 11), ('marked', 2)):
+            with self.subTest(name=name):
+                calls.clear()
+                html = markdown.markdown(
+                    '# a\n' * 10 + f'/// {name} | bad\n///\n\n# b\n/// {name} | good\n///',
+                    extensions=[CustomExtension()]
+                )
+                self.assertEqual(calls.count('bad'), count)
+                self.assertEqual(html.count('<section>'), 1)
+
     def test_validation_is_repeated(self):
         """Test that a rejected block is validated again, with unaltered options."""
 

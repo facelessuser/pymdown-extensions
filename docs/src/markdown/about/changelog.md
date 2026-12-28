@@ -8,6 +8,9 @@ icon: lucide/scroll-text
 -   **NEW**: Slugs: Add the `keep_marks` option to keep combining marks, such as vowel signs and viramas, in slugs.
 -   **NEW**: Blocks.Caption: Add the `link_text` option to generate the text of empty, same-page links to numbered
     figures, such as `[](#fig-id)` becoming `Figure 1`. Figure types accept a new `link` template for this text.
+-   **NEW**: Blocks: Add the `text_only` decorator for third-party blocks to mark an `on_validate` event that only depends
+    on the argument and options. This avoids validating a rejected block again for every line, such as a header, that is
+    parsed directly before it.
 -   **ENHANCE**: SmartSymbols: Greatly improve speed when a paragraph contains a large number of symbols.
 -   **ENHANCE**: FancyLists: Greatly improve speed when the list type changes many times with no blank lines in between.
 -   **ENHANCE**: Blocks, Details, Tabbed, FancyLists: Greatly improve speed when there are many consecutive headers or
