@@ -26,7 +26,7 @@ from markdown.blockprocessors import BlockProcessor
 from markdown.treeprocessors import Treeprocessor
 from markdown.extensions import toc
 import xml.etree.ElementTree as etree
-from .util import nearing_depth_limit
+from .util import BlockSearch, nearing_depth_limit
 import re
 import html
 
@@ -45,6 +45,7 @@ class TabbedProcessor(BlockProcessor):
         """Initialize."""
 
         super().__init__(parser)
+        self.start_search = BlockSearch(self.START)
         self.tab_group_count = 0
         self.current_sibling = None
         self.content_indention = 0
@@ -158,7 +159,7 @@ class TabbedProcessor(BlockProcessor):
         """Test block."""
 
         # Stop short of the recursion limit and let the content be handled by other processors.
-        if self.START.search(block):
+        if self.start_search.search(block)[0]:
             return not nearing_depth_limit(self.parser, parent)
         else:
             return self.parse_content(parent, block)[0] is not None and not nearing_depth_limit(self.parser, parent)
@@ -427,6 +428,7 @@ class TabbedExtension(Extension):
         """Reset."""
 
         self.tab_processor.tab_group_count = 0
+        self.tab_processor.start_search.reset()
 
 
 def makeExtension(*args, **kwargs):

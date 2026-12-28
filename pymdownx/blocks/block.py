@@ -15,7 +15,7 @@ if TYPE_CHECKING: # pragma: no cover
 
 RE_IDENT = re.compile(
     r'''
-    (?:(?:-?(?:[^\x00-\x2f\x30-\x40\x5B-\x5E\x60\x7B-\x9f])+|--)
+    (?:(?:-?(?:[^\x00-\x2f\x30-\x40\x5B-\x5E\x60\x7B-\x9f])|--)
     (?:[^\x00-\x2c\x2e\x2f\x3A-\x40\x5B-\x5E\x60\x7B-\x9f])*)
     ''',
     re.I | re.X
@@ -212,6 +212,17 @@ def type_html_attribute_dict(value: Any) -> dict[str, str | list[str]]:
 type_html_classes = type_string_delimiter(' ', type_html_identifier)
 
 
+def text_only(func: Callable[..., bool]) -> Callable[..., bool]:
+    """
+    Mark an `on_validate` that only depends on the argument and options, so a rejection does not need to be repeated.
+
+    Subclasses that override `on_validate` are not marked unless they do so themselves.
+    """
+
+    func.text_only = True  # type: ignore[attr-defined]
+    return func
+
+
 class Block(metaclass=ABCMeta):
     """Block."""
 
@@ -250,6 +261,8 @@ class Block(metaclass=ABCMeta):
         self.arguments: list[Any] = []
         self.options: dict[str, Any] = {}
         self.config = config
+        # Whether the last result of validation only depended on the text of the header
+        self._text_only = False
         self.on_init()
 
     def is_raw(self, tag: etree.Element) -> bool:
@@ -299,6 +312,9 @@ class Block(metaclass=ABCMeta):
     def _validate(self, parent: etree.Element, arg: Any, **options: Any) -> bool:
         """Parse configuration."""
 
+        # Arguments and options are only checked by their value
+        self._text_only = True
+
         # Check argument
         if (self.arg_spec is not None and ((arg and not self.arg_spec) or (not arg and self.arg_spec))):
             return False
@@ -333,6 +349,7 @@ class Block(metaclass=ABCMeta):
         # Add parsed options to options
         self.options = parsed
 
+        self._text_only = getattr(self.on_validate, 'text_only', False)
         return self.on_validate(parent)
 
     def on_validate(self, parent: etree.Element) -> bool:

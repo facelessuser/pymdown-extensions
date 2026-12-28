@@ -1,5 +1,8 @@
 """Test cases for Details."""
 from .. import util
+import markdown
+import unittest
+from unittest import mock
 
 
 class TestDetails(util.MdCase):
@@ -475,3 +478,28 @@ class TestDetailsSaneHeaders(util.MdCase):
             """,
             True
         )
+
+
+class TestRepeatedTests(unittest.TestCase):
+    """Test blocks of text that are tested again for every line that is removed from the start."""
+
+    def test_lines(self):
+        """Test that the remaining lines are not searched again."""
+
+        for line in ('# a\n', '***\n', '---\n'):
+            for end in ('', 'x ???'):
+                with self.subTest(line=line, end=end):
+                    md = markdown.Markdown(extensions=['pymdownx.details'])
+                    search = md.parser.blockprocessors['details'].start_search
+                    search.pattern = mock.Mock(wraps=search.pattern)
+                    md.convert(line * 200 + end)
+                    self.assertLess(search.pattern.search.call_count, 10)
+
+    def test_found_after_lines(self):
+        """Test that the syntax is still found after other lines and across documents."""
+
+        md = markdown.Markdown(extensions=['pymdownx.details'])
+        for text in ('# a\n# b\nx ??? "Title"', '# a\n# b\n??? "Title"\n    text', '??? "Title"\n    text'):
+            with self.subTest(text=text):
+                html = md.reset().convert(text)
+                self.assertEqual('<details>' in html, 'x ???' not in text)

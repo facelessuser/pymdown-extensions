@@ -99,6 +99,48 @@ def nearing_depth_limit(parser: BlockParser, parent: etree.Element | None = None
     return sys.getrecursionlimit() - (stack_depth + tree_depth) < RECURSION_MARGIN
 
 
+class BlockSearch:
+    r"""
+    Search a block for a line, reusing the last result if only lines from the start of the block were removed.
+
+    Python Markdown's header and rule processors handle one line and put the rest of the block back, so the same text is
+    tested again and again. Searching all of it every time takes quadratic time.
+
+    The pattern must start with `(?:^|\n)`, not use multi-line mode, and not look at anything before that. The result
+    then only depends on the text: anything found in the remaining lines would have been found in the original block.
+    """
+
+    def __init__(self, pattern: re.Pattern[str]) -> None:
+        """Initialize."""
+
+        self.pattern = pattern
+        self.reset()
+
+    def reset(self) -> None:
+        """Forget the last result."""
+
+        self.text = ''
+        self.match: re.Match[str] | None = None
+
+    def search(self, text: str) -> tuple[re.Match[str] | None, int]:
+        """Return the match, if any, and the offset to subtract from its positions to get positions in `text`."""
+
+        offset = len(self.text) - len(text)
+        if (
+            offset > 0 and
+            # The remaining text must start at the beginning of a line
+            self.text[offset - 1] == '\n' and
+            # What was found must not have been removed
+            (self.match is None or self.match.start() >= offset) and
+            self.text.endswith(text)
+        ):
+            return self.match, offset
+
+        self.text = text
+        self.match = self.pattern.search(text)
+        return self.match, 0
+
+
 def escape_attribute_quotes(value: Any) -> str:
     """Escape double quotes without re-encoding existing character references."""
 

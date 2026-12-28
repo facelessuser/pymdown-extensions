@@ -1,7 +1,37 @@
 """Test `uniprops`."""
 from pymdownx import util
+from pymdownx.blocks import RE_START
+from pymdownx.details import DetailsProcessor
+from pymdownx.tabbed import TabbedProcessor
+import random
 import unittest
 import pytest
+
+
+class TestBlockSearch(unittest.TestCase):
+    """Test `BlockSearch`."""
+
+    def test_same_as_search(self):
+        """Test that results are always the same as actually searching the text."""
+
+        rand = random.Random(0)
+        for pattern, tokens in (
+            (RE_START, ('///', '/', ' ', 'a', '|')),
+            (DetailsProcessor.START, ('???', '?', '+', ' ', 'a', '"')),
+            (TabbedProcessor.START, ('===', '=', '+', ' "a"', ' ', '"'))
+        ):
+            search = util.BlockSearch(pattern)
+            for _ in range(3000):
+                text = ''.join(rand.choices((*tokens, '\n', '\n', '#'), k=12))
+                # Remove from the start, at the start of lines and elsewhere
+                for index in sorted({0, *rand.choices(range(len(text) + 1), k=3), text.find('\n') + 1}):
+                    expected = pattern.search(text[index:])
+                    m, offset = search.search(text[index:])
+                    if expected is None:
+                        self.assertIsNone(m)
+                    else:
+                        self.assertEqual(expected.groups(), m.groups())
+                        self.assertEqual(expected.span(), (m.start() - offset, m.end() - offset))
 
 
 class TestUrlParse(unittest.TestCase):

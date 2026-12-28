@@ -152,6 +152,10 @@ An option consists of a keyword to specify the option name, and then a list cont
 callback. The callback function should take the input and validate the type and/or coerce the value to an appropriate
 value. If the input, for whatever reason, is deemed invalid, the callback function should raise an error.
 
+The result of a validator callback should only depend on the input, as the callback may not be called again for a block
+that was already rejected. Anything that depends on context, such as the parent element, should be checked in the
+[`on_validate` event](#on_validate-event).
+
 After processing, all options will be available as a dictionary via the instance attribute `self.options`. Options
 will be accessible via the keyword and will return the resolved value.
 
@@ -242,6 +246,39 @@ element do not meet some arbitrary criteria. This hook can also be used to make 
 initialization of class variables based on the results of specific options, arguments, or even the parent element.
 
 If validation fails, `#!py3 False` should be returned and the block will not be parsed as a generic block.
+
+A rejected block may be validated many times. If there are lines directly before it, such as headers, that are parsed one
+at a time, the block is found and validated again after each one. As `on_validate` can depend on context, such as the
+parent element, its result is not reused by default. This can be slow if there are many such lines and the block has very
+large options.
+
+If `on_validate` only depends on `self.argument`, `self.options`, and things that never change while parsing, such as
+`self.config`, it can be marked with the `text_only` decorator. A rejection is then reused until the lines before the
+block are gone.
+
+```py
+from pymdownx.blocks.block import Block, text_only
+
+class MyBlock(Block):
+    NAME = 'my-block'
+    ARGUMENT = True
+
+    @text_only
+    def on_validate(self, parent):
+        return self.argument in ('this', 'that')
+```
+
+/// warning
+Do not use `text_only` if the result depends on anything else, such as `parent` or `self.tracker`, as a block that has
+become valid could be ignored.
+
+The decorator only applies to the method it is used on. If a subclass overrides `on_validate`, the new method must be
+marked as well, even if it calls the original.
+///
+
+/// new | New 14.1.0
+`text_only` was added in 14.1.0.
+///
 
 ## `on_create` Event
 
