@@ -306,6 +306,17 @@ class SnippetPreprocessor(Preprocessor):
                     break
         return snippet
 
+    def get_file_id(self, path):
+        """
+        Get an identifier for a local file that is the same no matter how its path is written.
+
+        The same file can be reached by paths that differ in case, on file systems that ignore it, or by a link.
+        """
+
+        stat = os.stat(path)
+        # Some file systems do not provide an inode, so all we can do is compare the path
+        return (stat.st_dev, stat.st_ino) if stat.st_ino else os.path.normcase(os.path.realpath(path))
+
     def get_retry_after(self, error):
         """
         Get how many seconds the server asked us to wait before trying again, if it did.
@@ -556,12 +567,12 @@ class SnippetPreprocessor(Preprocessor):
                 mask.append(m2 is not None and not m2.group('escape'))
         return mask
 
-    def parse_snippets(self, lines, file_name=None, is_url=False, is_section=False):
+    def parse_snippets(self, lines, file_id=None, is_url=False, is_section=False):
         """Parse snippets snippet."""
 
-        if file_name:
+        if file_id:
             # Track this file.
-            self.seen.add(file_name)
+            self.seen.add(file_id)
 
         new_lines = []
         inline = False
@@ -655,7 +666,8 @@ class SnippetPreprocessor(Preprocessor):
 
                     # This is in the stack and we don't want an infinite loop!
                     # Also, stop short of the recursion limit if the nested includes get too deep.
-                    if snippet in self.seen or nearing_recursion_limit():
+                    snippet_id = self.get_file_id(snippet) if not url else snippet
+                    if snippet_id in self.seen or nearing_recursion_limit():
                         continue
 
                     if not url:
@@ -684,7 +696,7 @@ class SnippetPreprocessor(Preprocessor):
                         [
                             space + l2 for l2 in self.parse_snippets(
                                 s_lines,
-                                snippet,
+                                snippet_id,
                                 is_url=url,
                                 is_section=target['section'] is not None
                             )
@@ -694,9 +706,9 @@ class SnippetPreprocessor(Preprocessor):
                 elif self.check_paths:
                     raise SnippetMissingError(f"Snippet at path '{path}' could not be found")
 
-        # Pop the current file name out of the cache
-        if file_name:
-            self.seen.remove(file_name)
+        # Pop the current file out of the cache
+        if file_id:
+            self.seen.remove(file_id)
 
         return new_lines
 

@@ -46,8 +46,9 @@ icon: lucide/scroll-text
     are now rejected as invalid. The combined nesting depth of nested captions is also limited to 99.
 -   **FIX**: Snippets: A snippet path that is a directory is now treated as a missing snippet instead of raising an
     unexpected error, and no longer hides a file with the same name in a later base path.
--   **FIX**: Snippets: Compare paths with `os.path.normcase` when `restrict_base_path` is enabled so Windows paths
-    whose drive letter or directory case differs from `base_path` are not rejected.
+-   **FIX**: Snippets: On Windows, ignore case when checking if a snippet is under a restricted base path.
+-   **FIX**: Snippets: Fix a snippet that includes itself being inserted more than once if its path is written
+    differently, such as with a different case on file systems that ignore case, or if it is included through a link.
 -   **FIX**: Blocks.Caption: When a caption starts with block-level raw HTML, such as a fenced code block or a raw
     `<div>`, the caption prefix is placed in its own paragraph instead of wrapping the HTML in a paragraph.
 -   **FIX**: InlineHilite: Fix lines being joined together, with nothing between them, when inline code that is

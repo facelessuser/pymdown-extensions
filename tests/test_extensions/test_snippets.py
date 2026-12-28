@@ -1999,6 +1999,57 @@ class TestSnippetBasePaths(util.MdCase):
             self.assertIn('allowed', html)
             self.assertNotIn('blocked', html)
 
+    def check_self_include(self, d, path, **config):
+        """Check that a file that includes itself as `path` is only inserted once."""
+
+        with open(os.path.join(d, 'loop.txt'), 'w', encoding='utf-8') as f:
+            f.write(f'content\n\n-8<- "{path}"\n')
+        md = markdown.Markdown(
+            extensions=['pymdownx.snippets'],
+            extension_configs={'pymdownx.snippets': {'base_path': [d], 'check_paths': True, **config}}
+        )
+        # The file is still inserted each time that it is not included by itself
+        self.assertEqual(
+            md.convert('-8<- "loop.txt"\n\n-8<- "loop.txt"'),
+            '<p>content</p>\n<p>content</p>'
+        )
+
+    def test_self_include_different_path(self):
+        """Test a file that includes itself with a path that is not normalized."""
+
+        with tempfile.TemporaryDirectory() as d:
+            self.check_self_include(d, './loop.txt', restrict_base_path=False)
+
+    def test_self_include_different_case(self):
+        """Test a file that includes itself with a different case, if the file system ignores case."""
+
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, 'loop.txt'), 'w', encoding='utf-8'):
+                pass
+            if not os.path.exists(os.path.join(d, 'LOOP.txt')):
+                self.skipTest('File system is case-sensitive')
+            self.check_self_include(d, 'LOOP.txt')
+
+    def test_self_include_link(self):
+        """Test a file that includes itself through a link."""
+
+        with tempfile.TemporaryDirectory() as d:
+            try:
+                os.symlink('loop.txt', os.path.join(d, 'link.txt'))
+            except OSError:  # pragma: no cover
+                self.skipTest('Links cannot be created')
+            self.check_self_include(d, 'link.txt')
+
+    def test_self_include_no_inode(self):
+        """Test that paths are compared if the file system does not provide an inode."""
+
+        with tempfile.TemporaryDirectory() as d:
+            with patch('pymdownx.snippets.os.stat', return_value=SimpleNamespace(st_dev=1, st_ino=0)):
+                preprocessor = markdown.Markdown(extensions=['pymdownx.snippets']).preprocessors['snippet']
+                a = preprocessor.get_file_id(os.path.join(d, 'a.txt'))
+                self.assertEqual(a, preprocessor.get_file_id(os.path.join(d, '.', 'a.txt')))
+                self.assertNotEqual(a, preprocessor.get_file_id(os.path.join(d, 'b.txt')))
+
 
 class TestURLFailures(util.MdCase):
     """Test that a URL that fails is only requested once per run."""
