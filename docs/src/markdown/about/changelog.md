@@ -78,6 +78,8 @@ icon: lucide/scroll-text
     ignored if the first list item is not valid for that type, including its case. For example, `ii.` with `type=I` now
     creates a lowercase Roman numeral list instead of being labeled as uppercase. A specified `start` still applies.
 -   **FIX**: FancyLists: Fix an exception when a caption is the first thing in a `fancylists` block.
+-   **FIX**: Blocks.Admonition, Blocks.Details: Honor an empty default title (`title: ''`) in custom `types`, and no longer
+    ignore the custom `class` when the default title is empty.
 
 ## 14.0.1
 
