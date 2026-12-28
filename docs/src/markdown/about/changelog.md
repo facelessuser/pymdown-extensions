@@ -40,6 +40,8 @@ icon: lucide/scroll-text
 -   **FIX**: Blocks: Fix an exception when an option name is not a string, such as `1`, or is `self`, `parent`, or `arg`.
     Such blocks are now rejected like any other block with an unknown option.
 -   **FIX**: Blocks: Fix an infinite loop with certain malformed, nested blocks where a block could be moved into itself.
+-   **FIX**: Blocks: Fix quadratic processing time with many consecutive blocks that have no blank lines between them.
+-   **FIX**: Blocks Tab: Fix quadratic processing time with many tabs in one tab group.
 -   **FIX**: Blocks: Fix many consecutive blocks nested directly in another block, with no blank lines between them,
     being treated as too deeply nested and left as plain text.
 -   **FIX**: Blocks: Fix an infinite loop, or repeated content, when a block directly follows a blockquote or list that

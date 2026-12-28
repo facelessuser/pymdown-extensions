@@ -341,6 +341,16 @@ class BlocksProcessor(BlockProcessor):
     def detab_by_length(self, text: str, length: int) -> tuple[str, str]:
         """Remove a tab from the front of each line of the given text."""
 
+        # `text` can be the entire remainder of the document, and this is called for every block,
+        # so avoid processing all the lines if there is nothing to remove.
+        if not length:
+            return text, ''
+
+        end = text.find('\n')
+        first = text if end == -1 else text[:end]
+        if first.strip() and not first.startswith(' ' * length):
+            return text, ''
+
         newtext = []
         lines = text.split('\n')
         for line in lines:
