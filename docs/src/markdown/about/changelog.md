@@ -68,6 +68,8 @@ icon: lucide/scroll-text
 -   **FIX**: MagicLink: Links to the configured `user` and `repo` that use `www.` are now shortened as internal links, such
     as `#1` instead of `user/repo#1`.
 -   **FIX**: MagicLink: Shorten `http` links to custom providers when `hide_protocol` is enabled.
+-   **FIX**: MagicLink: Shorten links with an uppercase or mixed-case protocol, such as `HTTPS://github.com/user`,
+    when `hide_protocol` is enabled.
 -   **FIX**: SmartSymbols: Only convert fractions that stand alone. Fractions that touch an ASCII letter or `_`, or that
     are joined to other text by `.`, `,`, or `:`, such as in `10.0.0.1/8`, `1.5/8`, or `1/2.html`, are now left as is.
 -   **FIX**: Quotes: Fix a leading `>` in a custom callout title being silently removed. It is now parsed as a blockquote,

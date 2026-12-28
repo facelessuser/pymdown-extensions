@@ -760,11 +760,11 @@ class MagicShortenerTreeprocessor(Treeprocessor):
             if has_child or not text:  # pragma: no cover
                 continue
 
-            # Make sure the text matches the `href`.  If needed, add back protocol to be sure.
+            # Compare the text exactly, ignoring only the hidden protocol regardless of its case.
             # Not all links will pass through MagicLink, so we try both with and without protocol.
             if (
                 text == href or (
-                    is_magic and self.hide_protocol and href in ('https://' + text, 'http://' + text)
+                    is_magic and self.hide_protocol and re.sub(r'(?i)^https?://', '', href) == text
                 )
             ):
                 if self.repo_shortner:
