@@ -2437,3 +2437,150 @@ class TestRepeatedTests(unittest.TestCase):
                 html = self.count(f'/// admonition\n    {name}: x\n\ntext\n///')[0]
                 self.assertNotIn('<div', html)
                 self.assertIn('/// admonition', html)
+
+
+class TestBlocksCycle(util.MdCase):
+    """
+    Test that a block is never moved into itself when capturing leaked content.
+
+    If this regresses, these tests will never finish.
+    """
+
+    extension = ['pymdownx.blocks.html', 'admonition', 'pymdownx.details']
+
+    def test_old_admonition(self):
+        """Test malformed blocks with an old school admonition."""
+
+        self.check_markdown(
+            R"""
+            - it
+
+                ///// html | div.admonition
+
+                    /// html | div.k1
+                    /// html | div.admonition
+                    !!! note
+                //// html | div.admonition
+
+                Term
+            - x
+
+            :   > q
+            """,
+            """
+            <ul>
+            <li>
+            <p>it</p>
+            <div class="admonition">
+            <div class="k1">
+            <div class="admonition"></div>
+            </div>
+            <div class="admonition note">
+            <p class="admonition-title">Note</p>
+            </div>
+            <div class="admonition">
+            <p>Term</p>
+            <ul>
+            <li>x</li>
+            </ul>
+            <p>:   &gt; q</p>
+            </div>
+            </div>
+            </li>
+            </ul>
+            """,
+            True
+        )
+
+    def test_old_details(self):
+        """Test malformed blocks with old school details."""
+
+        self.check_markdown(
+            R"""
+            - it
+
+                ///// html | details
+
+                    /// html | div.k1
+                    /// html | details
+                    ??? note
+                //// html | details
+
+                Term
+            - x
+
+            :   > q
+            """,
+            """
+            <ul>
+            <li>
+            <p>it</p>
+            <details>
+            <div class="k1">
+            <details></details>
+            </div>
+            <details class="note">
+            <summary>Note</summary>
+            </details>
+            <details>
+            <p>Term</p>
+            <ul>
+            <li>x</li>
+            </ul>
+            <p>:   &gt; q</p>
+            </details>
+            </details>
+            </li>
+            </ul>
+            """,
+            True
+        )
+
+
+class TestBlocksOnlyCycle(util.MdCase):
+    """Test that a block is never moved into itself when only blocks are used."""
+
+    extension = ['pymdownx.blocks.html']
+
+    def test_malformed_blocks(self):
+        """Test malformed blocks in a list."""
+
+        self.check_markdown(
+            R"""
+            - w1
+
+                ///// html | ul
+
+                    //// html | ul
+                    //// html | dl
+                    /// html | dd
+
+                        w42
+
+                /// html | div
+
+                ////
+
+                /////
+            """,
+            """
+            <ul>
+            <li>
+            <p>w1</p>
+            <ul>
+            <pre><code>//// html | ul
+            //// html | dl
+            /// html | dd
+
+                w42
+            </code></pre>
+            <div>
+            <p>////</p>
+            <p>/////</p>
+            </div>
+            </ul>
+            </li>
+            </ul>
+            """,
+            True
+        )

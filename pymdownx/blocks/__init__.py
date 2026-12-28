@@ -683,6 +683,14 @@ class BlocksProcessor(BlockProcessor):
 
         last_child = self.lastChild(parent)
         if last_child is not None and last_child is not entry.el:
+            # The content may already contain the Block if it, or a parent, was previously moved.
+            # Never move a Block into itself as following the last child would then never end.
+            child = self.lastChild(last_child)
+            while child is not None:
+                if child is entry.el:
+                    return
+                child = self.lastChild(child)
+
             target = entry.block.on_add(entry.el)
             parent.remove(last_child)
             target.append(last_child)
