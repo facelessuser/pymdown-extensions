@@ -55,9 +55,9 @@ class Details(Block):
 
         if self.NAME != 'details':
             self.options['type'] = {'name': self.NAME}
-            if self.DEF_TITLE:
+            if self.DEF_TITLE is not None:
                 self.options['type']['title'] = self.DEF_TITLE
-            if self.DEF_TITLE:
+            if self.DEF_CLASS:
                 self.options['type']['class'] = self.DEF_CLASS
         return True
 
@@ -89,7 +89,7 @@ class Details(Block):
         # Create the summary
         summary = None
         if self.argument is None:
-            if dtype:
+            if dtype and def_title:
                 summary = def_title
         elif self.argument:
             summary = self.argument
