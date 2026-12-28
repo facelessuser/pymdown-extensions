@@ -27,7 +27,7 @@ import functools
 from urllib.parse import quote
 
 RE_TAGS = re.compile(r'</?[^>]*>', re.UNICODE)
-RE_INVALID_SLUG_CHAR = re.compile(r'[^\w\- ]', re.UNICODE)
+RE_INVALID_SLUG_CHAR = re.compile(r'[^\w\- \t]', re.UNICODE)
 RE_ASCII_LETTERS = re.compile(r'[A-Z]', re.UNICODE)
 
 
@@ -56,7 +56,7 @@ def _uslugify(text, sep, case="none", percent_encode=False, normalize='NFC', kee
         slug = slug.casefold()
 
     # Replace spaces with the literal word separator.
-    slug = RE_INVALID_SLUG_CHAR.sub(_keep_mark if keep_marks else '', slug).replace(' ', sep)
+    slug = RE_INVALID_SLUG_CHAR.sub(_keep_mark if keep_marks else '', slug).replace(' ', sep).replace(chr(9), sep)
 
     return quote(slug.encode('utf-8')) if percent_encode else slug
 
