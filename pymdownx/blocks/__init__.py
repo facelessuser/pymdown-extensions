@@ -329,6 +329,8 @@ class BlocksProcessor(BlockProcessor):
         self.cached_content: str | None = None
         # Cache the last parsed header as a rejected Block is tested again for every line removed before it
         self.cached_header: tuple[str, int, dict[str, Any] | None, str] | None = None
+        # The start of the last Block that was rejected only due to its text
+        self.rejected: re.Match[str] | None = None
 
         # Used during the alpha/beta stage
         self.start = RE_START
@@ -371,6 +373,10 @@ class BlocksProcessor(BlockProcessor):
         # Is this the start of a new block?
         m, offset = self.start_search.search(block)
 
+        # The search returns the very same match if only lines before it were removed
+        if m and m is self.rejected:
+            return False
+
         # Stop short of the recursion limit and let the content be handled by other processors.
         if m and util.nearing_depth_limit(self.parser, parent):
             return False
@@ -396,11 +402,17 @@ class BlocksProcessor(BlockProcessor):
                 # Options must be valid and known
                 status = options is not None and all(k in generic_block.option_spec for k in options)
 
-                # Update the config for the Block. Validation can depend on more than the text, so never cache the
-                # result, and it can alter the options, so always provide a copy.
+                text_only = True
+
+                # Update the config for the Block. Validation can alter the options, so always provide a copy.
                 if status:
                     options = copy.deepcopy(options)
                     status = generic_block._validate(parent, arguments, **options)  # type: ignore[arg-type]
+                    text_only = generic_block._text_only
+
+                # Validation can also depend on things like the parent. Only remember rejections that do not.
+                if not status and text_only:
+                    self.rejected = m
 
                 # Cache the found Block and any remaining content
                 if status:
@@ -428,6 +440,7 @@ class BlocksProcessor(BlockProcessor):
         self.working = None
         self.start_search.reset()
         self.cached_header = None
+        self.rejected = None
         self.trackers = {d: {} for d in self.blocks.keys()}
 
     def split_end(self, block: str, length: int) -> tuple[str | None, str | None, bool]:

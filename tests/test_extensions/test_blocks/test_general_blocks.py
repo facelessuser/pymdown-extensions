@@ -1,8 +1,11 @@
 """Using the "tab" Blocks extension, test general cases for Blocks."""
 from ... import util
+import time
 import unittest
 from unittest import mock
 from pymdownx.blocks import block, BlocksExtension, get_frontmatter
+from pymdownx.blocks.caption import Caption
+from pymdownx.blocks.html import HTML
 import markdown
 import xml.etree.ElementTree as etree
 
@@ -32,6 +35,25 @@ class TestTypeFunctions(unittest.TestCase):
         self.assertEqual(3, block.type_integer(3.0))
         with self.assertRaises(ValueError):
             block.type_integer(3.3)
+
+    def test_type_html_identifier_values(self):
+        """Test which values `type_html_identifier` accepts."""
+
+        for value in ('a', 'abc', 'a-b', 'a1_', '-a', '-a-1', '--', '--1', '_', '\u00e9a'):
+            with self.subTest(value=value):
+                self.assertEqual(value, block.type_html_identifier(value))
+        for value in ('', '-', '1', '1a', '-1', 'a b', 'a!', ' a', 'a\n', 3, None):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    block.type_html_identifier(value)
+
+    def test_type_html_identifier_long(self):
+        """Test that long, invalid values do not backtrack. This takes far longer than the limit if they do."""
+
+        start = time.perf_counter()
+        with self.assertRaises(ValueError):
+            block.type_html_identifier('a' * 100000 + '!')
+        self.assertLess(time.perf_counter() - start, 5)
 
     def test_type_ranged_number(self):
         """Test `type_ranged_number`."""
@@ -2262,6 +2284,70 @@ class TestRepeatedTests(unittest.TestCase):
             '<h1>a</h1>\n<h1>b</h1>\n<p>/// unknown</p>\n<h1>c</h1>\n'
             '<div class="admonition">\n<p class="admonition-title">Title</p>\n<p>text</p>\n</div>'
         )
+
+    def test_type_function_calls(self):
+        """Test that rejected values are not checked for every line, but are checked again for every block."""
+
+        calls = []
+
+        def type_picky(value):
+            """Only accept the value the third time."""
+
+            calls.append(value)
+            if len(calls) < 3:
+                raise ValueError('Not yet')
+            return value
+
+        class Picky(block.Block):
+            NAME = 'picky'
+            OPTIONS = {'value': ['', type_picky]}
+
+            def on_create(self, parent):
+                """Create the element."""
+
+                return etree.SubElement(parent, 'section')
+
+        class PickyExtension(BlocksExtension):
+            def extendMarkdownBlocks(self, md, block_mgr):
+                """Register the block."""
+
+                block_mgr.register(Picky, self.getConfigs())
+
+        text = '# a\n' * 10 + '/// picky\n    value: x\n///'
+        html = markdown.markdown(text, extensions=[PickyExtension()])
+        self.assertNotIn('<section>', html)
+        # Once when it is found, and once more when nothing is left before it
+        self.assertEqual(len(calls), 2)
+
+        calls.clear()
+        html = markdown.markdown(f'{text}\n\n{text}', extensions=[PickyExtension()])
+        self.assertEqual(html.count('<section>'), 1)
+        self.assertEqual(len(calls), 3)
+
+    def test_built_in_validation(self):
+        """Test that built-in blocks are not validated for every line, unless validation is overridden."""
+
+        class Custom(HTML):
+            def on_validate(self, parent):
+                """Override validation."""
+
+                return super().on_validate(parent)
+
+        for cls, name, argument in ((HTML, 'html', 'div['), (Caption, 'caption', '[')):
+            with self.subTest(name=name):
+                md = markdown.Markdown(extensions=[f'pymdownx.blocks.{name}'])
+                blocks = md.parser.blockprocessors['blocks'].blocks
+                self.assertTrue(issubclass(blocks[name], cls))
+                with mock.patch.object(blocks[name], '_validate', autospec=True, side_effect=cls._validate) as validate:
+                    html = md.convert('# a\n' * 10 + f'/// {name} | {argument}\n\ntext\n\n///')
+                self.assertIn(f'/// {name}', html)
+                self.assertEqual(validate.call_count, 2)
+
+        md = markdown.Markdown(extensions=['pymdownx.blocks.html'])
+        md.parser.blockprocessors['blocks'].blocks['html'] = Custom
+        with mock.patch.object(Custom, '_validate', autospec=True, side_effect=HTML._validate) as validate:
+            md.convert('# a\n' * 10 + '/// html | div[\n\ntext\n\n///')
+        self.assertEqual(validate.call_count, 11)
 
     def test_validation_is_repeated(self):
         """Test that a rejected block is validated again, with unaltered options."""

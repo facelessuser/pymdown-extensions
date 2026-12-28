@@ -29,7 +29,7 @@ Class, IDs, or other attributes will be attached to the figure, not the caption.
 
 """
 import xml.etree.ElementTree as etree
-from .block import Block, type_html_identifier
+from .block import Block, text_only, type_html_identifier
 from .. blocks import BlocksExtension
 from .html import parse_selectors
 from markdown.treeprocessors import Treeprocessor
@@ -314,6 +314,7 @@ class Caption(Block):
 
         return len(self.fig_num) <= MAX_NUM_LENGTH
 
+    @text_only
     def on_validate(self, parent):
         """Handle on validate event."""
 

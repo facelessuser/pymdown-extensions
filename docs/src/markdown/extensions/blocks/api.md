@@ -152,6 +152,10 @@ An option consists of a keyword to specify the option name, and then a list cont
 callback. The callback function should take the input and validate the type and/or coerce the value to an appropriate
 value. If the input, for whatever reason, is deemed invalid, the callback function should raise an error.
 
+The result of a validator callback should only depend on the input, as the callback may not be called again for a block
+that was already rejected. Anything that depends on context, such as the parent element, should be checked in the
+[`on_validate` event](#on_validate-event).
+
 After processing, all options will be available as a dictionary via the instance attribute `self.options`. Options
 will be accessible via the keyword and will return the resolved value.
 

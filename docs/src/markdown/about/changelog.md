@@ -12,6 +12,8 @@ icon: lucide/scroll-text
 -   **ENHANCE**: FancyLists: Greatly improve speed when the list type changes many times with no blank lines in between.
 -   **ENHANCE**: Blocks, Details, Tabbed, FancyLists: Greatly improve speed when there are many consecutive headers or
     horizontal rules with no blank lines in between, especially when followed by a block with invalid options.
+-   **ENHANCE**: Blocks: Greatly improve speed when an option that must be an HTML identifier, such as `type` or an `id`
+    or `class` in `attrs`, is given a very long, invalid value.
 -   **FIX**: Blocks.HTML, Blocks.Caption: Resolve CSS escapes in the selector, so `div.md\:flex` gives the class
     `md:flex` and `[title="say \"hi\""]` gives the value `say "hi"`, instead of keeping the backslashes. A literal
     backslash, even in a quoted value, must be escaped: `[title="C:\\temp"]`.

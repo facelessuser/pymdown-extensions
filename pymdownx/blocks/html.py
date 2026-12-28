@@ -1,6 +1,6 @@
 """HTML."""
 import xml.etree.ElementTree as etree
-from .block import Block, type_string_in
+from .block import Block, text_only, type_string_in
 from ..blocks import BlocksExtension
 from .. import util
 import re
@@ -185,6 +185,7 @@ class HTML(Block):
             self.custom[entry['tag']] = mode if mode in VALID_MODES else 'auto'
         super().__init__(length, tracker, md, config)
 
+    @text_only
     def on_validate(self, parent):
         """Handle argument parsing."""
 
