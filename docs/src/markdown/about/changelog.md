@@ -85,6 +85,7 @@ icon: lucide/scroll-text
 -   **FIX**: FancyLists: Fix an exception when a caption is the first thing in a `fancylists` block.
 -   **FIX**: Blocks.Admonition, Blocks.Details: Honor an empty default title (`title: ''`) in custom `types`, and no longer
     ignore the custom `class` when the default title is empty.
+-   **FIX**: Keys: Fix an alias, such as `cmd`, overriding a key with the same name that is defined in `key_map`.
 
 ## 14.0.1
 

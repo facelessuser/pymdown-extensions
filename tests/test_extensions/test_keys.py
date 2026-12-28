@@ -44,3 +44,59 @@ class TestKeys(util.MdCase):
             r'''++"a\\+b"++ ++"a\\\+b"++''',
             '<p><span class="keys"><kbd>a\\+b</kbd></span> <span class="keys"><kbd>a\\+b</kbd></span></p>'
         )
+
+
+class TestKeysAliasPriority(util.MdCase):
+    """Test that a key takes priority over an alias with the same name."""
+
+    extension = [
+        'pymdownx.keys'
+    ]
+    extension_configs = {
+        'pymdownx.keys': {
+            'camel_case': True,
+            'key_map': {'cmd': '\u2318', 'pg-up': 'PgUp', 'control': 'Control', 'win': ''}
+        }
+    }
+
+    def test_key_over_alias(self):
+        """Test that a key is used instead of the alias, and that the key the alias maps to is not changed."""
+
+        self.check_markdown(
+            '++cmd+c++ ++command+c++',
+            '<p><span class="keys"><kbd class="key-cmd">\u2318</kbd><span>+</span><kbd class="key-c">C</kbd></span>'
+            ' <span class="keys"><kbd class="key-command">Cmd</kbd><span>+</span><kbd class="key-c">C</kbd></span></p>'
+        )
+
+    def test_key_over_alias_quoted(self):
+        """Test that a key is used instead of the alias when there are also quoted keys."""
+
+        self.check_markdown(
+            '++cmd+"text"++',
+            '<p><span class="keys"><kbd class="key-cmd">\u2318</kbd><span>+</span><kbd>text</kbd></span></p>'
+        )
+
+    def test_key_over_alias_camel_case(self):
+        """Test that camel case names also use a key instead of the alias."""
+
+        self.check_markdown(
+            '++PgUp++ ++PageUp++',
+            '<p><span class="keys"><kbd class="key-pg-up">PgUp</kbd></span>'
+            ' <span class="keys"><kbd class="key-page-up">Page Up</kbd></span></p>'
+        )
+
+    def test_empty_key_over_alias(self):
+        """Test that a key with no text is disabled, even if there is an alias with the same name."""
+
+        self.check_markdown(
+            '++win++ ++windows++',
+            '<p>++win++ <span class="keys"><kbd class="key-windows">Win</kbd></span></p>'
+        )
+
+    def test_alias_of_overridden_key(self):
+        """Test that an alias still uses the text of an overridden key."""
+
+        self.check_markdown(
+            '++ctrl++',
+            '<p><span class="keys"><kbd class="key-control">Control</kbd></span></p>'
+        )

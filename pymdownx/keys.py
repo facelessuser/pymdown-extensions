@@ -161,7 +161,8 @@ class KeysPattern(InlineProcessor):
             value = (None, html.unescape(ESCAPE_RE.sub(r'\1', key[1:-1])).strip())
         else:
             norm_key = self.normalize(key)
-            canonical_key = self.aliases.get(norm_key, norm_key)
+            # An alias only applies if there is no key with that name
+            canonical_key = norm_key if norm_key in self.map else self.aliases.get(norm_key, norm_key)
             name = self.map.get(canonical_key, None)
             value = (canonical_key, name) if name else None
         return value
