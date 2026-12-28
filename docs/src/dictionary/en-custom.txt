@@ -188,6 +188,7 @@ injectable
 inline
 inlined
 inlines
+inode
 ish
 isn't
 jQuery
