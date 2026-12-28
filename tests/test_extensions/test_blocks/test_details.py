@@ -14,7 +14,8 @@ class TestBlocksDetails(util.MdCase):
                 {'name': 'custom3', 'class': 'different'},
                 {'name': 'custom4', 'class': 'different', 'title': 'Default'},
                 {'name': 'custom5', 'title': 'Default'},
-                {'name': 'custom6', 'class': 'different', 'title': ''}
+                {'name': 'custom6', 'class': 'different', 'title': ''},
+                {'name': 'custom7', 'class': ''}
             ]
         }
     }
@@ -252,6 +253,24 @@ class TestBlocksDetails(util.MdCase):
             r'''
             <details class="different">
             <summary>Explicit</summary>
+            <p>Some <em>content</em></p>
+            </details>
+            ''',
+            True
+        )
+
+    def test_custom_with_empty_class(self):
+        """Test that an empty class is treated as no class, and does not remove the default title."""
+
+        self.check_markdown(
+            R'''
+            /// custom7
+            Some *content*
+            ///
+            ''',
+            r'''
+            <details class="custom7">
+            <summary>Custom7</summary>
             <p>Some <em>content</em></p>
             </details>
             ''',

@@ -131,7 +131,8 @@ class DetailsExtension(BlocksExtension):
         for obj in self.getConfig('types', []):
             if isinstance(obj, dict):
                 name = obj['name']
-                class_name = obj.get('class', name)
+                # An empty class is the same as no class
+                class_name = obj.get('class') or name
                 title = obj.get('title', RE_SEP.sub(' ', class_name).title())
             else:
                 name = obj
