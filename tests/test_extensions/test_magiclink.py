@@ -744,6 +744,20 @@ class TestMagicLinkHttpShortenerHideProtocol(util.MdCase):
             r'<p><a class="magiclink magiclink-github magiclink-issue" href="http://github.com/facelessuser/pymdown-extensions/issues/1" title="GitHub Issue: facelessuser/pymdown-extensions #1">facelessuser/pymdown-extensions#1</a></p>'  # noqa: E501
         )
 
+    def test_mixed_case_protocol(self):
+        """Hiding the protocol should not prevent shortening when its case varies."""
+
+        for url, source in (
+            ('HTTP://github.com/user/repo/issues/1', '{}'),
+            ('HtTpS://github.com/user/repo/issues/1', '<{}>')
+        ):
+            with self.subTest(url=url):
+                self.check_markdown(
+                    source.format(url),
+                    f'<p><a class="magiclink magiclink-github magiclink-issue" href="{url}" '
+                    'title="GitHub Issue: user/repo #1">user/repo#1</a></p>'
+                )
+
     def test_http_www_hide_protocol(self):
         """Test shortening an explicit `http://www.` link with `hide_protocol`."""
 
