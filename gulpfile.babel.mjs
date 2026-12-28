@@ -189,7 +189,6 @@ gulp.task("scss:build:sass", () => {
         "node_modules/material-design-color",
         "node_modules/material-shadows"
       ],
-      silenceDeprecations: ['legacy-js-api'],
       style: "compressed"
     }).on("error", sass.logError))
     .pipe(postcss(plugins))
