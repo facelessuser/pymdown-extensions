@@ -23,12 +23,10 @@ DEALINGS IN THE SOFTWARE.
 """
 from markdown import Extension
 from markdown.blockprocessors import BlockProcessor
-from .saneheaders import RE_HEADER, SaneHeadersProcessor
+from .saneheaders import RE_HEADER, RE_NORMAL_HEADING, SaneHeadersProcessor
 import xml.etree.ElementTree as etree
 from .util import BlockSearch, nearing_depth_limit
 import re
-
-RE_NORMAL_HEADING = re.compile(r'^(?P<level>#{1,6})(?P<header>(?:\\.|[^\\]|#+(?=[^#\n]))*?)#*$')
 
 
 class DetailsProcessor(BlockProcessor):

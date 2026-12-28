@@ -320,6 +320,15 @@ class TestBlocksAdmonitions(util.MdCase):
             True
         )
 
+    def test_many_hashes_trailing_backslash(self):
+        """Test a heading-like title that cannot match, which took exponential time."""
+
+        title = '# ' + '#a' * 5000 + '\\'
+        self.check_markdown(
+            f'/// note | {title}\nContent.\n///',
+            f'<div class="admonition note">\n<p class="admonition-title">{title}</p>\n<p>Content.</p>\n</div>'
+        )
+
 
 class TestAdmonitionSaneHeaders(util.MdCase):
     """Test Admonition with SaneHeaders."""

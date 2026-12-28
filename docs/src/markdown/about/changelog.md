@@ -96,6 +96,8 @@ icon: lucide/scroll-text
 -   **FIX**: Blocks.Admonition, Blocks.Details: Honor an empty default title (`title: ''`) in custom `types`, and no longer
     ignore the custom `class` when the default title is empty.
 -   **FIX**: Keys: Fix an alias, such as `cmd`, overriding a key with the same name that is defined in `key_map`.
+-   **FIX**: Details, Blocks.Details, Blocks.Admonition: Fix exponential processing time with certain titles that start
+    with `#` and end with a backslash.
 
 ## 14.0.1
 

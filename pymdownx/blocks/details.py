@@ -2,8 +2,7 @@
 import xml.etree.ElementTree as etree
 from .block import Block, type_boolean, type_html_identifier
 from ..blocks import BlocksExtension
-from ..saneheaders import RE_HEADER, SaneHeadersProcessor
-from .admonition import RE_NORMAL_HEADING
+from ..saneheaders import RE_HEADER, RE_NORMAL_HEADING, SaneHeadersProcessor
 import re
 
 RE_SEP = re.compile(r'[_-]+')
