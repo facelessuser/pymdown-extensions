@@ -284,11 +284,11 @@ class TabbedProcessor(BlockProcessor):
             tab_group.attrib['data-tabs'] = '%d:%d' % (tab_set, tab_count)
         else:
             if sibling.tag in ('li', 'dd') and sibling.text:
-                # Sibling is a list item, but we need to wrap it's content should be wrapped in <p>
-                text = sibling.text
+                # Keep the item's opening text before any nested list.
+                p = etree.Element('p')
+                p.text = sibling.text
                 sibling.text = ''
-                p = etree.SubElement(sibling, 'p')
-                p.text = text
+                sibling.insert(0, p)
                 div = sibling
             elif self.is_tab_group(sibling):
                 # Get `tabbed-content` under `tabbed-set`
