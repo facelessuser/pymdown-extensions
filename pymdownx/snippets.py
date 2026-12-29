@@ -435,7 +435,7 @@ class SnippetPreprocessor(Preprocessor):
                 if not content:
                     return ['']
 
-                # Decode first so that line endings in multibyte encodings are not split mid-character.
+                # Decode before splitting lines to avoid splitting a character across two lines.
                 text = content.decode(self.encoding)
                 return text.replace('\r\n', '\n').replace('\r', '\n').split('\n')
 
