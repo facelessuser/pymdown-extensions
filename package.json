@@ -28,7 +28,7 @@
     "del": "^9.0.1",
     "eslint": "^10.17.0",
     "eslint-plugin-jsdoc": "^65.9.1",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "gulp": "^5.0.1",
     "gulp-concat": "^2.6.1",
     "gulp-if": "^3.0.0",
