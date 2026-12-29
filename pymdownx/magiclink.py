@@ -1344,7 +1344,7 @@ class MagiclinkExtension(Extension):
 
         self.provider_info = PROVIDER_INFO.copy()
         custom_provider = config.get('custom', {})
-        excludes = config.get('shortener_user_exclude', {})
+        excludes = dict(config.get('shortener_user_exclude', {}))
         self.custom_shortners = {}
         external_users = [RE_GITHUB_EXT_MENTIONS, RE_GITLAB_EXT_MENTIONS, RE_BITBUCKET_EXT_MENTIONS]
         for custom, entry in custom_provider.items():
@@ -1368,13 +1368,13 @@ class MagiclinkExtension(Extension):
                     )
                 }
                 if custom not in excludes:
-                    excludes[custom] = excludes.get(entry['type'], [])
+                    excludes[custom] = excludes.get(entry['type'], DEFAULT_EXCLUDES[entry['type']])
                 external_users.append(create_ext_mentions(custom, entry['type']))
 
         self.re_git_ext_repo_mentions = RE_GIT_EXT_REPO_MENTIONS.format('|'.join(external_users))
         self.re_git_ext_refs = RE_GIT_EXT_REFS.format('|'.join(external_users))
 
-        for key, value in config.get('shortener_user_exclude', {}).items():
+        for key, value in excludes.items():
             if key in self.provider_info and isinstance(value, (list, tuple, set)):
                 self.shortener_exclusions[key] = {x.lower() for x in value}
 

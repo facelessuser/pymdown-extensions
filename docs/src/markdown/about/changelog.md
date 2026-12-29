@@ -5,6 +5,8 @@ icon: lucide/scroll-text
 
 ## Unreleased
 
+-   **FIX**: MagicLink: Keep the default exclusions for a custom host when overriding the exclusions for an
+    unrelated provider.
 -   **FIX**: Snippets: Decode downloaded content before splitting it into lines so that snippets encoded in
     UTF-16 are read correctly.
 
