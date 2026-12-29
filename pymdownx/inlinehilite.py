@@ -201,7 +201,7 @@ class InlineHilitePattern(InlineProcessor):
                 return start, i - span_length
 
             # Track the longest span of backticks we find as a fallback.
-            if span_length > longest_span:
+            if longest_span < span_length < max_ticks:
                 longest_span = span_length
                 end = i
 
@@ -211,7 +211,7 @@ class InlineHilitePattern(InlineProcessor):
             return start - (max_ticks - longest_span), end - longest_span
 
         # We could not find a suitable pairing
-        return start + max_ticks, None
+        return start, None
 
     def handleMatch(self, m, data):
         """Handle the pattern match."""
