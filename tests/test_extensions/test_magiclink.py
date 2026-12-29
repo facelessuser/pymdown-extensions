@@ -561,6 +561,27 @@ class TestMagicLinkCustom(util.MdCase):
             '<p><a class="magiclink magiclink-test magiclink-mention" href="http://test.com/facelessuser" title="Test User: facelessuser">@facelessuser</a></p>'  # noqa: E501
         )
 
+    def test_custom_exclusions(self):
+        """Inherit the provider's exclusions unless the custom host overrides them."""
+
+        url = 'http://test.com/settings/profile'
+        plain = f'<p><a href="{url}">{url}</a></p>'
+        short = (
+            f'<p><a class="magiclink magiclink-test magiclink-repository" href="{url}" '
+            'title="Test Repository: settings/profile">settings/profile</a></p>'
+        )
+        for excludes, expected in (
+            ({'gitlab': ['docs']}, plain),
+            ({'github': []}, short),
+            ({'test': []}, short)
+        ):
+            with self.subTest(excludes=excludes):
+                config = {**self.extension_configs['pymdownx.magiclink'], 'shortener_user_exclude': excludes}
+                self.assertEqual(
+                    markdown.markdown(url, extensions=self.extension, extension_configs={'pymdownx.magiclink': config}),
+                    expected
+                )
+
     def test_bad_name(self):
         """Test bad name."""
 
