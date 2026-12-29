@@ -259,9 +259,9 @@ def create_user_link_pattern(provider, host, www=True, optional_scheme=False):
     return template[0].format(host_pat, template[1])
 
 
-# Repository link shortening pattern
+# Repository link shortening pattern. A link with a query or fragment points to more than just the user or repository.
 RE_USER_REPO_LINK = re.compile(
-    r'''(?xi)^(?:{}|{}|{})/?$'''.format(
+    r'''(?xi)^(?=[^?\#]*$)(?:{}|{}|{})/?$'''.format(
         create_user_link_pattern('github', 'https://github.com', optional_scheme=True),
         create_user_link_pattern('bitbucket', 'https://bitbucket.org', optional_scheme=True),
         create_user_link_pattern('gitlab', 'https://gitlab.com', optional_scheme=True)
@@ -1362,7 +1362,7 @@ class MagiclinkExtension(Extension):
                         )
                     ),
                     'user': re.compile(
-                        r'(?xi)^{}/?$'.format(
+                        r'(?xi)^(?=[^?\#]*$){}/?$'.format(
                             create_user_link_pattern(entry['type'], entry['host'], entry.get('www', True))
                         )
                     )

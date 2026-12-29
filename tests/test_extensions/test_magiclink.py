@@ -936,6 +936,60 @@ class TestMagicLinkHttpShortenerHideProtocol(util.MdCase):
         )
 
 
+class TestMagicLinkRepoQueryFragment(util.MdCase):
+    """Test repository links with a query or fragment."""
+
+    extension = [
+        'pymdownx.magiclink'
+    ]
+
+    extension_configs = {
+        'pymdownx.magiclink': {
+            'repo_url_shortener': True,
+            'custom': {
+                'test': {
+                    'host': 'http://test.com',
+                    'label': 'Test',
+                    'type': 'github'
+                }
+            }
+        }
+    }
+
+    def check_not_shortened(self, link):
+        """Check that the link is left as it is."""
+
+        self.check_markdown(link, f'<p><a href="{link}">{link}</a></p>')
+
+    def test_query(self):
+        """Test that a query is not treated as part of the repository name."""
+
+        self.check_not_shortened('https://github.com/user/repo?tab=readme-ov-file')
+        self.check_not_shortened('https://gitlab.com/user/repo?ref_type=heads')
+        self.check_not_shortened('https://bitbucket.org/user/repo?at=main')
+
+    def test_fragment(self):
+        """Test that a fragment is not treated as part of the repository name."""
+
+        self.check_not_shortened('https://github.com/user/repo#installation')
+        self.check_not_shortened('https://gitlab.com/user/repo#installation')
+        self.check_not_shortened('https://bitbucket.org/user/repo#installation')
+
+    def test_custom(self):
+        """Test custom providers."""
+
+        self.check_not_shortened('http://test.com/user/repo?tab=readme-ov-file')
+        self.check_not_shortened('http://test.com/user/repo#installation')
+
+    def test_repo(self):
+        """Test that a link to just the repository is still shortened."""
+
+        self.check_markdown(
+            r'https://github.com/user/repo',
+            r'<p><a class="magiclink magiclink-github magiclink-repository" href="https://github.com/user/repo" title="GitHub Repository: user/repo">user/repo</a></p>'  # noqa: E501
+        )
+
+
 class TestMagicLinkHttpShortenerInternal(util.MdCase):
     """Test that links to the specified user and repository are internal regardless of `http` and `www.`."""
 
