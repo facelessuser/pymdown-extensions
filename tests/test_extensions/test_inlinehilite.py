@@ -152,6 +152,27 @@ class TestInlineHilite(util.MdCase):
             '<p>a <code class="inlinehilite">` b</code> c</p>'
         )
 
+    def test_smaller_and_bigger_end(self):
+        """Test fallback to a shorter run even when a longer run also appears."""
+
+        self.check_markdown(
+            'a ``` b `` c ```` d',
+            '<p>a <code class="inlinehilite">` b</code> c ```` d</p>'
+        )
+
+        self.check_markdown(
+            '``x``` `y`',
+            '<p><code class="inlinehilite">`x```</code>y`</p>'
+        )
+
+    def test_unmatched_opener_before_longer_span(self):
+        """Test an unmatched opener does not swallow following characters."""
+
+        self.check_markdown(
+            '``x````y````',
+            '<p>``x<code class="inlinehilite">y</code></p>'
+        )
+
 
 class TestInlineHilitePlainText(util.MdCase):
     """Test inline highlight when not styling plain text."""
