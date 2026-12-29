@@ -230,7 +230,7 @@ USER_LINK_TEMPLATES = {
     'bitbucket': (
         r'''
         (?P<bitbucket>(?P<bitbucket_base>{}/
-            (?P<bitbucket_user_repo>(?P<bitbucket_user>{})(?:/(?P<bitbucket_repo>[^/]+)/?)?)))
+            (?P<bitbucket_user_repo>(?P<bitbucket_user>{})(?:/(?P<bitbucket_repo>[^/]+))?)))
         ''',
         RE_BITBUCKET_USER
     ),

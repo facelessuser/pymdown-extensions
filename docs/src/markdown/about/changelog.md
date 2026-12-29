@@ -5,6 +5,8 @@ icon: lucide/scroll-text
 
 ## Unreleased
 
+-   **FIX**: MagicLink: Do not include the trailing slash in the text and title of shortened Bitbucket repository
+    links.
 -   **FIX**: Snippets: Decode downloaded content before splitting it into lines so that snippets encoded in
     UTF-16 are read correctly.
 
