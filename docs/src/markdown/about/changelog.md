@@ -9,6 +9,8 @@ icon: lucide/scroll-text
     unrelated provider.
 -   **FIX**: MagicLink: Do not include the trailing slash in the text and title of shortened Bitbucket repository
     links.
+-   **FIX**: MagicLink: Shorten social links when `hide_protocol` is enabled and `repo_url_shortener` is not.
+-   **FIX**: MagicLink: Do not shorten links to custom repository providers when only `social_url_shortener` is enabled.
 -   **FIX**: Snippets: Decode downloaded content before splitting it into lines so that snippets encoded in
     UTF-16 are read correctly.
 

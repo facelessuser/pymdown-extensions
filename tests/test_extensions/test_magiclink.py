@@ -442,6 +442,66 @@ class TestMagicLinkSocialHideProtocol(util.MdCase):
         )
 
 
+class TestMagicLinkSocialCustom(util.MdCase):
+    """Test that social shortening does not shorten links to custom repository providers."""
+
+    extension = ['pymdownx.magiclink']
+    extension_configs = {
+        'pymdownx.magiclink': {
+            'social_url_shortener': True,
+            'custom': {
+                'test': {
+                    'host': 'http://test.com',
+                    'label': 'Test',
+                    'type': 'github'
+                }
+            }
+        }
+    }
+
+    def test_no_repo(self):
+        """Test that user, repository, and issue links are not shortened."""
+
+        for path in ('user', 'user/repo', 'user/repo/issues/1'):
+            with self.subTest(path=path):
+                self.check_markdown(
+                    f'http://test.com/{path}',
+                    f'<p><a href="http://test.com/{path}">http://test.com/{path}</a></p>'
+                )
+
+    def test_social(self):
+        """Test that social links are still shortened."""
+
+        self.check_markdown(
+            'https://x.com/someuser',
+            '<p><a class="magiclink magiclink-x magiclink-mention" href="https://x.com/someuser" '
+            'title="X User: someuser">@someuser</a></p>'
+        )
+
+
+class TestMagicLinkSocialCustomHideProtocol(util.MdCase):
+    """Test that custom repository providers only lose their protocol with social shortening."""
+
+    extension = ['pymdownx.magiclink']
+    extension_configs = {
+        'pymdownx.magiclink': {
+            **TestMagicLinkSocialCustom.extension_configs['pymdownx.magiclink'],
+            'hide_protocol': True
+        }
+    }
+
+    def test_no_repo(self):
+        """Test that bare and angle-bracket links are not shortened."""
+
+        for path in ('user', 'user/repo', 'user/repo/issues/1'):
+            for source in (f'http://test.com/{path}', f'<http://test.com/{path}>'):
+                with self.subTest(source=source):
+                    self.check_markdown(
+                        source,
+                        f'<p><a href="http://test.com/{path}">test.com/{path}</a></p>'
+                    )
+
+
 class TestMagicLinkCustom(util.MdCase):
     """Test cases for custom provider."""
 

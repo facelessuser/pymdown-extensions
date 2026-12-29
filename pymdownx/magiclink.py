@@ -808,7 +808,7 @@ class MagicShortenerTreeprocessor(Treeprocessor):
                                 link_type,
                                 m.group(provider_type + '_user_repo')
                             )
-                if not found and self.custom_shortners:
+                if not found and self.repo_shortner and self.custom_shortners:
                     for custom, entry in self.custom_shortners.items():
                         m = entry['repo'].match(href)
                         if m:
