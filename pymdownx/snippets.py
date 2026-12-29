@@ -435,12 +435,9 @@ class SnippetPreprocessor(Preprocessor):
                 if not content:
                     return ['']
 
-                # Process lines
-                last = content.endswith((b'\r', b'\n'))
-                s_lines = [l.decode(self.encoding) for l in content.splitlines()]
-                if last:
-                    s_lines.append('')
-                return s_lines
+                # Decode before splitting lines to avoid splitting a character across two lines.
+                text = content.decode(self.encoding)
+                return text.replace('\r\n', '\n').replace('\r', '\n').split('\n')
 
             except urllib.error.HTTPError as e:
                 # Handle rate limited error codes

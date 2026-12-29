@@ -3,6 +3,11 @@ icon: lucide/scroll-text
 ---
 # Changelog
 
+## Unreleased
+
+-   **FIX**: Snippets: Decode downloaded content before splitting it into lines so that snippets encoded in
+    UTF-16 are read correctly.
+
 ## 14.1
 
 -   **NEW**: Slugs: Add the `keep_marks` option to keep combining marks, such as vowel signs and viramas, in slugs.

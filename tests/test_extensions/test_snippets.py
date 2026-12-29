@@ -1139,6 +1139,19 @@ class TestURLSnippets(util.MdCase):
             True
         )
 
+    @patch.object(SnippetPreprocessor, 'timed_request')
+    def test_url_multibyte_encoding(self, request):
+        """Decode downloaded snippets before splitting into lines."""
+
+        request.return_value = 'one\r\ntwo\rthree\n'.encode('utf-16-le')
+        md = markdown.Markdown(
+            extensions=self.extension,
+            extension_configs={'pymdownx.snippets': {'url_download': True, 'encoding': 'utf-16-le'}}
+        )
+        url = 'https://test.com/myfile.md'
+        self.assertEqual(md.convert(f'--8<-- "{url}:2:2"'), '<p>two</p>')
+        self.assertEqual(md.preprocessors['snippet'].download(url), ['one', 'two', 'three', ''])
+
     @patch('urllib.request.urlopen')
     def test_url_lines(self, mock_urlopen):
         """Test specifying specific lines in a URL."""
