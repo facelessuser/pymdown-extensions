@@ -411,6 +411,37 @@ class TestMagicLinkShortnerSocial(util.MdCase):
         )
 
 
+class TestMagicLinkSocialHideProtocol(util.MdCase):
+    """Test social shortening without repository shortening."""
+
+    extension = ['pymdownx.magiclink']
+    extension_configs = {
+        'pymdownx.magiclink': {
+            'social_url_shortener': True,
+            'hide_protocol': True
+        }
+    }
+
+    def test_user(self):
+        """Shorten both bare URLs and angle-bracket autolinks."""
+
+        for source in ('https://x.com/someuser', '<https://x.com/someuser>'):
+            with self.subTest(source=source):
+                self.check_markdown(
+                    source,
+                    '<p><a class="magiclink magiclink-x magiclink-mention" href="https://x.com/someuser" '
+                    'title="X User: someuser">@someuser</a></p>'
+                )
+
+    def test_no_repo(self):
+        """Repository URLs should still only lose their protocol."""
+
+        self.check_markdown(
+            'https://github.com/facelessuser',
+            '<p><a href="https://github.com/facelessuser">github.com/facelessuser</a></p>'
+        )
+
+
 class TestMagicLinkCustom(util.MdCase):
     """Test cases for custom provider."""
 
