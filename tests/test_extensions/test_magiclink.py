@@ -981,6 +981,38 @@ class TestMagicLinkRepoQueryFragment(util.MdCase):
         self.check_not_shortened('http://test.com/user/repo?tab=readme-ov-file')
         self.check_not_shortened('http://test.com/user/repo#installation')
 
+    def test_bitbucket_title(self):
+        """Test that a query or fragment is not treated as part of an issue or pull request title."""
+
+        self.check_not_shortened('https://bitbucket.org/user/repo/issues/3/title#comment-9')
+        self.check_not_shortened('https://bitbucket.org/user/repo/issues/3/title?x=1')
+        self.check_not_shortened('https://bitbucket.org/user/repo/pull-requests/3/title#comment-9')
+        self.check_not_shortened('https://bitbucket.org/user/repo/pull-requests/3/diff#chg-a.py')
+
+    def test_issue_in_query(self):
+        """Test that a query that looks like an issue is not treated as part of the repository name."""
+
+        self.check_not_shortened('https://github.com/user/repo?q=a/issues/3')
+        self.check_not_shortened('https://gitlab.com/user/repo?q=a/issues/3')
+        self.check_not_shortened('https://bitbucket.org/user/repo?q=a/issues/3')
+        self.check_not_shortened('http://test.com/user/repo?q=a/issues/3')
+
+    def test_bitbucket(self):
+        """Test that Bitbucket titles, and compare links that require a fragment, are still shortened."""
+
+        self.check_markdown(
+            r'https://bitbucket.org/user/repo/issues/3/title',
+            r'<p><a class="magiclink magiclink-bitbucket magiclink-issue" href="https://bitbucket.org/user/repo/issues/3/title" title="Bitbucket Issue: user/repo #3">user/repo#3</a></p>'  # noqa: E501
+        )
+        self.check_markdown(
+            r'https://bitbucket.org/user/repo/pull-requests/3/title/diff',
+            r'<p><a class="magiclink magiclink-bitbucket magiclink-pull" href="https://bitbucket.org/user/repo/pull-requests/3/title/diff" title="Bitbucket Pull Request: user/repo #3">user/repo!3</a></p>'  # noqa: E501
+        )
+        self.check_markdown(
+            r'https://bitbucket.org/user/repo/branches/compare/bbbbbbb..aaaaaaa#diff',
+            r'<p><a class="magiclink magiclink-bitbucket magiclink-compare" href="https://bitbucket.org/user/repo/branches/compare/bbbbbbb..aaaaaaa#diff" title="Bitbucket Compare: user/repo@aaaaaaa...bbbbbbb">user/repo@aaaaaaa...bbbbbbb</a></p>'  # noqa: E501
+        )
+
     def test_repo(self):
         """Test that a link to just the repository is still shortened."""
 

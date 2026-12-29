@@ -11,10 +11,11 @@ icon: lucide/scroll-text
     links.
 -   **FIX**: MagicLink: Shorten social links when `hide_protocol` is enabled and `repo_url_shortener` is not.
 -   **FIX**: MagicLink: Do not shorten links to custom repository providers when only `social_url_shortener` is enabled.
+-   **FIX**: MagicLink: Do not treat the query or fragment of a link, such as `https://github.com/user/repo#readme`, as
+    part of the repository name, or as part of the title in Bitbucket issue and pull request links. These links are no
+    longer shortened.
 -   **FIX**: Snippets: Decode downloaded content before splitting it into lines so that snippets encoded in
     UTF-16 are read correctly.
--   **FIX**: MagicLink: Do not treat the query or fragment of a link, such as `https://github.com/user/repo#readme`, as
-    part of the repository name. As with issue links, these links are no longer shortened.
 
 ## 14.1
 

@@ -154,11 +154,13 @@ RE_BASE_PREFIX = re.compile(r'(?i)^https?://(?:www\.)?')
 # Protocol that is removed when comparing a link with its text
 RE_PROTOCOL = re.compile(r'(?i)^https?://')
 
+# Repository names and titles in a link end at a query or fragment. A link with either points to something more
+# specific, such as a comment, so it should not be shortened unless the pattern explicitly allows it.
 REPO_LINK_TEMPLATES = {
     'github': (
         r'''
         (?P<github>(?P<github_base>{}/
-        (?P<github_user_repo>(?P<github_user>{})/[^/]+))/
+        (?P<github_user_repo>(?P<github_user>{})/[^/?\#]+))/
             (?:issues/(?P<github_issue>\d+)/?|
                 pull/(?P<github_pull>\d+)/?|
                 discussions/(?P<github_discuss>\d+)/?|
@@ -170,9 +172,9 @@ REPO_LINK_TEMPLATES = {
     'bitbucket': (
         r'''
         (?P<bitbucket>(?P<bitbucket_base>{}/
-        (?P<bitbucket_user_repo>(?P<bitbucket_user>{})/[^/]+))/
-            (?:issues/(?P<bitbucket_issue>\d+)(?:/[^/]+)?/?|
-                pull-requests/(?P<bitbucket_pull>\d+)(?:/[^/]+(?:/diff)?)?/?|
+        (?P<bitbucket_user_repo>(?P<bitbucket_user>{})/[^/?\#]+))/
+            (?:issues/(?P<bitbucket_issue>\d+)(?:/[^/?\#]+)?/?|
+                pull-requests/(?P<bitbucket_pull>\d+)(?:/[^/?\#]+(?:/diff)?)?/?|
                 commits/(?:commit/)?(?P<bitbucket_commit>[\da-f]{{7,40}})/?|
                 branches/commits/(?P<bitbucket_diff1>[\da-f]{{7,40}})
                     (?:\.{{2}}|%0d)(?P<bitbucket_diff2>[\da-f]{{7,40}})\#diff|
@@ -183,7 +185,7 @@ REPO_LINK_TEMPLATES = {
     'gitlab': (
         r'''
         (?P<gitlab>(?P<gitlab_base>{}/
-        (?P<gitlab_user_repo>(?P<gitlab_user>{})/[^/]+))/(?:-/)?
+        (?P<gitlab_user_repo>(?P<gitlab_user>{})/[^/?\#]+))/(?:-/)?
             (?:issues/(?P<gitlab_issue>\d+)/?|
                 merge_requests/(?P<gitlab_pull>\d+)/?|
                 commit/(?P<gitlab_commit>[\da-f]{{8,40}})/?|
@@ -223,21 +225,21 @@ USER_LINK_TEMPLATES = {
     'github': (
         r'''
         (?P<github>(?P<github_base>{}/
-            (?P<github_user_repo>(?P<github_user>{})(?:/(?P<github_repo>[^/]+))?)))
+            (?P<github_user_repo>(?P<github_user>{})(?:/(?P<github_repo>[^/?\#]+))?)))
         ''',
         RE_GITHUB_USER
     ),
     'bitbucket': (
         r'''
         (?P<bitbucket>(?P<bitbucket_base>{}/
-            (?P<bitbucket_user_repo>(?P<bitbucket_user>{})(?:/(?P<bitbucket_repo>[^/]+))?)))
+            (?P<bitbucket_user_repo>(?P<bitbucket_user>{})(?:/(?P<bitbucket_repo>[^/?\#]+))?)))
         ''',
         RE_BITBUCKET_USER
     ),
     'gitlab': (
         r'''
         (?P<gitlab>(?P<gitlab_base>{}/
-            (?P<gitlab_user_repo>(?P<gitlab_user>{})(?:/(?P<gitlab_repo>[^/]+))?)))
+            (?P<gitlab_user_repo>(?P<gitlab_user>{})(?:/(?P<gitlab_repo>[^/?\#]+))?)))
         ''',
         RE_GITLAB_USER
     )
@@ -259,9 +261,9 @@ def create_user_link_pattern(provider, host, www=True, optional_scheme=False):
     return template[0].format(host_pat, template[1])
 
 
-# Repository link shortening pattern. A link with a query or fragment points to more than just the user or repository.
+# Repository link shortening pattern
 RE_USER_REPO_LINK = re.compile(
-    r'''(?xi)^(?=[^?\#]*$)(?:{}|{}|{})/?$'''.format(
+    r'''(?xi)^(?:{}|{}|{})/?$'''.format(
         create_user_link_pattern('github', 'https://github.com', optional_scheme=True),
         create_user_link_pattern('bitbucket', 'https://bitbucket.org', optional_scheme=True),
         create_user_link_pattern('gitlab', 'https://gitlab.com', optional_scheme=True)
@@ -1362,7 +1364,7 @@ class MagiclinkExtension(Extension):
                         )
                     ),
                     'user': re.compile(
-                        r'(?xi)^(?=[^?\#]*$){}/?$'.format(
+                        r'(?xi)^{}/?$'.format(
                             create_user_link_pattern(entry['type'], entry['host'], entry.get('www', True))
                         )
                     )
