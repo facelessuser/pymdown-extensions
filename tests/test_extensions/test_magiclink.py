@@ -743,6 +743,55 @@ class TestMagicLinkHttpShortener(util.MdCase):
         )
 
 
+class TestMagicLinkRepoTrailingSlash(util.MdCase):
+    """Test shortening of repository links with a trailing slash."""
+
+    extension = [
+        'pymdownx.magiclink'
+    ]
+
+    extension_configs = {
+        'pymdownx.magiclink': {
+            'repo_url_shortener': True,
+            'custom': {
+                'test': {
+                    'host': 'http://bucket.test.com',
+                    'label': 'Test',
+                    'type': 'bitbucket'
+                }
+            }
+        }
+    }
+
+    def test_bitbucket(self):
+        """Test that the slash is not part of the Bitbucket repository name."""
+
+        self.check_markdown(
+            r'https://bitbucket.org/user/repo/',
+            r'<p><a class="magiclink magiclink-bitbucket magiclink-repository" href="https://bitbucket.org/user/repo/" title="Bitbucket Repository: user/repo">user/repo</a></p>'  # noqa: E501
+        )
+
+    def test_custom_bitbucket(self):
+        """Test that the slash is not part of the repository name for a custom Bitbucket host."""
+
+        self.check_markdown(
+            r'http://bucket.test.com/user/repo/',
+            r'<p><a class="magiclink magiclink-test magiclink-repository" href="http://bucket.test.com/user/repo/" title="Test Repository: user/repo">user/repo</a></p>'  # noqa: E501
+        )
+
+    def test_github_and_gitlab(self):
+        """Test that GitHub and GitLab behave the same way."""
+
+        self.check_markdown(
+            r'https://github.com/user/repo/',
+            r'<p><a class="magiclink magiclink-github magiclink-repository" href="https://github.com/user/repo/" title="GitHub Repository: user/repo">user/repo</a></p>'  # noqa: E501
+        )
+        self.check_markdown(
+            r'https://gitlab.com/user/repo/',
+            r'<p><a class="magiclink magiclink-gitlab magiclink-repository" href="https://gitlab.com/user/repo/" title="GitLab Repository: user/repo">user/repo</a></p>'  # noqa: E501
+        )
+
+
 class TestMagicLinkHttpShortenerHideProtocol(util.MdCase):
     """Test `http` shortening when the protocol is hidden."""
 

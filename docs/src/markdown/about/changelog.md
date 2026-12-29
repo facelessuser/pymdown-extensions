@@ -7,6 +7,8 @@ icon: lucide/scroll-text
 
 -   **FIX**: MagicLink: Keep the default exclusions for a custom host when overriding the exclusions for an
     unrelated provider.
+-   **FIX**: MagicLink: Do not include the trailing slash in the text and title of shortened Bitbucket repository
+    links.
 -   **FIX**: Snippets: Decode downloaded content before splitting it into lines so that snippets encoded in
     UTF-16 are read correctly.
 
