@@ -163,6 +163,14 @@ def arithmatex_fenced_format(**kwargs):
         return partial(_fence_mathjax_format, tag=tag, preview=preview)
 
 
+
+def _validate_wrap(name, wrap):
+    """Return the wrap as an (open, close) pair, rejecting anything else with a clear error."""
+
+    if not isinstance(wrap, (list, tuple)) or len(wrap) != 2 or not all(isinstance(part, str) for part in wrap):
+        raise ValueError(f"{name} must be a list of two strings ['open', 'close'], got {wrap!r}")
+    return wrap
+
 class InlineArithmatexPattern(InlineProcessor):
     """Arithmatex inline pattern handler."""
 
@@ -173,7 +181,7 @@ class InlineArithmatexPattern(InlineProcessor):
 
         # Generic setup
         self.generic = config.get('generic', False)
-        wrap = config.get('tex_inline_wrap', ["\\(", "\\)"])
+        wrap = _validate_wrap('tex_inline_wrap', config.get('tex_inline_wrap', ["\\(", "\\)"]))
         self.wrap = (
             wrap[0].replace('{', '{{').replace('}', '}}') + '{}' + wrap[1].replace('{', '{{').replace('}', '}}')
         )
@@ -272,7 +280,7 @@ class BlockArithmatexProcessor(BlockProcessor):
 
         # Generic setup
         self.generic = config.get('generic', False)
-        wrap = config.get('tex_block_wrap', ['\\[', '\\]'])
+        wrap = _validate_wrap('tex_block_wrap', config.get('tex_block_wrap', ['\\[', '\\]']))
         self.wrap = (
             wrap[0].replace('{', '{{').replace('}', '}}') + '{}' + wrap[1].replace('{', '{{').replace('}', '}}')
         )

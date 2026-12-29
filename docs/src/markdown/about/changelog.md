@@ -5,6 +5,9 @@ icon: lucide/scroll-text
 
 ## Unreleased
 
+-   **FIX**: Arithmatex: Reject a `tex_inline_wrap` or `tex_block_wrap` that is not a list of two strings with a
+    clear `ValueError` instead of an `IndexError` or silently ignoring extra items.
+
 -   **ENHANCE**: InlineHilite: Greatly improve speed when a paragraph contains many unmatched runs of backticks.
 -   **FIX**: MagicLink: Keep the default exclusions for a custom host when overriding the exclusions for an
     unrelated provider.
