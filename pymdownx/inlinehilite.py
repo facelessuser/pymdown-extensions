@@ -26,6 +26,7 @@ from .highlight import PygmentsVersionError
 BACKTICK_CODE_RE = r'(?:(?<!\\)((?:\\{2})+)(?=`+)|(?<!\\)`)'
 ESCAPED_BSLASH = '{}{}{}'.format(md_util.STX, ord('\\'), md_util.ETX)
 DOUBLE_BSLASH = '\\\\'
+RE_TICKS = re.compile(r'`+')
 
 
 class InlineHiliteException(Exception):
@@ -86,6 +87,12 @@ class InlineHilitePattern(InlineProcessor):
                 )
 
         self.get_hl_settings = False
+
+        # The text the backtick runs were last indexed for, starting from the last handled match.
+        self.indexed = ''
+        # The runs of backticks in that text by length, last run first. Each is held as the distance from its
+        # end to the end of the text, which does not change as earlier spans are replaced with placeholders.
+        self.runs = {}
 
     def extend_custom_inline(self, name, formatter):
         """Extend SuperFences with the given name, language, and formatter."""
@@ -170,9 +177,26 @@ class InlineHilitePattern(InlineProcessor):
                     value = self.md.htmlStash.store(value)
                 return value
 
+    def index_runs(self, start: int, text: str) -> None:
+        """
+        Index the backtick runs from `start` to the end of the text.
+
+        The index is kept as long as we are only moving forward through the same text. Python Markdown may have us
+        process another text in between, such as the tail of an element returned by a custom formatter.
+        """
+
+        remaining = text[start:]
+        if not self.indexed.endswith(remaining):
+            self.runs = {}
+            last = len(remaining)
+            for m in reversed(list(RE_TICKS.finditer(remaining))):
+                self.runs.setdefault(m.end() - m.start(), []).append(last - m.end())
+        self.indexed = remaining
+
     def find_code_spans(self, start: int, text: str) -> tuple[int, int | None]:
         """Find code spans."""
 
+        self.index_runs(start, text)
         last = len(text)
 
         # Get the maximum starting ticks
@@ -181,34 +205,14 @@ class InlineHilitePattern(InlineProcessor):
             max_ticks += 1
             start += 1
 
-        longest_span = 0
-        end = 0
-
-        # Find an ending span of backticks that matches our opening
-        i = start
-        while i < last:
-            span_length = 0
-            while i < last and text[i] == '`':
-                span_length += 1
-                i += 1
-                continue
-            if not span_length:
-                i += 1
-                continue
-
-            # Did we find the end?
-            if max_ticks == span_length:
-                return start, i - span_length
-
-            # Track the longest span of backticks we find as a fallback.
-            if longest_span < span_length < max_ticks:
-                longest_span = span_length
-                end = i
-
-        # Since we didn't find an exact matching start and end,
-        # adjust start to match the largest end we could calculate.
-        if 0 < longest_span < max_ticks:
-            return start - (max_ticks - longest_span), end - longest_span
+        # Use as many of the starting ticks as a later run of the same length can close.
+        # Runs that are behind us can't close a later span either, so drop them.
+        for ticks in range(max_ticks, 0, -1):
+            runs = self.runs.get(ticks, [])
+            while runs and runs[-1] >= last - start:
+                runs.pop()
+            if runs:
+                return start - (max_ticks - ticks), last - runs[-1] - ticks
 
         # We could not find a suitable pairing
         return start, None

@@ -1,5 +1,6 @@
 """Test cases for Highlight."""
 from .. import util
+import xml.etree.ElementTree as etree
 import pymdownx.arithmatex as arithmatex
 from pymdownx.inlinehilite import InlineHiliteException
 
@@ -171,6 +172,47 @@ class TestInlineHilite(util.MdCase):
         self.check_markdown(
             '``x````y````',
             '<p>``x<code class="inlinehilite">y</code></p>'
+        )
+
+    def test_many_unmatched_runs(self):
+        """Test many runs that have nothing to pair with."""
+
+        runs = ' '.join('`' * i for i in range(1, 50))
+        self.check_markdown(runs, f'<p>{runs}</p>')
+
+
+class TestInlineHiliteNested(util.MdCase):
+    """Test code spans in the output of a custom formatter."""
+
+    @staticmethod
+    def _format(src, language, class_name, md):
+        """Return an element with a tail that Python Markdown will parse for code spans."""
+
+        el = etree.Element('span')
+        etree.SubElement(el, 'b').tail = src.replace("'", '`')
+        return el
+
+    extension = ['pymdownx.highlight', 'pymdownx.inlinehilite']
+    extension_configs = {
+        'pymdownx.inlinehilite': {
+            'custom_inline': [{'name': 'nest', 'class': 'nest', 'format': _format}]
+        }
+    }
+
+    def test_nested(self):
+        """Test that parsing the nested text does not affect the spans that follow."""
+
+        self.check_markdown(
+            "`#!nest ''a'' 'b'` ``c`` `d`",
+            '<p><span><b></b><code>a</code> <code>b</code></span> <code>c</code> <code>d</code></p>'
+        )
+
+    def test_nested_same_text(self):
+        """Test nested text that is the same as the text that follows."""
+
+        self.check_markdown(
+            "`#!nest 'a'` `a`",
+            '<p><span><b></b><code>a</code></span> <code>a</code></p>'
         )
 
 

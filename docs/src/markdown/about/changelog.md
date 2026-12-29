@@ -5,6 +5,7 @@ icon: lucide/scroll-text
 
 ## Unreleased
 
+-   **ENHANCE**: InlineHilite: Greatly improve speed when a paragraph contains many unmatched runs of backticks.
 -   **FIX**: MagicLink: Keep the default exclusions for a custom host when overriding the exclusions for an
     unrelated provider.
 -   **FIX**: MagicLink: Do not include the trailing slash in the text and title of shortened Bitbucket repository
