@@ -7,6 +7,8 @@ icon: lucide/scroll-text
 
 -   **FIX**: Snippets: Decode downloaded content before splitting it into lines so that snippets encoded in
     UTF-16 are read correctly.
+-   **FIX**: MagicLink: Do not treat the query or fragment of a link, such as `https://github.com/user/repo#readme`, as
+    part of the repository name. As with issue links, these links are no longer shortened.
 
 ## 14.1
 
