@@ -927,7 +927,7 @@ class MagiclinkPattern(LinkInlineProcessor):
         el.set("href", self.unescape(href.strip()))
 
         # Bare `www.` links are never shortened, even if hiding the protocol makes `http://www.` links look the same.
-        if not m.group('www') and self.config.get('repo_url_shortener', False):
+        if not m.group('www') and (self.config['repo_url_shortener'] or self.config['social_url_shortener']):
             el.set('magiclink', str(MAGIC_LINK))
 
         return el, start, end
@@ -945,7 +945,7 @@ class MagiclinkAutoPattern(InlineProcessor):
         if self.config['hide_protocol']:
             el.text = md_util.AtomicString(el.text[el.text.find("://") + 3:])
 
-        if self.config.get('repo_url_shortener', False):
+        if self.config['repo_url_shortener'] or self.config['social_url_shortener']:
             el.set('magiclink', str(MAGIC_AUTO_LINK))
 
         return el, m.start(0), m.end(0)
