@@ -28,6 +28,8 @@ icon: lucide/scroll-text
     follows the list.
 -   **FIX**: ProgressBar: Fix a crash on fractions with numbers too large for a float.
 -   **FIX**: Blocks: Keep a list item's text before a nested list when a block follows the list without a blank line.
+-   **FIX**: PathConverter: Preserve the last segment of a relative link when it names the output directory
+    or one of its parents without a trailing slash.
 
 ## 14.1
 
