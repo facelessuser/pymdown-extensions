@@ -1953,6 +1953,11 @@ class TestBlocksCaptionAutoLevel(util.MdCase):
             /// figure-caption | 4.3.1
             Caption None
             ///
+
+            Paragraph
+            /// figure-caption
+            Caption 3
+            ///
             """,
             """
             <figure id="__figure-caption_1">
@@ -1967,10 +1972,16 @@ class TestBlocksCaptionAutoLevel(util.MdCase):
             <p><span class="caption-prefix">Figure 2.3.</span> Caption 2.3</p>
             </figcaption>
             </figure>
-            <figure id="__figure-caption_4_3_1">
+            <figure>
             <p>Paragraph</p>
             <figcaption>
-            <p><span class="caption-prefix">Figure 4.3.1.</span> Caption None</p>
+            <p>Caption None</p>
+            </figcaption>
+            </figure>
+            <figure id="__figure-caption_3">
+            <p>Paragraph</p>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 3.</span> Caption 3</p>
             </figcaption>
             </figure>
             """,
