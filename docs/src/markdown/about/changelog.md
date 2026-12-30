@@ -17,6 +17,8 @@ icon: lucide/scroll-text
     longer shortened.
 -   **FIX**: Snippets: Decode downloaded content before splitting it into lines so that snippets encoded in
     UTF-16 are read correctly.
+-   **FIX**: Keys: Split the `class` option on any whitespace so empty or whitespace-only values omit the `class`
+    attribute and extra spaces are normalized.
 
 ## 14.1
 
