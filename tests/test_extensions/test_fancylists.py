@@ -204,6 +204,75 @@ class TestFancyLists(util.MdCase):
             True
         )
 
+    def test_ordered_generic_no_inherit_paren_to_dot(self):
+        """Test that a generic list with a dot does not inherit the type of a list with a parenthesis."""
+
+        self.check_markdown(
+            """
+            A)  Item A
+            B)  Item B
+
+            #.  Item 1
+            #.  Item 2
+            """,
+            """
+            <ol type="A">
+            <li>Item A</li>
+            <li>Item B</li>
+            </ol>
+            <ol type="1">
+            <li>Item 1</li>
+            <li>Item 2</li>
+            </ol>
+            """,
+            True
+        )
+
+    def test_ordered_generic_no_inherit_dot_to_paren(self):
+        """Test that a generic list with a parenthesis does not inherit the type of a list with a dot."""
+
+        self.check_markdown(
+            """
+            i.  Item 1
+            ii. Item 2
+            #)  Item 1
+            2)  Item 2
+            """,
+            """
+            <ol type="i">
+            <li>Item 1</li>
+            <li>Item 2</li>
+            </ol>
+            <ol type="1">
+            <li>Item 1</li>
+            <li>Item 2</li>
+            </ol>
+            """,
+            True
+        )
+
+    def test_ordered_generic_inherit_after_blank_line(self):
+        """Test that a generic item still inherits the type after a blank line if the convention is the same."""
+
+        self.check_markdown(
+            """
+            a)  Item a
+
+            #)  Item b
+            """,
+            """
+            <ol type="a">
+            <li>
+            <p>Item a</p>
+            </li>
+            <li>
+            <p>Item b</p>
+            </li>
+            </ol>
+            """,
+            True
+        )
+
     def test_roman(self):
         """Test Roman numeral lists."""
 
