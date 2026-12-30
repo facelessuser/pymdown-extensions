@@ -121,7 +121,7 @@ class KeysPattern(InlineProcessor):
 
         self.ksep = config['separator']
         self.strict = config['strict']
-        self.classes = config['class'].split(' ')
+        self.classes = config['class'].split()
         self.map = self.merge(keymap.keymap, config['key_map'])
         self.aliases = keymap.aliases
         self.camel = config['camel_case']

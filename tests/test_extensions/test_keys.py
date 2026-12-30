@@ -1,4 +1,6 @@
 """Test cases for Keys."""
+import unittest
+import markdown
 from .. import util
 
 
@@ -99,4 +101,35 @@ class TestKeysAliasPriority(util.MdCase):
         self.check_markdown(
             '++ctrl++',
             '<p><span class="keys"><kbd class="key-control">Control</kbd></span></p>'
+        )
+
+
+class TestKeysClassOption(unittest.TestCase):
+    """Test how the `class` option handles empty and extra whitespace values."""
+
+    def test_empty_class_omitted(self):
+        """Test that an empty `class` value omits the `class` attribute."""
+
+        for value in ('', '   '):
+            html = markdown.markdown(
+                '++ctrl+a++',
+                extensions=['pymdownx.keys'],
+                extension_configs={'pymdownx.keys': {'class': value}}
+            )
+            self.assertEqual(
+                html,
+                '<p><span><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-a">A</kbd></span></p>'
+            )
+
+    def test_extra_whitespace_normalized(self):
+        """Test that leading, trailing, and repeated spaces in `class` are normalized."""
+
+        html = markdown.markdown(
+            '++ctrl+a++',
+            extensions=['pymdownx.keys'],
+            extension_configs={'pymdownx.keys': {'class': '  keys   custom\t'}}
+        )
+        self.assertEqual(
+            html,
+            '<p><span class="keys custom"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-a">A</kbd></span></p>'  # noqa: E501
         )
