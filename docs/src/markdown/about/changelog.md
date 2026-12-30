@@ -17,6 +17,7 @@ icon: lucide/scroll-text
     longer shortened.
 -   **FIX**: Snippets: Decode downloaded content before splitting it into lines so that snippets encoded in
     UTF-16 are read correctly.
+-   **FIX**: Snippets: Report missing sections in empty files when `check_paths` is enabled.
 
 ## 14.1
 

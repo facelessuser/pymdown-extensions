@@ -508,7 +508,8 @@ class SnippetPreprocessor(Preprocessor):
     def select_snippet_lines(self, lines, target):
         """Select the lines requested by the target (line ranges or section)."""
 
-        if not lines:
+        # Even an empty file must be checked for a requested section.
+        if not lines and not (self.check_paths and target['section']):
             return lines
         if target['start'] and target['end']:
             return self.extract_lines(target['start'], target['end'], lines)
