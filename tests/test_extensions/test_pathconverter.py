@@ -17,6 +17,18 @@ class TestRelative(util.MdCase):
         }
     }
 
+    def test_link_to_output_path(self):
+        """Keep a final segment that matches the output directory unless it has a trailing slash."""
+
+        self.check_markdown(
+            '[page](../../tests?lang=en#intro)',
+            '<p><a href="../tests?lang=en#intro">page</a></p>'
+        )
+        self.check_markdown(
+            '[directory](../../tests/)',
+            '<p><a href="./">directory</a></p>'
+        )
+
     def test_directory_link(self):
         """Keep the directory slash before a query and fragment."""
 

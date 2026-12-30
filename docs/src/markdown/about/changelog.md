@@ -5,6 +5,8 @@ icon: lucide/scroll-text
 
 ## Unreleased
 
+-   **FIX**: PathConverter: Preserve the last segment of a relative link when it names the output directory
+    or one of its parents without a trailing slash.
 -   **ENHANCE**: InlineHilite: Greatly improve speed when a paragraph contains many unmatched runs of backticks.
 -   **FIX**: MagicLink: Keep the default exclusions for a custom host when overriding the exclusions for an
     unrelated provider.

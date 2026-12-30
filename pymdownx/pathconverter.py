@@ -95,13 +95,15 @@ def split_segments(path):
     return [segment for segment in path.split('/') if segment]
 
 
-def relative_url(path, start):
+def relative_url(path, start, directory):
     """Get the URL path relative to the start, comparing segments the way the file system does."""
 
     segments = split_segments(path)
     start_segments = split_segments(start)
+    # Only directories can be shared. A link to /guide from /guide/ needs ../guide, not a dot.
+    directories = segments if directory else segments[:-1]
     common = 0
-    for s1, s2 in zip(segments, start_segments, strict=False):
+    for s1, s2 in zip(directories, start_segments, strict=False):
         if os.path.normcase(unquote(s1)) != os.path.normcase(unquote(s2)):
             break
         common += 1
@@ -146,7 +148,7 @@ def repl_relative(m, base_path, relative_path):
             start_drive, start = join_url(os.path.abspath(relative_path), '')
             # There is no relative path between different drives
             if os.path.normcase(drive) == os.path.normcase(start_drive):
-                path = relative_url(path, start)
+                path = relative_url(path, start, directory)
                 if directory:
                     path += '/'
                 link = '{}"{}"'.format(
