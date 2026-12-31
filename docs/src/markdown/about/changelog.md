@@ -19,6 +19,8 @@ icon: lucide/scroll-text
     UTF-16 are read correctly.
 -   **FIX**: FancyLists: A generic list marker, such as `#.`, no longer inherits the type of the list directly before it
     if that list uses the other convention, such as `B)`. It now starts a decimal list, as documented.
+-   **FIX**: SmartSymbols: Convert ordinal numbers with a thousands separator if the last group starts with a zero, such
+    as `1,000th` and `10,001st`. `1,100th` was already converted.
 
 ## 14.1
 

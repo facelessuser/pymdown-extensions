@@ -50,11 +50,12 @@ RE_REG = ("smart-registered", r'\(r\)', r'&reg;')
 RE_PLUSMINUS = ("smart-plus-minus", r'\+/-', r'&plusmn;')
 RE_NOT_EQUAL = ("smart-not-equal", r'=/=', r'&ne;')
 RE_CARE_OF = ("smart-care-of", r'\bc/o\b', r'&#8453;')
+# After a thousands separator, the last group can start with zeros: `1,000th`, `10,001st`.
 RE_ORDINAL_NUMBERS = (
     "smart-ordinal-numbers",
     r'''(?x)
     \b
-    (?P<leading>(?:[1-9][0-9]*)?)
+    (?P<leading>(?:(?<=[0-9],)[0-9]{2}|[1-9][0-9]*)?)
     (?P<tail>(?<=1)(?:1|2|3)th|(?<!1)1st|(?<!1)2nd|(?<!1)3rd|[04-9]th)
     \b
     ''',
