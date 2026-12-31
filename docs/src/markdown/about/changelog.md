@@ -17,6 +17,8 @@ icon: lucide/scroll-text
     longer shortened.
 -   **FIX**: Snippets: Decode downloaded content before splitting it into lines so that snippets encoded in
     UTF-16 are read correctly.
+-   **FIX**: FancyLists: A generic list marker, such as `#.`, no longer inherits the type of the list directly before it
+    if that list uses the other convention, such as `B)`. It now starts a decimal list, as documented.
 -   **FIX**: Details, Tabbed: Keep the parent item's text and checkbox before a nested list when a paragraph
     follows the list.
 
