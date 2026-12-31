@@ -81,6 +81,26 @@ class TestProgressBar(util.MdCase):
         self.assertIsNone(pattern.search('[=50% "a ' * 50000))
         self.assertEqual(sum(1 for _ in pattern.finditer('[=50%]{ ' * 50000)), 50000)
 
+    def test_large_fraction_overflow(self):
+        """Test that fractions with values overflowing float do not produce NaN or crash."""
+
+        big = '1' + '0' * 310
+        big2 = '2' + '0' * 310
+        self.check_markdown(
+            f'[=={big}/{big}]',
+            '<p>\n<div class="progress progress-100plus">\n'
+            '<div class="progress-bar" style="width:100.00%">\n'
+            '<p class="progress-label"></p>\n'
+            '</div>\n</div>\n</p>'
+        )
+        self.check_markdown(
+            f'[=={big}/{big2}]',
+            '<p>\n<div class="progress progress-40plus">\n'
+            '<div class="progress-bar" style="width:50.00%">\n'
+            '<p class="progress-label"></p>\n'
+            '</div>\n</div>\n</p>'
+        )
+
 
 class TestProgressBarAttrList(util.MdCase):
     """Tests for ProgressBar with attribute lists."""

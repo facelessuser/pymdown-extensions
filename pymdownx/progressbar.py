@@ -106,6 +106,8 @@ THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABI
 CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 """
+from decimal import Decimal
+import math
 from markdown import Extension
 from markdown.inlinepatterns import InlineProcessor, dequote
 import xml.etree.ElementTree as etree
@@ -200,6 +202,10 @@ class ProgressBarPattern(InlineProcessor):
                 den = 0.0
             if den == 0.0:
                 value = 0.0
+            elif math.isinf(num) or math.isinf(den):
+                num_d = Decimal(m.group('frac_num'))
+                den_d = Decimal(m.group('frac_den'))
+                value = 0.0 if den_d == 0 else float(min((num_d / den_d) * 100, Decimal(100)))
             else:
                 value = (num / den) * 100.0
 
