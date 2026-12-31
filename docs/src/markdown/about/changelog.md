@@ -15,9 +15,11 @@ icon: lucide/scroll-text
 -   **FIX**: MagicLink: Do not treat the query or fragment of a link, such as `https://github.com/user/repo#readme`, as
     part of the repository name, or as part of the title in Bitbucket issue and pull request links. These links are no
     longer shortened.
+-   **FIX**: Snippets: Report missing sections in empty files when `check_paths` is enabled.
 -   **FIX**: Snippets: Decode downloaded content before splitting it into lines so that snippets encoded in
     UTF-16 are read correctly.
--   **FIX**: Snippets: Report missing sections in empty files when `check_paths` is enabled.
+-   **FIX**: FancyLists: A generic list marker, such as `#.`, no longer inherits the type of the list directly before it
+    if that list uses the other convention, such as `B)`. It now starts a decimal list, as documented.
 
 ## 14.1
 
