@@ -68,11 +68,11 @@ def _ranged_number(
     """Check the range of the given number type."""
 
     _value = number_type(value)
-    if minimum is not None and _value < minimum:
-        raise ValueError(f'{_value} is not greater than {minimum}')
+    if minimum is not None and not (_value >= minimum):
+        raise ValueError(f'{_value} is not greater than or equal to {minimum}')
 
-    if maximum is not None and _value > maximum:
-        raise ValueError(f'{_value} is not greater than {minimum}')
+    if maximum is not None and not (_value <= maximum):
+        raise ValueError(f'{_value} is not less than or equal to {maximum}')
 
     return _value
 
@@ -80,7 +80,7 @@ def _ranged_number(
 def type_number(value: Any) -> int | float:
     """Ensure type number or fail."""
 
-    if not isinstance(value, (float, int)):
+    if isinstance(value, bool) or not isinstance(value, (float, int)):
         raise ValueError(f"Could not convert type {type(value)} to a number")
 
     return value
@@ -89,7 +89,7 @@ def type_number(value: Any) -> int | float:
 def type_integer(value: Any) -> int:
     """Ensure type integer or fail."""
 
-    if isinstance(value, int):
+    if isinstance(value, int) and not isinstance(value, bool):
         return value
 
     if not isinstance(value, float) or not value.is_integer():
