@@ -92,18 +92,15 @@ def parse_selectors(selector, require_tag=True):
             raise ValueError('Invalid tag name')
         end = m.end()
 
-    found_id = False
     while end < eol:
         for atype, pat in ATTRIBUTES.items():
             m = pat.match(selector, end)
             if m is not None:
                 if atype == 'id':
-                    if not found_id:
-                        attrs[atype] = css_unescape(m.group(0)[1:])
-                        end = m.end()
-                        found_id = True
-                    else:
+                    if atype in attrs:
                         raise ValueError('Only one ID is allowed')
+                    attrs[atype] = css_unescape(m.group(0)[1:])
+                    end = m.end()
                 elif atype == 'class':
                     if atype not in attrs:
                         attrs[atype] = [css_unescape(m.group(0)[1:])]
@@ -130,8 +127,9 @@ def parse_selectors(selector, require_tag=True):
                                     attrs[name].extend(value)
                                 else:
                                     attrs[name] = value
+                        elif name == 'id' and name in attrs:
+                            raise ValueError('Only one ID is allowed')
                         else:
-                            value = value
                             attrs[name] = value
                         start = m2.end()
                         m2 = RE_ATTR.match(selector, start)

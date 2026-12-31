@@ -350,6 +350,22 @@ class TestBlocksHTML(util.MdCase):
             True
         )
 
+    def test_multiple_ids(self):
+        """Reject multiple IDs regardless of which selector syntax supplies them."""
+
+        for selector in ('#one[id=two]', '[id=one]#two', '[id=one ID=two]', R'[id=one][\69 d=two]'):
+            with self.subTest(selector=selector):
+                text = f'/// html | div{selector}\ncontent\n///'
+                self.check_markdown(text, f'<p>{text}</p>')
+
+    def test_id_attribute(self):
+        """Allow one ID alongside shorthand and attribute classes."""
+
+        self.check_markdown(
+            '/// html | div.a[ID=one class=b]\ncontent\n///',
+            '<div class="a b" id="one">\n<p>content</p>\n</div>'
+        )
+
     def test_multi_class(self):
         """Test multiple classes."""
 
