@@ -6,7 +6,7 @@ icon: lucide/scroll-text
 ## Unreleased
 
 -   **ENHANCE**: InlineHilite: Greatly improve speed when a paragraph contains many unmatched runs of backticks.
--   **FIX**: Blocks: Ranged number validators now reject NaN when a minimum or maximum is set.
+-   **FIX**: Blocks: Ranged number validators now reject `NaN` when a minimum or maximum is set.
 -   **FIX**: Blocks: Fix the error message when a value exceeds the maximum of a ranged number validator.
 -   **FIX**: MagicLink: Keep the default exclusions for a custom host when overriding the exclusions for an
     unrelated provider.
