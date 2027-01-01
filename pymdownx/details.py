@@ -167,12 +167,12 @@ class DetailsProcessor(BlockProcessor):
             else:
                 summary.text = title
         else:
-            # Sibling is a list item, but we need to wrap it's content should be wrapped in <p>
             if sibling.tag in ('li', 'dd') and sibling.text:
-                text = sibling.text
+                # Keep the item's opening text before any nested list.
+                p = etree.Element('p')
+                p.text = sibling.text
                 sibling.text = ''
-                p = etree.SubElement(sibling, 'p')
-                p.text = text
+                sibling.insert(0, p)
 
             div = sibling
 
