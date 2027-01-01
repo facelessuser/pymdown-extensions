@@ -23,6 +23,7 @@ icon: lucide/scroll-text
     UTF-16 are read correctly.
 -   **FIX**: FancyLists: A generic list marker, such as `#.`, no longer inherits the type of the list directly before it
     if that list uses the other convention, such as `B)`. It now starts a decimal list, as documented.
+-   **FIX**: ProgressBar: Fix a crash on fractions with numbers too large for a float.
 
 ## 14.1
 
