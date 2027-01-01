@@ -329,6 +329,34 @@ class TestBlocksAdmonitions(util.MdCase):
             f'<div class="admonition note">\n<p class="admonition-title">{title}</p>\n<p>Content.</p>\n</div>'
         )
 
+    def test_after_nested_list(self):
+        """Keep the item's text before a nested list when a block follows the list."""
+
+        self.check_markdown(
+            R'''
+            - A
+                - B
+                /// note
+                Content
+                ///
+            ''',
+            r'''
+            <ul>
+            <li>
+            <p>A</p>
+            <ul>
+            <li>B</li>
+            </ul>
+            <div class="admonition note">
+            <p class="admonition-title">Note</p>
+            <p>Content</p>
+            </div>
+            </li>
+            </ul>
+            ''',
+            True
+        )
+
 
 class TestAdmonitionSaneHeaders(util.MdCase):
     """Test Admonition with SaneHeaders."""

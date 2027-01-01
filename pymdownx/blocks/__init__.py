@@ -730,12 +730,12 @@ class BlocksProcessor(BlockProcessor):
                 blocks.insert(0, block)
 
             # Ensure a "tight" parent list item is converted to "loose".
-            if parent is not None and parent.tag in ('li', 'dd'):  # pragma: no cover
-                text = parent.text
-                if parent.text:
-                    parent.text = ''
-                    p = etree.SubElement(parent, 'p')
-                    p.text = text
+            if parent is not None and parent.tag in ('li', 'dd') and parent.text:
+                # Keep the item's opening text before any nested list.
+                p = etree.Element('p')
+                p.text = parent.text
+                parent.text = ''
+                parent.insert(0, p)
 
             # Create the block element
             el = generic_block._create(parent)
