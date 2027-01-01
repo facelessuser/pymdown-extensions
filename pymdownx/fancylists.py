@@ -361,7 +361,8 @@ class FancyOListProcessor(BlockProcessor):
 
         # Determine numbering: numerical, roman numerical, alphabetic, or `#` numerical placeholder.
         if value == '#':
-            list_type += fancy_type.split('-', 1)[1] if fancy_type else 'decimal'
+            # Only inherit the type if the current list uses the same convention, otherwise this starts a new list.
+            list_type += fancy_type.split('-', 1)[1] if fancy_type.startswith(list_type) else 'decimal'
         elif value.isdigit():
             list_type += 'decimal'
         elif len(value) == 1 and value.isalpha():

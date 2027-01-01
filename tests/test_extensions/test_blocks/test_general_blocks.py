@@ -71,6 +71,12 @@ class TestTypeFunctions(unittest.TestCase):
             block.type_ranged_number(3, None)(2.3)
         with self.assertRaises(ValueError):
             block.type_ranged_number(3, 8)('string')
+        with self.assertRaises(ValueError):
+            block.type_ranged_number(3, 8)(float('nan'))
+        with self.assertRaises(ValueError):
+            block.type_ranged_number(None, 8)(float('nan'))
+        with self.assertRaisesRegex(ValueError, '8'):
+            block.type_ranged_number(None, 8)(9.2)
 
     def test_type_ranged_integer(self):
         """Test `type_ranged_integer`."""

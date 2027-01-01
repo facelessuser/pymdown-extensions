@@ -8,6 +8,8 @@ icon: lucide/scroll-text
 -   **ENHANCE**: Arithmatex: Reject a `tex_inline_wrap` or `tex_block_wrap` that is not a list of two strings with a
     clear `ValueError` instead of an `IndexError` or silently ignoring extra items.
 -   **ENHANCE**: InlineHilite: Greatly improve speed when a paragraph contains many unmatched runs of backticks.
+-   **FIX**: Blocks: Ranged number validators now reject `NaN` when a minimum or maximum is set.
+-   **FIX**: Blocks: Fix the error message when a value exceeds the maximum of a ranged number validator.
 -   **FIX**: MagicLink: Keep the default exclusions for a custom host when overriding the exclusions for an
     unrelated provider.
 -   **FIX**: MagicLink: Do not include the trailing slash in the text and title of shortened Bitbucket repository
@@ -19,6 +21,8 @@ icon: lucide/scroll-text
     longer shortened.
 -   **FIX**: Snippets: Decode downloaded content before splitting it into lines so that snippets encoded in
     UTF-16 are read correctly.
+-   **FIX**: FancyLists: A generic list marker, such as `#.`, no longer inherits the type of the list directly before it
+    if that list uses the other convention, such as `B)`. It now starts a decimal list, as documented.
 
 ## 14.1
 
