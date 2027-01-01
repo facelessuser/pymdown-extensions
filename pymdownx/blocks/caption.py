@@ -242,6 +242,8 @@ class CaptionTreeprocessor(Treeprocessor):
                     new_stack = len(fig_num) - 1
                     state.level = new_stack - stack
                     stack = new_stack
+                    if self.auto_level and stack >= self.auto_level:
+                        continue
 
                 # Levels add up when figures are nested, so limit the combined depth as well.
                 # Anything deeper is numbered as if it was at the deepest level.

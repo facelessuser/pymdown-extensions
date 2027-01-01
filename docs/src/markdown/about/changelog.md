@@ -5,6 +5,7 @@ icon: lucide/scroll-text
 
 ## Unreleased
 
+-   **FIX**: Blocks.Caption: Honor the automatic level limit when a figure has a manual number.
 -   **ENHANCE**: Arithmatex: Reject a `tex_inline_wrap` or `tex_block_wrap` that is not a list of two strings with a
     clear `ValueError` instead of an `IndexError` or silently ignoring extra items.
 -   **ENHANCE**: InlineHilite: Greatly improve speed when a paragraph contains many unmatched runs of backticks.
