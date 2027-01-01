@@ -1057,6 +1057,18 @@ class TestMagicLinkHttpShortenerInternal(util.MdCase):
                     f'<p><a class="magiclink magiclink-github magiclink-issue" href="{base}github.com/facelessuser/Rummage/issues/1" title="GitHub Issue: facelessuser/Rummage #1">Rummage#1</a></p>'  # noqa: E501
                 )
 
+    def test_mixed_case_host(self):
+        """Match the configured repository and user regardless of host casing."""
+
+        for repo, text in (('pymdown-extensions', '#1'), ('Rummage', 'Rummage#1')):
+            with self.subTest(repo=repo):
+                url = f'https://GitHub.com/facelessuser/{repo}/issues/1'
+                self.check_markdown(
+                    url,
+                    f'<p><a class="magiclink magiclink-github magiclink-issue" href="{url}" '
+                    f'title="GitHub Issue: facelessuser/{repo} #1">{text}</a></p>'
+                )
+
     def test_other_user(self):
         """Test that links to other users and providers are not internal."""
 

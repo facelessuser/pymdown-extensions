@@ -724,9 +724,10 @@ class MagicShortenerTreeprocessor(Treeprocessor):
         return value, link_type
 
     def get_link_base(self, provider_type, match):
-        """Get the base of the link without the protocol and `www.`."""
+        """Get the link base with a lowercase host and the original path."""
 
-        return RE_BASE_PREFIX.sub('', match.group(provider_type + '_base'))
+        host, sep, path = RE_BASE_PREFIX.sub('', match.group(provider_type + '_base')).partition('/')
+        return host.lower() + sep + path
 
     def is_my_repo(self, provider_type, match):
         """Check if link is from our specified user and repo."""
