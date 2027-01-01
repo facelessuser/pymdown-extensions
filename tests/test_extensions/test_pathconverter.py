@@ -872,6 +872,19 @@ class TestWindowsAbsFileScheme(util.MdCase):
         }
     }
 
+    def test_unc_share_root(self):
+        """A UNC share root works with or without a trailing separator."""
+
+        if util.is_win():
+            converter = self.md.postprocessors['path-converter']
+            html = '<a href="guide.html">Guide</a><img src="../logo.png">'
+            converter.config['base_path'] = r'\\server\share'
+            result = converter.run(html)
+            converter.config['base_path'] += '\\'
+            self.assertEqual(result, converter.run(html))
+            self.assertIn('/share/guide.html', result)
+            self.assertIn('/share/logo.png', result)
+
     def test_windows_root_conversion(self):
         """Test Windows c:/ Conversion."""
         if util.is_win():
