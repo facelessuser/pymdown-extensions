@@ -100,6 +100,20 @@ class TestProgressBar(util.MdCase):
             '<p class="progress-label"></p>\n'
             '</div>\n</div>\n</p>'
         )
+        self.check_markdown(
+            f'[=={big}/1]',
+            '<p>\n<div class="progress progress-100plus">\n'
+            '<div class="progress-bar" style="width:100.00%">\n'
+            '<p class="progress-label"></p>\n'
+            '</div>\n</div>\n</p>'
+        )
+        self.check_markdown(
+            f'[==1/{big}]',
+            '<p>\n<div class="progress progress-0plus">\n'
+            '<div class="progress-bar" style="width:0.00%">\n'
+            '<p class="progress-label"></p>\n'
+            '</div>\n</div>\n</p>'
+        )
 
 
 class TestProgressBarAttrList(util.MdCase):
