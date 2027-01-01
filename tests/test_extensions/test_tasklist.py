@@ -9,7 +9,7 @@ class TestTasklistDetails(util.MdCase):
     extension_configs = {}
 
     def test_parent_task_with_continuation(self):
-        """Keep the parent checkbox before a sublist when a paragraph follows it."""
+        """Keep the parent checkbox before a nested list when a paragraph follows it."""
 
         self.check_markdown(
             R'''
@@ -44,7 +44,7 @@ class TestTasklistTabbed(util.MdCase):
     extension_configs = {}
 
     def test_parent_task_with_continuation(self):
-        """Keep the parent checkbox before a sublist when a paragraph follows it."""
+        """Keep the parent checkbox before a nested list when a paragraph follows it."""
 
         self.check_markdown(
             R'''
