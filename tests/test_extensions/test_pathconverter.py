@@ -1,9 +1,83 @@
 """Test cases for PathConverter."""
 from .. import util
+import itertools
 import os
+import re
+import unittest
+from html import escape, unescape
+from urllib.parse import urljoin
+import markdown
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 PARENT_DIR = os.path.dirname(CURRENT_DIR)
+
+
+def convert(link, base_path, relative_path=None):
+    """Convert the link and return the new one. The link is made absolute if there is no relative path."""
+
+    md = markdown.Markdown(
+        extensions=['pymdownx.pathconverter'],
+        extension_configs={
+            'pymdownx.pathconverter': {
+                'base_path': base_path,
+                'relative_path': relative_path or '',
+                'absolute': relative_path is None
+            }
+        }
+    )
+    result = md.postprocessors['path-converter'].run(f'<a href="{escape(link)}">')
+    return unescape(re.fullmatch(r'<a href="(.*?)">', result).group(1))
+
+
+class TestSameTarget(unittest.TestCase):
+    """Test that a converted link always points to what the original link pointed to."""
+
+    DIRS = ('/', '/site', '/site/guide', '/site/guide/page', '/other')
+    SEGMENTS = ('..', '.', 'site', 'guide', 'page')
+    ENDS = ('', '/', '?a=1#b', '/?a=1#b')
+
+    @staticmethod
+    def resolve(directory, link):
+        """Resolve the link like a browser would for a page in the given directory."""
+
+        return urljoin('http://localhost' + directory.rstrip('/') + '/', link)
+
+    def test_same_target(self):
+        """Test all combinations of locations and links."""
+
+        links = [
+            '/'.join(segments) + end
+            for count in range(1, 4)
+            for segments in itertools.product(self.SEGMENTS, repeat=count)
+            for end in self.ENDS
+        ]
+
+        for base_path, relative_path in itertools.product(self.DIRS, (None, *self.DIRS)):
+            with self.subTest(base_path=base_path, relative_path=relative_path):
+                failed = []
+                for link in links:
+                    result = convert(link, base_path, relative_path)
+                    if self.resolve(relative_path or '/', result) != self.resolve(base_path, link):
+                        failed.append((link, result))
+                self.assertEqual(failed[:10], [])
+
+
+class TestRepeatedSlashes(unittest.TestCase):
+    """Test that repeated slashes are treated as one, as in a file path. Browsers would keep them."""
+
+    def test_repeated_slashes(self):
+        """Test repeated slashes in the path."""
+
+        for link, expected in (
+            ('a//b.html', 'a/b.html'),
+            ('a///b//', 'a/b/'),
+            ('a//../b.html', 'b.html'),
+            ('.//b.html', 'b.html'),
+            ('a//b.html?c//d#e//f', 'a/b.html?c//d#e//f')
+        ):
+            with self.subTest(link=link):
+                self.assertEqual(convert(link, '/site/guide'), '/site/guide/' + expected)
+                self.assertEqual(convert(link, '/site/guide', '/site'), 'guide/' + expected)
 
 
 class TestRelative(util.MdCase):
@@ -28,6 +102,12 @@ class TestRelative(util.MdCase):
             '[directory](../../tests/)',
             '<p><a href="./">directory</a></p>'
         )
+
+    def test_link_to_output_parent(self):
+        """Keep a final segment that matches a parent of the output directory unless it has a trailing slash."""
+
+        self.assertEqual(convert('../site#intro', '/site', '/site/guide'), '../../site#intro')
+        self.assertEqual(convert('../site/#intro', '/site', '/site/guide'), '../#intro')
 
     def test_directory_link(self):
         """Keep the directory slash before a query and fragment."""
@@ -1019,6 +1099,22 @@ class TestWindowsRelDrives(util.MdCase):
                 r'<a href="page.html">link</a>',
                 r'<p><a href="page.html">link</a></p>'
             )
+
+
+class TestWindowsRelUNC(unittest.TestCase):
+    """Test relative paths on a UNC share."""
+
+    def test_unc_share_root(self):
+        """Test a UNC share root, with and without a trailing separator, as either path."""
+
+        if util.is_win():
+            share = r'\\server\share'
+            for root in (share, share + '\\'):
+                with self.subTest(root=root):
+                    self.assertEqual(convert('page.html', root, root), 'page.html')
+                    self.assertEqual(convert('../page.html', root, root), 'page.html')
+                    self.assertEqual(convert('page.html', share + r'\docs', root), 'docs/page.html')
+                    self.assertEqual(convert('page.html', root, share + r'\docs'), '../page.html')
 
 
 class TestTags(util.MdCase):

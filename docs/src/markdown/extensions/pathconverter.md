@@ -34,6 +34,11 @@ PathConverter is also intelligent enough to only operate on the file portion of 
 following scenario:  `path/to/file.html#header-to-jump-to`.  In the example, `path/to/file.html` will be converted, but
 `#header-to-jump-to` will be left unaltered.
 
+Links keep pointing to the same location when converted, and a trailing slash is kept as `guide` and `guide/` are not the
+same link. The one exception is repeated slashes in the path. As links are expected to reference files, repeated slashes
+are treated as a single slash, just like in a file path: `a//b.html` is converted as `a/b.html`, and `a//../b.html` as
+`b.html`. Browsers would not ignore the additional slashes.
+
 As mentioned before, the use cases for something like this are limited, but if you have a situation that lends well to
 something like this, PathConverter can help.
 

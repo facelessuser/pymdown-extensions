@@ -30,6 +30,8 @@ icon: lucide/scroll-text
 -   **FIX**: Blocks: Keep a list item's text before a nested list when a block follows the list without a blank line.
 -   **FIX**: PathConverter: Preserve the last segment of a relative link when it names the output directory
     or one of its parents without a trailing slash.
+-   **FIX**: PathConverter: On Windows, fix links when `base_path` or `relative_path` is the root of a network share with
+    no trailing separator, such as `\\server\share`.
 
 ## 14.1
 
