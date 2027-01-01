@@ -68,11 +68,11 @@ def _ranged_number(
     """Check the range of the given number type."""
 
     _value = number_type(value)
-    if minimum is not None and _value < minimum:
-        raise ValueError(f'{_value} is not greater than {minimum}')
+    if minimum is not None and not (_value >= minimum):
+        raise ValueError(f'{_value} is not greater than or equal to {minimum}')
 
-    if maximum is not None and _value > maximum:
-        raise ValueError(f'{_value} is not greater than {minimum}')
+    if maximum is not None and not (_value <= maximum):
+        raise ValueError(f'{_value} is not less than or equal to {maximum}')
 
     return _value
 
