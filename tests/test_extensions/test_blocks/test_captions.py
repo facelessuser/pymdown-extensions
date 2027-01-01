@@ -1988,6 +1988,31 @@ class TestBlocksCaptionAutoLevel(util.MdCase):
             True
         )
 
+    def test_skipped_manual_number_nesting(self):
+        """Test that figures nested under a manual number that is too deep are also too deep."""
+
+        self.check_markdown(
+            R'''
+            //// figure-caption | 4.3.1
+            /// figure-caption
+            Child
+            ///
+            ////
+            ''',
+            R'''
+            <figure>
+            <figcaption>
+            <figure>
+            <figcaption>
+            <p>Child</p>
+            </figcaption>
+            </figure>
+            </figcaption>
+            </figure>
+            ''',
+            True
+        )
+
     def test_skipped_manual_number_cleanup(self):
         """Ensure internal number attribute is cleaned up when skipped by `auto_level`."""
 
