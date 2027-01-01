@@ -106,6 +106,7 @@ THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABI
 CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 """
+import math
 from markdown import Extension
 from markdown.inlinepatterns import InlineProcessor, dequote
 import xml.etree.ElementTree as etree
@@ -198,6 +199,12 @@ class ProgressBarPattern(InlineProcessor):
                 den = float(m.group('frac_den'))
             except Exception:  # pragma: no cover
                 den = 0.0
+            # A denominator too large for a float is scaled below 1, along with the numerator, to keep the ratio.
+            # A numerator that is still too large becomes infinity and is limited to 100% below.
+            if math.isinf(den):
+                scale = 'e-%d' % len(m.group('frac_den').partition('.')[0].lstrip('0'))
+                num = float(m.group('frac_num') + scale)
+                den = float(m.group('frac_den') + scale)
             if den == 0.0:
                 value = 0.0
             else:
