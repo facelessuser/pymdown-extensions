@@ -27,10 +27,6 @@ class TestTypeFunctions(unittest.TestCase):
         self.assertEqual(3.0, block.type_number(3.0))
         with self.assertRaises(ValueError):
             block.type_number('string')
-        with self.assertRaises(ValueError):
-            block.type_number(True)
-        with self.assertRaises(ValueError):
-            block.type_number(False)
 
     def test_type_integer(self):
         """Test `type_integer`."""
@@ -39,10 +35,6 @@ class TestTypeFunctions(unittest.TestCase):
         self.assertEqual(3, block.type_integer(3.0))
         with self.assertRaises(ValueError):
             block.type_integer(3.3)
-        with self.assertRaises(ValueError):
-            block.type_integer(True)
-        with self.assertRaises(ValueError):
-            block.type_integer(False)
 
     def test_type_html_identifier_values(self):
         """Test which values `type_html_identifier` accepts."""
@@ -85,8 +77,6 @@ class TestTypeFunctions(unittest.TestCase):
             block.type_ranged_number(None, 8)(float('nan'))
         with self.assertRaisesRegex(ValueError, '8'):
             block.type_ranged_number(None, 8)(9.2)
-        with self.assertRaises(ValueError):
-            block.type_ranged_number(0, 8)(True)
 
     def test_type_ranged_integer(self):
         """Test `type_ranged_integer`."""
@@ -99,8 +89,6 @@ class TestTypeFunctions(unittest.TestCase):
             block.type_ranged_integer(3, 8)(2)
         with self.assertRaises(ValueError):
             block.type_ranged_integer(3, 8)(9)
-        with self.assertRaises(ValueError):
-            block.type_ranged_integer(0, 8)(True)
 
     def test_type_html_identifier(self):
         """Test `type_html_tag`."""

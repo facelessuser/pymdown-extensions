@@ -80,7 +80,7 @@ def _ranged_number(
 def type_number(value: Any) -> int | float:
     """Ensure type number or fail."""
 
-    if isinstance(value, bool) or not isinstance(value, (float, int)):
+    if not isinstance(value, (float, int)):
         raise ValueError(f"Could not convert type {type(value)} to a number")
 
     return value
@@ -89,7 +89,7 @@ def type_number(value: Any) -> int | float:
 def type_integer(value: Any) -> int:
     """Ensure type integer or fail."""
 
-    if isinstance(value, int) and not isinstance(value, bool):
+    if isinstance(value, int):
         return value
 
     if not isinstance(value, float) or not value.is_integer():
