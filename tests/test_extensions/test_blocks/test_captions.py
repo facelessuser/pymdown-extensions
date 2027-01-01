@@ -2828,6 +2828,14 @@ class TestBlocksCaptionInvalidNumber(util.MdCase):
                 with self.subTest(auto=auto, length=len(number)):
                     self.check_number(number, '', '', auto)
 
+    def test_number_separator(self):
+        """Only a literal dot separates parts of a manual figure number."""
+
+        for auto in (True, False):
+            with self.subTest(auto=auto):
+                self.check_number('1.2', '1.2', '1_2', auto)
+                self.check_number('1-2', '', '', auto)
+
     def test_largest_number(self):
         """Test the longest numbers."""
 
