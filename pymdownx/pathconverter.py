@@ -86,7 +86,7 @@ def join_url(base_path, path):
     """Join the normalized link path to the base file path. The base's drive, if any, is returned separately."""
 
     drive, root = os.path.splitdrive(os.path.normpath(base_path))
-    # splitdrive consumes the entire UNC share, leaving no separator for the link.
+    # `splitdrive` consumes the entire UNC share, leaving no separator for the link.
     if drive and not root and os.path.isabs(drive):
         root = os.sep
     return drive, posixpath.normpath(posixpath.join(util.path2url(root), path))
