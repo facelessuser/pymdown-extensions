@@ -96,6 +96,22 @@ class TestSmartSymbols(util.MdCase):
             True
         )
 
+    def test_ordinal_thousands_separator(self):
+        """Test ordinal numbers with a thousands separator."""
+
+        self.check_markdown(
+            """
+            Good: 1,000th 1,001st 1,002nd 1,003rd 1,011th 1,100th 10,020th 1,000,000th
+
+            Bad: 1,000st 1,001th 1,011st 1,012nd 1,00th x,000th 000th
+            """,
+            """
+            <p>Good: 1,000<sup>th</sup> 1,001<sup>st</sup> 1,002<sup>nd</sup> 1,003<sup>rd</sup> 1,011<sup>th</sup> 1,100<sup>th</sup> 10,020<sup>th</sup> 1,000,000<sup>th</sup></p>
+            <p>Bad: 1,000st 1,001th 1,011st 1,012nd 1,00th x,000th 000th</p>
+            """,  # noqa: E501
+            True
+        )
+
     def test_fractions(self):
         """Test fractions."""
 
