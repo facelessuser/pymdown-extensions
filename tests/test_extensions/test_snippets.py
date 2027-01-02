@@ -973,6 +973,21 @@ class TestSnippetsMissing(util.MdCase):
                 True
             )
 
+    def test_missing_section_in_empty_file(self):
+        """Test that an empty file is valid on its own but cannot supply a named section."""
+
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, 'empty.md'), 'wb'):
+                pass
+
+            md = markdown.Markdown(extensions=[SnippetExtension(base_path=[d], check_paths=True)])
+            self.assertEqual(md.convert('--8<-- "empty.md"'), '')
+            with self.assertRaisesRegex(SnippetMissingError, "Snippet section 'intro'"):
+                md.reset().convert('--8<-- "empty.md:intro"')
+
+            md = markdown.Markdown(extensions=[SnippetExtension(base_path=[d])])
+            self.assertEqual(md.convert('--8<-- "empty.md:intro"'), '')
+
 
 class TestSnippetsGracefulMissing(util.MdCase):
     """Test snippet file case."""
