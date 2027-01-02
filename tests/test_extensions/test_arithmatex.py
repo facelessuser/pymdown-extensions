@@ -384,3 +384,26 @@ class TestArithmatexUnclosedDumbDollar(util.MdCase):
             '\\(' * self.count,
             '<p>' + '(' * self.count + '</p>'
         )
+
+
+class TestArithmatexInvalidWrap(util.MdCase):
+    """Test that a malformed wrap config is rejected with a clear error."""
+
+    extension = [
+        'pymdownx.arithmatex'
+    ]
+
+    def test_invalid_wraps(self):
+        """Test wraps that are not a pair of strings."""
+
+        import markdown
+
+        for name in ('tex_inline_wrap', 'tex_block_wrap'):
+            for wrap in (['\\('], ['\\(', '\\)', 'extra'], '()', [1, 2], None):
+                with self.subTest(name=name, wrap=wrap):
+                    with self.assertRaisesRegex(ValueError, name):
+                        markdown.markdown(
+                            '$x$',
+                            extensions=['pymdownx.arithmatex'],
+                            extension_configs={'pymdownx.arithmatex': {'generic': True, name: wrap}}
+                        )

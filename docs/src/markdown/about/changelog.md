@@ -5,7 +5,12 @@ icon: lucide/scroll-text
 
 ## Unreleased
 
+-   **FIX**: Blocks.Caption: Honor the automatic level limit when a figure has a manual number.
+-   **ENHANCE**: Arithmatex: Reject a `tex_inline_wrap` or `tex_block_wrap` that is not a list of two strings with a
+    clear `ValueError` instead of an `IndexError` or silently ignoring extra items.
 -   **ENHANCE**: InlineHilite: Greatly improve speed when a paragraph contains many unmatched runs of backticks.
+-   **FIX**: Blocks: Ranged number validators now reject `NaN` when a minimum or maximum is set.
+-   **FIX**: Blocks: Fix the error message when a value exceeds the maximum of a ranged number validator.
 -   **FIX**: MagicLink: Keep the default exclusions for a custom host when overriding the exclusions for an
     unrelated provider.
 -   **FIX**: MagicLink: Do not include the trailing slash in the text and title of shortened Bitbucket repository
@@ -21,6 +26,14 @@ icon: lucide/scroll-text
     if that list uses the other convention, such as `B)`. It now starts a decimal list, as documented.
 -   **FIX**: SmartSymbols: Convert ordinal numbers with a thousands separator if the last group starts with a zero, such
     as `1,000th` and `10,001st`. `1,100th` was already converted.
+-   **FIX**: Details, Tabbed: Keep the parent item's text and checkbox before a nested list when a paragraph
+    follows the list.
+-   **FIX**: ProgressBar: Fix a crash on fractions with numbers too large for a float.
+-   **FIX**: Blocks: Keep a list item's text before a nested list when a block follows the list without a blank line.
+-   **FIX**: PathConverter: Preserve the last segment of a relative link when it names the output directory
+    or one of its parents without a trailing slash.
+-   **FIX**: PathConverter: On Windows, fix links when `base_path` or `relative_path` is the root of a network share with
+    no trailing separator, such as `\\server\share`.
 
 ## 14.1
 

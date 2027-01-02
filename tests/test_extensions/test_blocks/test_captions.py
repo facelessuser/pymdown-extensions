@@ -1953,6 +1953,11 @@ class TestBlocksCaptionAutoLevel(util.MdCase):
             /// figure-caption | 4.3.1
             Caption None
             ///
+
+            Paragraph
+            /// figure-caption
+            Caption 3
+            ///
             """,
             """
             <figure id="__figure-caption_1">
@@ -1967,13 +1972,44 @@ class TestBlocksCaptionAutoLevel(util.MdCase):
             <p><span class="caption-prefix">Figure 2.3.</span> Caption 2.3</p>
             </figcaption>
             </figure>
-            <figure id="__figure-caption_4_3_1">
+            <figure>
             <p>Paragraph</p>
             <figcaption>
-            <p><span class="caption-prefix">Figure 4.3.1.</span> Caption None</p>
+            <p>Caption None</p>
+            </figcaption>
+            </figure>
+            <figure id="__figure-caption_3">
+            <p>Paragraph</p>
+            <figcaption>
+            <p><span class="caption-prefix">Figure 3.</span> Caption 3</p>
             </figcaption>
             </figure>
             """,
+            True
+        )
+
+    def test_skipped_manual_number_nesting(self):
+        """Test that figures nested under a manual number that is too deep are also too deep."""
+
+        self.check_markdown(
+            R'''
+            //// figure-caption | 4.3.1
+            /// figure-caption
+            Child
+            ///
+            ////
+            ''',
+            R'''
+            <figure>
+            <figcaption>
+            <figure>
+            <figcaption>
+            <p>Child</p>
+            </figcaption>
+            </figure>
+            </figcaption>
+            </figure>
+            ''',
             True
         )
 

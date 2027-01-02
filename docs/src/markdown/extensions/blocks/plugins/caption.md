@@ -325,7 +325,7 @@ Fruit Count
 Numbers are tracked separately for each caption type that specifies a prefix template. When a caption is nested under
 other figures, captions will have a dotted number corresponding with the nested level, e.g. 1, 1.1, 1.1.1, etc.
 
-If desired, auto prefixing of nested sub-levels can be restricted via `auto_levels`. When specifying a non-zero,
+If desired, auto prefixing of nested sub-levels can be restricted via `auto_level`. When specifying a non-zero,
 positive number, auto-generated IDs and prefixes will be restricted to the specified nesting level. A nesting level of 1
 only applies IDs and prefixes to the outermost figure of a given type where a nesting level of 2 will apply to the
 outermost figure plus one level of nested children of the same type.
@@ -340,7 +340,7 @@ To accommodate various needs, some more control over numbering is exposed. If a 
 numbers but not have the figures directly nested under a parent figure, automatic numbers can be influenced by
 specifying a specific nesting depth in the header of the caption block. By specifying a number prefixed with `^`, we can
 increase the numbering depth for that specific figure by the specified value relative to its current depth. Figures are
-still subject to the `auto_levels` limit. The depth must be a single number no greater than 99, dotted values such as
+still subject to the `auto_level` limit. The depth must be a single number no greater than 99, dotted values such as
 `^1.2` are not valid. When figures are nested, their depths add up, but the combined depth will not go beyond 99 either.
 
 ```text title="Nesting Depth"
@@ -431,7 +431,7 @@ Essentially, the internal, automatic counter can be increased at any time, but c
 As an example, if `1.1` is specified, but the last number for current figure type was `2`, `2.1` will be used instead.
 If the number is much bigger, Caption will not care and accept it readily, but it may create a gap in numbering.
 
-Additionally, manual numbers are subject to the `auto_levels` limit when in "automatic mode".
+Additionally, manual numbers are subject to the `auto_level` limit when in "automatic mode".
 
 ### Static IDs
 
