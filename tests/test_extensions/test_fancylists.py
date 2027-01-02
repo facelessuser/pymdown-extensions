@@ -1712,3 +1712,83 @@ class TestFancyListsNestedBlocks(util.MdCase):
             ''',
             True
         )
+
+
+class TestFancyListsEmptySibling(util.MdCase):
+    """Test lists that follow an empty list element."""
+
+    extension = ['pymdownx.fancylists', 'pymdownx.blocks.html', 'markdown.extensions.md_in_html']
+
+    def test_unordered_after_empty_block(self):
+        """Test an unordered list after an empty list created with a Block."""
+
+        self.check_markdown(
+            R'''
+            /// html | ul
+            ///
+
+            - item
+            ''',
+            R'''
+            <ul></ul>
+            <ul>
+            <li>item</li>
+            </ul>
+            ''',
+            True
+        )
+
+    def test_unordered_after_empty_html(self):
+        """Test an unordered list after an empty list created with raw HTML."""
+
+        self.check_markdown(
+            R'''
+            <ul markdown="1"></ul>
+
+            - item
+            ''',
+            R'''
+            <ul></ul>
+            <ul>
+            <li>item</li>
+            </ul>
+            ''',
+            True
+        )
+
+    def test_ordered_after_empty_block(self):
+        """Test an ordered list after an empty list created with a Block."""
+
+        self.check_markdown(
+            R'''
+            /// html | ol
+            ///
+
+            1. item
+            ''',
+            R'''
+            <ol></ol>
+            <ol type="1">
+            <li>item</li>
+            </ol>
+            ''',
+            True
+        )
+
+    def test_ordered_after_empty_html(self):
+        """Test an ordered list after an empty list created with raw HTML."""
+
+        self.check_markdown(
+            R'''
+            <ol markdown="1"></ol>
+
+            1. item
+            ''',
+            R'''
+            <ol></ol>
+            <ol type="1">
+            <li>item</li>
+            </ol>
+            ''',
+            True
+        )

@@ -222,9 +222,10 @@ class FancyOListProcessor(BlockProcessor):
         # Check for multiple items and get the ordered list fancy type.
         items, fancy_type, index = self.get_items(sibling, lines, index)
 
-        # Append list items that are under the sibling list if the list type matches
+        # Append list items that are under the sibling list if the list type matches.
+        # An empty list, such as one created by raw HTML, has no previous item to continue from.
         if (
-            sibling is not None and sibling.tag in self.SIBLING_TAGS and
+            sibling is not None and sibling.tag in self.SIBLING_TAGS and len(sibling) and
             sibling.attrib.get('__fancylist', '') == fancy_type
         ):
             # Previous block was a list item, so set that as parent

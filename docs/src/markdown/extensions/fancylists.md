@@ -65,6 +65,11 @@ Uppercase Roman Numeral | I
 We do not support Pandoc's list notation that includes full parentheses (`(marker)`).
 ///
 
+/// warning | Incompatible with Other List Extensions
+FancyLists replaces Python Markdown's default list handling and should not be used with other extensions that do the
+same, such as Python Markdown's `sane_lists`. Only one can be active at a time, and combining them is not supported.
+///
+
 ```py3
 import markdown
 # SaneHeaders required for generic ordered styles `#.` and `#)`
